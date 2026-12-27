@@ -2115,6 +2115,66 @@
    "licence": "CC BY 2.0",
    "legende": "Les croustilles et la salsa servies à l’arrivée",
    "date": "2017"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/El_Camello_Jr_2.jpg/960px-El_Camello_Jr_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:El_Camello_Jr_2.jpg",
+   "auteur": "City Foodsters",
+   "licence": "CC BY 2.0",
+   "legende": "Un grand ceviche à partager",
+   "date": "2017"
+  }
+ ],
+ "resto:chiapaneca": [
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Antojitos_La_Chiapaneca_Exterior.jpg/960px-Antojitos_La_Chiapaneca_Exterior.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Antojitos_La_Chiapaneca_Exterior.jpg",
+   "auteur": "City Foodsters",
+   "licence": "CC BY 2.0",
+   "legende": "La façade et ses tabourets, côté rue",
+   "date": "2017"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Antojitos_La_Chiapaneca_Interior_2.jpg/960px-Antojitos_La_Chiapaneca_Interior_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Antojitos_La_Chiapaneca_Interior_2.jpg",
+   "auteur": "City Foodsters",
+   "licence": "CC BY 2.0",
+   "legende": "La broche de porc al pastor",
+   "date": "2017"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Antojitos_La_Chiapaneca_Meal.jpg/960px-Antojitos_La_Chiapaneca_Meal.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Antojitos_La_Chiapaneca_Meal.jpg",
+   "auteur": "City Foodsters",
+   "licence": "CC BY 2.0",
+   "legende": "Deux tacos, radis et lime",
+   "date": "2017"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Antojitos_La_Chiapaneca_Interior_1.jpg/960px-Antojitos_La_Chiapaneca_Interior_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Antojitos_La_Chiapaneca_Interior_1.jpg",
+   "auteur": "City Foodsters",
+   "licence": "CC BY 2.0",
+   "legende": "Le comptoir et les mortiers à salsa",
+   "date": "2017"
+  }
+ ],
+ "resto:burrito-amor": [
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Burrito_Amor_Tulum_Mexico_%2821225598935%29.jpg/960px-Burrito_Amor_Tulum_Mexico_%2821225598935%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Burrito_Amor_Tulum_Mexico_(21225598935).jpg",
+   "auteur": "Nan Palmero from San Antonio, TX, USA",
+   "licence": "CC BY 2.0",
+   "legende": "La terrasse couverte, en 2015",
+   "date": "2015"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Burrito_Amor_Tulum_Mexico_%2821199341756%29.jpg/960px-Burrito_Amor_Tulum_Mexico_%2821199341756%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Burrito_Amor_Tulum_Mexico_(21199341756).jpg",
+   "auteur": "Nan Palmero from San Antonio, TX, USA",
+   "licence": "CC BY 2.0",
+   "legende": "La salle et la cuisine, en 2015",
+   "date": "2015"
   }
  ]
 }
