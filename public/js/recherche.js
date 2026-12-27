@@ -17,3 +17,13 @@ export function chercher(liste, q, { km = () => 0, max = 24 } = {}) {
   }
   return r.sort((a, b) => b.s - a.s).slice(0, max).map((x) => x.o);
 }
+// Un plat cherché dans les menus lus : le restaurant, le plat et son prix. Les plats recommandés passent devant.
+export function chercherPlats(cartes, restos, q, { km = () => 0, max = 5 } = {}) {
+  const mots = norm(q).split(/[^a-z0-9]+/).filter((m) => m.length > 3 && !['restaurant', 'menu', 'plat', 'plats', 'manger', 'prix', 'avec', 'pour', 'tulum', 'playa', 'carmen', 'meilleur', 'meilleure', 'meilleurs', 'meilleures', 'bonne', 'bons', 'bonnes', 'trouver', 'gouter', 'envie', 'veux', 'pres', 'proche', 'autour', 'moins', 'minutes', 'quel', 'quelle', 'dans', 'chez', 'peut', 'coin', 'soir', 'midi', 'demain', 'aujourd'].includes(m)).map((m) => m.replace(/s$/, '')); if (!mots.length) return [];
+  const r = [];
+  for (const o of restos) {
+    const l = (cartes?.[o.id]?.s ?? []).flatMap((s) => s.l).filter((x) => { const n = norm(`${x.n} ${x.f}`).split(/[^a-z0-9]+/); return mots.every((m) => n.some((w) => w.startsWith(m))); }).sort((a, b) => (b.r ?? 0) - (a.r ?? 0) || a.p[0] - b.p[0]);
+    if (l.length) r.push({ o, x: l[0], n: l.length, s: (l[0].r ? 20 : 0) - Math.min(60, km(o) / 4) });
+  }
+  return r.sort((a, b) => b.s - a.s).slice(0, max);
+}

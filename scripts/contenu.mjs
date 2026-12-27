@@ -200,11 +200,13 @@ for (const k of Object.keys(TABLES)) if (!RESTOS.some((r) => r.id === k)) throw 
 const { compiler: cartes } = await import('./cartes.mjs'), CARTES = cartes(undefined, TABLES);
 for (const k of Object.keys(CARTES)) if (!RESTOS.some((r) => r.id === k)) throw new Error(`cartes.mjs : ${k} inconnu`);
 // Le repas type, tiré de la carte lue, voyage avec la fiche. La carte complète se charge après le premier écran.
+const { compiler } = await import('./syntheses.mjs'), syntheses = compiler();
+// Résumé très court de la synthèse, pour classer et répondre sans charger tout le fichier.
+const avis = (r) => { const s = syntheses[`resto:${r.id}`]; return s?.src ? { ...r, avis: { v: s.v, n: s.src.length, ...(s.th?.plats && { plats: s.th.plats.t }) } } : r; };
 const repas = (r) => { const c = CARTES[r.id]; return c?.repas ? { ...r, table: { ...r.table, repas: { a: c.repas, t: c.dit, u: c.pages[0], lu: c.lu, ...(c.tiers && { tiers: c.tiers }) } } } : r; };
 const table = (r) => { const t = TABLES[r.id]; if (!t) return r; const { mort, menus, ambiance, ...x } = t; return { ...r, ...(mort && !r.michelin ? { lien: null } : {}), table: { ...x, lu: x.lu ?? LU, ...(menus ? { menus: menus.map(([n, u]) => ({ n, u })) } : {}), ...(ambiance ? { ambiance: { t: ambiance[0], n: ambiance[1], u: ambiance[2] } } : {}) } }; };
-await fs.writeFile(new URL('contenu.json', DATA), JSON.stringify({ redige: D, activites: ACTIVITES.map((x) => ({ ...x, photo: photos[x.id] ?? null })), restos: RESTOS.map(table).map(repas), urgences: URGENCES, releves: RELEVES, photosPlages: photos }));
+await fs.writeFile(new URL('contenu.json', DATA), JSON.stringify({ heros: (await fs.readdir(new URL('../public/photos/', import.meta.url))).map((x) => x.split('.')[0]), redige: D, activites: ACTIVITES.map((x) => ({ ...x, photo: photos[x.id] ?? null })), restos: RESTOS.map(table).map(repas).map(avis), urgences: URGENCES, releves: RELEVES, photosPlages: photos }));
 await fs.writeFile(new URL('cartes.json', DATA), JSON.stringify(CARTES));
-const { compiler } = await import('./syntheses.mjs'), syntheses = compiler();
 let galeries = {}; try { galeries = JSON.parse(await fs.readFile(new URL('./galeries.json', import.meta.url), 'utf8')); } catch {}
 await fs.writeFile(new URL('syntheses.json', DATA), JSON.stringify(syntheses)); await fs.writeFile(new URL('galeries.json', DATA), JSON.stringify(galeries));
 console.log(Object.keys(syntheses).length, 'synthèses', Object.values(galeries).flat().length, 'photos de galerie');

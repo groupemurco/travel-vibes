@@ -1,4 +1,4 @@
-import { D, chargerBase, chargerReste, majMeteo, majHeures, majTaux, isoJour, relire, traduire } from './donnees.js';
+import { D, chargerBase, chargerReste, majMeteo, majHeures, majTaux, meteoEnVol, isoJour, relire, traduire } from './donnees.js';
 import { E, sauver, position, region, tous, trouver, contexte, consolider, coutFamille, reindexer } from './etat.js';
 import { suivreVersion } from './version.js';
 import { lireGoogle, modeGoogle, ouvrirGoogle, regler, reglerCle } from './google.js';
@@ -224,12 +224,14 @@ async function actualiser(force = false) {
 }
 async function demarrer() {
   try { await chargerBase(); } catch { $('#vue').innerHTML = h`<div class="bloc pile"><h1>Le guide n’a pas pu s’ouvrir</h1><p>Vérifie ta connexion, puis réessaie. Après une première ouverture, il fonctionne aussi hors ligne.</p><button class="btn">Réessayer</button></div>`; $('#vue .btn').onclick = () => location.reload(); return; }
-  preparerFeuille(); reindexer(); dessiner(true); const direct = actualiser();
+  D.images = page() !== 'accueil'; preparerFeuille(); reindexer(); dessiner(true); const direct = actualiser();
   const partage = new URLSearchParams(location.search).get('lieu'); if (partage) history.replaceState(null, '', location.pathname + location.hash);
   // Les 8 000 commerces laissent passer la photo du jour, sans jamais l'attendre plus de 2,5 s. Ailleurs qu'à l'accueil, ils partent tout de suite.
   const photo = () => new Promise((r) => { const i = $('#vue .fond'); if (!i || i.complete) r(); else { i.addEventListener('load', r); i.addEventListener('error', r); } });
-  const pret = partage || page() !== 'accueil' ? Promise.resolve() : Promise.race([direct.then(photo), new Promise((r) => setTimeout(r, 2500))]);
-  pret.then(chargerReste).then(() => { reindexer(); consolider(); rafraichir(); cartesArrivees(); if (partage && !$('#feuille').open) fiche(partage); }).catch(() => {});
+  // Les vignettes plus bas laissent d'abord passer la grande photo.
+  const vignettes = () => { D.images = true; document.querySelectorAll('img[data-plus]').forEach((i) => { i.src = i.dataset.plus; }); };
+  const pret = partage || page() !== 'accueil' ? Promise.resolve() : Promise.race([direct.then(meteoEnVol).then(photo), new Promise((r) => setTimeout(r, 2500))]);
+  pret.then(vignettes); pret.then(chargerReste).then(() => { reindexer(); consolider(); rafraichir(); cartesArrivees(); if (partage && !$('#feuille').open) fiche(partage); }).catch(() => {});
   if (partage && tous().has(partage)) fiche(partage);
   const perm = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
   if (perm?.state === 'granted') demarrerGps();

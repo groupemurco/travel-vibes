@@ -25,3 +25,15 @@ test('contrôle d’une carte : une page partiellement lue sert de repère, pas 
   const c = { pages: ['a'], s: [{ l: [100, 200, 300, 40].map((n) => ({ p: [n] })) }] }, j = '2027-02-01T00:00:00Z', un = jugerCarte(c, { a: { t: '$100 $200 $300' } }, null, j);
   assert.equal(un.etat, 'vu'); assert.equal(jugerCarte(c, { a: { t: '$100 $200 $300' } }, un, j).etat, 'vu'); assert.equal(jugerCarte(c, { a: { t: '$150 $250 $300' } }, un, j).etat, 'doute');
 });
+test('recherche par plat : sans accent, en français ou en espagnol, le recommandé et le proche d’abord', async () => {
+  const { chercherPlats } = await import('../public/js/recherche.js'), l = chercherPlats(C, R, 'cochinita');
+  assert.ok(l.some((x) => x.o.id === 'cochi-loka')); assert.ok(l.every((x) => /cochinita/i.test(`${x.x.n} ${x.x.f}`))); assert.equal(l[0].x.r, 1);
+  assert.ok(chercherPlats(C, R, 'crevettes').length); assert.equal(chercherPlats(C, R, 'le menu').length, 0); assert.equal(chercherPlats(null, R, 'cochinita').length, 0);
+});
+test('assistant : un plat précis mène au bon menu, avec son prix', async () => {
+  const { repondre } = await import('../public/js/assistant.js'), ctx = (o) => ({ pos: { lat: 20.62, lon: -87.08 }, plages: [], activites: [], restos: R, lieux: [], cartes: C, prevision: () => null, classement: () => [], maintenant: new Date('2027-02-10T18:00:00Z'), heure: 13, ...o });
+  const a = repondre('Où manger de la cochinita ?', ctx()); assert.match(a.texte, /cochinita.*29.*MXN/i); assert.ok(a.cartes.some((c) => c.id === 'cochi-loka'));
+  const b = repondre('Où manger de la cochinita à Mérida ?', ctx()); assert.ok(b.cartes.every((c) => R.find((r) => r.id === c.id).region === 'Mérida'));
+  const d = repondre('Où manger des tacos ?', ctx()); assert.match(d.texte, /avis recoupés/);
+  assert.doesNotMatch(repondre('Où manger du homard thermidor à Bacalar ?', ctx()).texte, /menus que j’ai lus/);
+});

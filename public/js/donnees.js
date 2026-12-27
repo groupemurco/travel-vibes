@@ -10,12 +10,14 @@ export const D = { plages: [], activites: [], restos: [], lieux: [], urgences: {
 
 const json = async (u, ms = 15000, priority = 'auto') => { const r = await fetch(u, { signal: AbortSignal.timeout(ms), priority }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); };
 const lireTout = async (f, p) => { const r = await Promise.allSettled(f.map((n) => json(`data/${n}.json`, p ? 60000 : 15000, p))); return Object.fromEntries(f.map((n, i) => [n, r[i].status === 'fulfilled' ? r[i].value : null])); };
-const PREMIER = ['plages', 'contenu', 'sargasses', 'taux', 'statut', 'cyclones', 'fiches', 'michelin', 'syntheses', 'galeries'];
+const PREMIER = ['plages', 'contenu', 'sargasses', 'taux', 'statut', 'cyclones', 'fiches', 'michelin', 'syntheses', 'galeries', 'meteo'];
 // Premier écran : seulement ce qu'il affiche. Les 8 000 commerces arrivent ensuite, sans bloquer.
 export async function chargerBase() {
   const v = await lireTout(PREMIER);
   if (!v.contenu || !v.plages) throw new Error('Données de base absentes');
-  Object.assign(D, { plages: v.plages.plages, activites: v.contenu.activites, restos: v.contenu.restos, urgences: v.contenu.urgences, releves: v.contenu.releves, redige: v.contenu.redige, sargasses: v.sargasses, taux: v.taux, statut: v.statut ?? {}, cyclones: v.cyclones, fiches: v.fiches, photosPlages: v.contenu.photosPlages, michelin: v.michelin, syntheses: v.syntheses ?? {}, galeries: v.galeries ?? {} });
+  Object.assign(D, { plages: v.plages.plages, activites: v.contenu.activites, restos: v.contenu.restos, urgences: v.contenu.urgences, releves: v.contenu.releves, redige: v.contenu.redige, sargasses: v.sargasses, taux: v.taux, statut: v.statut ?? {}, cyclones: v.cyclones, fiches: v.fiches, photosPlages: v.contenu.photosPlages, heros: v.contenu.heros ?? [], michelin: v.michelin, syntheses: v.syntheses ?? {}, galeries: v.galeries ?? {} });
+  // La météo collectée par le service hébergé affiche la plage du jour tout de suite, avec sa vraie date. La prévision fraîche la remplace ensuite.
+  if (v.meteo) semer(v.meteo);
 }
 export async function chargerReste() {
   const v = await lireTout(['cartes', 'reperes', 'lieux', 'avis', 'nouvelles', 'liens', 'nouveautes', 'reservables', 'villes', 'decouvertes', 'traductions', 'sources', 'journal', 'version'], 'low');
@@ -31,12 +33,13 @@ export async function relire() {
 const points = () => pointsMeteo(D.plages, REGIONS);
 
 // La péninsule compte plus de cent points : on demande ceux qui entourent la position, plus ceux que l'écran affiche.
-let enCours = false, echec = 0;
+let enCours = false, echec = 0, vol = null;
+export const meteoEnVol = () => vol?.catch(() => false);
 export async function majMeteo(pos, voulu = () => false, force = false) {
   const frais = (p) => Date.now() - Date.parse(D.meteo?.points?.[p.id]?.recu ?? 0) < 45 * 60e3;
   const pts = points().filter((p) => (!p.mer || distanceKm(p, pos) < 130 || voulu(p)) && !frais(p));
   if (!pts.length || enCours || (!force && Date.now() - echec < 3 * 60e3)) return false;
-  enCours = true; try { return await chercherMeteo(pts); } catch (e) { echec = Date.now(); throw e; } finally { enCours = false; }
+  enCours = true; try { return await (vol = chercherMeteo(pts)); } catch (e) { echec = Date.now(); throw e; } finally { enCours = false; }
 }
 async function chercherMeteo(pts) {
   const mer = pts.filter((p) => p.mer), recu = new Date().toISOString();
@@ -46,10 +49,13 @@ async function chercherMeteo(pts) {
   D.meteo = { recu, points: { ...D.meteo?.points, ...rangerMeteo(a.value, b.status === 'fulfilled' ? b.value : null, pts, mer, recu) } }; garder.ecrire('meteo', D.meteo); return true;
 }
 // La source refuse ou limite ce réseau : on prend la dernière copie collectée par le service hébergé, avec sa vraie date.
+function semer(s) {
+  if (!s?.points || !(Date.now() - Date.parse(s.maj) < 36 * 36e5)) return false;
+  D.meteo = { recu: Date.parse(D.meteo?.recu) > Date.parse(s.maj) ? D.meteo.recu : s.maj, secours: true, points: fusionner(D.meteo?.points, s.points) }; return true;
+}
 async function meteoSecours(pts) {
-  const s = await json('data/meteo.json').catch(() => null); if (!s?.points || !(Date.now() - Date.parse(s.maj) < 36 * 36e5)) return false;
-  const points = fusionner(D.meteo?.points, s.points); if (!pts.some((p) => points[p.id])) return false;
-  D.erreurs.meteo = D.erreurs.mer = false; D.meteo = { recu: Date.parse(D.meteo?.recu) > Date.parse(s.maj) ? D.meteo.recu : s.maj, secours: true, points }; garder.ecrire('meteo', D.meteo); return true;
+  if (!semer(await json('data/meteo.json').catch(() => null)) || !pts.some((p) => D.meteo.points[p.id])) return false;
+  D.erreurs.meteo = D.erreurs.mer = false; garder.ecrire('meteo', D.meteo); return true;
 }
 export async function majHeures(pos) {
   if (D.heures && Date.now() - Date.parse(D.heures.recu) < 30 * 60e3 && Math.abs(D.heures.lat - pos.lat) + Math.abs(D.heures.lon - pos.lon) < 0.15) return false;

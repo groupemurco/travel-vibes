@@ -4,6 +4,7 @@ import { trajet, REGIONS, regionDe, fmtMin, ile } from './geo.js';
 import { detour } from './score.js';
 import { ouvert } from './heures.js';
 import { fuseau } from './geo.js';
+import { chercherPlats } from './recherche.js';
 
 export const norm = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ').toLowerCase();
 const NOMBRES = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7 };
@@ -106,6 +107,8 @@ export function endroitDans(q, villes = []) {
   return null;
 }
 const PAS_UN_LIEU = new Set(['pied', 'manger', 'moins', 'faire', 'plage', 'plages', 'notre', 'fille', 'acheter', 'vendre', 'boire', 'centro', 'centre', 'visiter', 'demain', 'midi', 'maison', 'quoi']);
+// Ce qu'on commande au premier choix, seulement si une source le nomme.
+function commander(ctx, c) { const r = c && ctx.restos.find((x) => x.id === c.id); return r?.avis?.plats ? ` Chez ${r.nom}, on recommande : ${r.avis.plats.charAt(0).toLowerCase()}${r.avis.plats.slice(1).replace(/\.$/, '')}.` : ''; }
 export function repondre(question, ctx) {
   const c = comprendre(question), { q } = c;
   const ailleurs = c.region ? null : endroitDans(q, ctx.villes); if (ailleurs) ctx = { ...ctx, pos: ailleurs };
@@ -168,6 +171,12 @@ export function repondre(question, ctx) {
     if (cartes.length < 3 && com[1].includes('fruiterie')) { const s = proches(ctx, ['supermarche'], pos, 4 - cartes.length, c); if (s.length) { cartes = [...cartes, ...s]; aussi = ' J’ajoute des supermarchés, qui ont aussi un rayon de fruits.'; } }
     return { texte: cartes.length ? `Pour ${com[2]} ${ou}, voici les plus proches. ${cartes.some((x) => x.ouvert) ? 'Ceux indiqués ouverts le sont selon leurs horaires publiés.' : 'Leurs horaires ne sont pas confirmés.'}${aussi}` : `Je n’ai rien trouvé pour ${com[2]} ${ou}${c.minutes ? ` à moins de ${c.minutes} minutes` : ''}.`, cartes };
   }
+  // Un plat précis : on répond avec les menus lus, le prix et le nom exact à commander.
+  if (ctx.cartes && /mang|trouver|gouter|envie|plat|menu/.test(q) && !CUISINES.some(([re]) => re.test(q))) {
+    const ici = ctx.restos.filter((r) => (c.region ? r.region === c.region : !trajet(pos, r).traversier && trajet(pos, r).auto <= (c.minutes ?? 75)));
+    const l = chercherPlats(ctx.cartes, ici, c.region ? q.replace(norm(c.region), ' ') : q, { km: (r) => trajet(pos, r).km, max: 3 });
+    if (l.length) return { texte: `D’après les menus que j’ai lus ${ou} : ${l.map(({ o, x }) => `${x.n} chez ${o.nom}, ${x.p[0]}${x.p[1] && x.p[1] !== x.p[0] ? ` à ${x.p[1]}` : ''} MXN${x.r ? ' (plat recommandé)' : ''}`).join(' ; ')}. Les prix peuvent avoir changé depuis.`, cartes: l.map(({ o }) => ({ type: 'resto', id: o.id })) };
+  }
   if (/manger|resto|restaurant|souper|diner|dejeuner|brunch|taco|sushi|steak|michelin|ceviche|fruits de mer/.test(q)) {
     const cui = CUISINES.find(([re]) => re.test(q)), max = c.minutes ?? 30;
     const okT = (t) => (c.region ? true : !t.traversier && (c.pied ? t.pied : t.auto) <= max);
@@ -180,7 +189,7 @@ export function repondre(question, ctx) {
     }
     const sujet = cui ? { tacos: 'les tacos', sushi: 'les sushis', michelin: 'le Guide Michelin', vue: 'une vue sur l’eau', steakhouse: 'les grillades', 'déjeuner': 'le déjeuner' }[cui[1]] ?? `« ${cui[1]} »` : 'manger';
     if (!l.length && !complement.length) return { texte: `Je n’ai rien trouvé pour ${sujet} ${ou} à moins de ${max} minutes. Essaie avec plus de temps.`, cartes: [] };
-    return { texte: `Pour ${sujet} ${ou}${c.region ? '' : `, à ${max} minutes ou moins ${c.pied ? 'à pied' : 'en auto'}`} : ${l.length ? 'voici mes choix, classés selon Michelin et des guides indépendants, pas selon les étoiles Google.' : ''}${complement.length ? `${l.length ? ' Je complète avec' : 'voici'} les plus proches sur la carte, sans avis vérifié.` : ''}`, cartes: [...l, ...complement] };
+    return { texte: `Pour ${sujet} ${ou}${c.region ? '' : `, à ${max} minutes ou moins ${c.pied ? 'à pied' : 'en auto'}`} : ${l.length ? 'voici mes choix, classés selon Michelin, des guides indépendants et des avis recoupés, pas selon les étoiles Google.' : ''}${commander(ctx, l[0])}${complement.length ? `${l.length ? ' Je complète avec' : 'voici'} les plus proches sur la carte, sans avis vérifié.` : ''}`, cartes: [...l, ...complement] };
   }
   if (/meteo|pluie|pleut|temps fait|soleil/.test(q) && !/faire|activite|sortie/.test(q)) {
     const p = ctx.prevision(c.jour, pos);

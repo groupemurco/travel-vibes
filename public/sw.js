@@ -1,7 +1,7 @@
 // Fichier produit par scripts/version.mjs. Modifier scripts/sw.modele.js.
-const VERSION = 'a65f9ca7ed', COQUE = ["./","confidentialite.html","css/app.css","fonts/figtree.woff2","fonts/gabarito.woff2","google.html","icons/180.png","icons/192.png","icons/512.png","js/accueil.js","js/app.js","js/appareil.js","js/assistant.js","js/carte.js","js/decision.js","js/donnees.js","js/etat.js","js/fiches.js","js/fraicheur.js","js/geo.js","js/google-page.js","js/google.js","js/heures.js","js/ics.js","js/images.js","js/listes.js","js/meteo.js","js/pratique.js","js/profil.js","js/recherche.js","js/sargasses.js","js/score.js","js/souvenirs.js","js/ui.js","js/version.js","js/villes.js","js/vues.js","manifest.webmanifest","vendor/maplibre-gl.css","vendor/maplibre-gl.js"];
+const VERSION = 'ddbbbf5015', COQUE = ["./","confidentialite.html","css/app.css","fonts/figtree.woff2","fonts/gabarito.woff2","google.html","icons/180.png","icons/192.png","icons/512.png","js/accueil.js","js/app.js","js/appareil.js","js/assistant.js","js/carte.js","js/decision.js","js/donnees.js","js/etat.js","js/fiches.js","js/fraicheur.js","js/geo.js","js/google-page.js","js/google.js","js/heures.js","js/ics.js","js/images.js","js/listes.js","js/meteo.js","js/pratique.js","js/profil.js","js/recherche.js","js/sargasses.js","js/score.js","js/souvenirs.js","js/ui.js","js/version.js","js/villes.js","js/vues.js","manifest.webmanifest","vendor/maplibre-gl.css","vendor/maplibre-gl.js"];
 const C = `coque-${VERSION}`, DONNEES = 'donnees', TUILES = 'tuiles', PHOTOS = 'photos';
-const DATA = ['plages', 'contenu', 'lieux', 'sargasses', 'avis', 'nouvelles', 'taux', 'statut', 'cyclones', 'liens', 'fiches', 'nouveautes', 'reperes', 'reservables', 'villes', 'decouvertes', 'traductions', 'michelin', 'syntheses', 'galeries', 'cartes', 'sources', 'journal', 'version'].map((n) => `data/${n}.json`);
+const DATA = ['plages', 'contenu', 'lieux', 'sargasses', 'avis', 'nouvelles', 'taux', 'statut', 'cyclones', 'meteo', 'liens', 'fiches', 'nouveautes', 'reperes', 'reservables', 'villes', 'decouvertes', 'traductions', 'michelin', 'syntheses', 'galeries', 'cartes', 'sources', 'journal', 'version'].map((n) => `data/${n}.json`);
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(Promise.all([caches.open(C).then((c) => c.addAll(COQUE.map((u) => new Request(u, { cache: 'reload' })))), caches.open(DONNEES).then((c) => Promise.allSettled(DATA.map((u) => c.add(u))))])); });
 self.addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('coque-') && k !== C) await caches.delete(k); await self.clients.claim(); })()));
 
@@ -21,7 +21,8 @@ async function cacheDabord(req, cle, nom, max) {
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET') return;
   if (u.origin === location.origin) {
-    if (u.pathname.includes('/data/')) e.respondWith(reseauDabord(e.request, DONNEES, 4000));
+    if (u.pathname.includes('/photos/')) e.respondWith(cacheDabord(e.request, e.request.url, PHOTOS, 600));
+    else if (u.pathname.includes('/data/')) e.respondWith(reseauDabord(e.request, DONNEES, 4000));
     else if (e.request.mode === 'navigate' && !u.pathname.endsWith('/google.html')) e.respondWith(caches.match('./', { cacheName: C }).then((r) => r ?? fetch(e.request)));
     else e.respondWith(caches.match(e.request, { cacheName: C }).then((r) => r ?? fetch(e.request)));
   } else if (u.host === 'tiles.openfreemap.org') {

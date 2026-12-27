@@ -108,11 +108,13 @@ function lieu(o) {
 // Une fiche de restaurant ouverte avant la carte des plats se complète quand elle arrive.
 let courante = null;
 export function cartesArrivees() { const d = $('#feuille'); if (!courante || !d.open || d.getAttribute('aria-label') !== courante.nom || !D.cartes?.[courante.id]) return; const y = d.scrollTop; ouvrirFiche(courante); $('#feuille').scrollTop = y; }
-// Une fiche de plage ouverte avant la météo se complète quand elle arrive.
+// Une fiche de plage ouverte avant la météo, ou sur une copie datée, se met à jour quand la prévision fraîche arrive. Jamais pendant qu'on y écrit.
 let attente = null;
-export function meteoArrivee(rate = false) { if (attente && $('#feuille').open && $('#feuille').getAttribute('aria-label') === attente.o.nom && (rate || previsionDe(attente.o.id, attente.j))) { const { o, j } = attente, y = $('#feuille').scrollTop; ouvrirFiche(o, j); $('#feuille').scrollTop = y; } }
+const recuDe = (id) => D.meteo?.points?.[id]?.recu ?? null;
+export function meteoArrivee(rate = false) { if (attente && $('#feuille').open && $('#feuille').getAttribute('aria-label') === attente.o.nom && (attente.recu ? recuDe(attente.o.id) !== attente.recu : rate || previsionDe(attente.o.id, attente.j)) && !$('#feuille').querySelector('textarea:focus, input:focus, select:focus')) { const { o, j } = attente, y = $('#feuille').scrollTop; ouvrirFiche(o, j); $('#feuille').scrollTop = y; } }
 export function ouvrirFiche(o, j = 0) {
-  attente = o.type === 'plage' && !previsionDe(o.id, j) ? { o, j } : null;
+  const recu = o.type === 'plage' && previsionDe(o.id, j) ? recuDe(o.id) : null;
+  attente = o.type === 'plage' && (!recu || Date.now() - Date.parse(recu) > 45 * 60e3) ? { o, j, recu } : null;
   if (attente) document.dispatchEvent(new CustomEvent('meteo-voulue', { detail: o.id }));
   courante = o.type === 'resto' && !D.cartes ? o : null;
   const x = o.x; E.dernier = { type: o.type, x };

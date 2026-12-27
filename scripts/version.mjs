@@ -1,7 +1,7 @@
 // Calcule la version de l'application et la liste des fichiers gardés hors ligne.
 import fs from 'node:fs/promises'; import { createHash } from 'node:crypto'; import path from 'node:path';
 const base = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, '../public')), h = createHash('sha256');
-const l = (await fs.readdir(base, { recursive: true, withFileTypes: true })).filter((d) => d.isFile()).map((d) => path.relative(base, path.join(d.parentPath, d.name)).replaceAll('\\', '/')).filter((f) => !/^(data\/|apercus\/|sw\.js$|vendor\/LICENSE|_)/.test(f)).sort();
+const l = (await fs.readdir(base, { recursive: true, withFileTypes: true })).filter((d) => d.isFile()).map((d) => path.relative(base, path.join(d.parentPath, d.name)).replaceAll('\\', '/')).filter((f) => !/^(data\/|apercus\/|photos\/|sw\.js$|vendor\/LICENSE|_)/.test(f)).sort();
 // Tout ce que le premier écran utilise est annoncé d'un coup, au lieu d'être découvert un fichier après l'autre.
 const vus = new Set(), suivre = async (f) => { if (vus.has(f)) return; vus.add(f); for (const [, d] of (await fs.readFile(path.join(base, 'js', f), 'utf8')).matchAll(/^import [^;]*?from '\.\/([\w-]+\.js)'/gm)) await suivre(d); };
 await suivre('app.js');

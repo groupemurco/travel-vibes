@@ -2,13 +2,13 @@
 import { D, previsionDe } from './donnees.js';
 import { E, position, idRegion, tous, trouver, classement, contexte, distance, qualite, rangDe, notePerso, recents } from './etat.js';
 import { h, icone, puce, nb, jourLong, ciel, capital, tete } from './ui.js';
-import { fmtMin, trajet } from './geo.js';
+import { fmtMin, trajet, hache } from './geo.js';
 import { detour } from './score.js';
 import { suggerer } from './assistant.js';
 import { local } from './heures.js';
-import { photosDe, taille } from './decision.js';
+import { nb2, parMxn, photosDe, taille } from './decision.js';
 import { carteRubrique } from './images.js';
-import { chercher } from './recherche.js';
+import { chercher, chercherPlats } from './recherche.js';
 import { chercherVilles } from './villes.js';
 import { AGES, GOUTS, RYTHMES, plusJeune, pourToi, profil, texteAge, toutPetit, groupe } from './profil.js';
 import { age, ligne, liste, rail, tuile } from './listes.js';
@@ -55,8 +55,9 @@ export function accueil() {
   const heures = (D.heures?.h ?? []).filter((x) => x.t >= `${now.iso}T${String(now.heure).padStart(2, '0')}`).slice(0, 12);
   const rest = [...tous().values()].filter((o) => o.type === 'resto' && !(toutPetit() && o.x.enfant === 'non') && !distance(o).traversier && distance(o).auto <= 30).sort((x, y) => detour(y.x).note - detour(x.x).note).slice(0, 6), osm = rest.length < 3 ? procheDe(['resto'], 3 - rest.length) : [];
   const suite = E.sorties.filter((s) => s.date >= now.iso).sort((x, y) => (x.date + x.heure).localeCompare(y.date + y.heure)).slice(0, 2);
-  const ph = b && photosDe(trouver('plage', b.plage.id))[0];
-  return h`<section class="lagune ${ph ? 'photo' : ''}">${ph ? h`<img class="fond" style="background:url('${taille(ph.url, 500)}') center/cover" src="${taille(ph.url, 960)}" alt="" fetchpriority="high">` : ''}<div class="texte"><p class="petit">${capital(jourLong(now.iso))}</p>
+  // Copie légère servie par le guide quand elle existe : elle arrive deux fois plus vite que l'original.
+  const ph = b && photosDe(trouver('plage', b.plage.id))[0], locale = ph && D.heros?.find((x) => x === hache(ph.url));
+  return h`<section class="lagune ${ph ? 'photo' : ''}">${ph ? h`<img class="fond" ${locale ? '' : h`style="background:url('${taille(ph.url, 500)}') center/cover"`} src="${locale ? `photos/${locale}.webp` : taille(ph.url, 960)}" alt="" fetchpriority="high">` : ''}<div class="texte"><p class="petit">${capital(jourLong(now.iso))}</p>
     <h1>${b ? b.plage.nom : (D.meteo ? 'Aucune plage notée tout près' : 'Plages à venir')}</h1>
     <p class="phrase">${b ? h`${b.note < 45 ? 'La moins mauvaise plage du jour' : 'La meilleure plage du jour'} à moins d’une heure. ${k.vagues.valeur}, sargasses : ${k.sargasses ? k.sargasses.valeur.toLowerCase() : 'non vérifié'}.` : D.meteo ? 'Aucune plage notée à moins d’une heure de route d’ici.' : 'Les conditions en mer ne sont pas encore reçues. Le classement apparaîtra avec une connexion.'}</p></div>
     ${lagune(b?.vague)}
@@ -75,10 +76,11 @@ export function accueil() {
 /* ---------- Recherche ---------- */
 export function resultats(q) {
   if (q.trim().length < 2) return h`${rubriques()}<h2>Ou pose une question</h2><div class="pile questions">${['Quelle est la meilleure plage aujourd’hui ?', 'Que faire cet après-midi avec les enfants ?', 'Où manger des tacos à moins de 15 minutes ?', 'Où acheter des fruits frais près de moi ?', 'Organise-moi trois jours à Bacalar.'].map((x) => h`<button class="question" data-a="question" data-v="${x}">${x}</button>`)}</div>`;
-  const l = chercher([...tous().values()], q, { km: (o) => distance(o).km }), v = chercherVilles(D.villes ?? [], q, position()).slice(0, 2), phrase = q.trim().split(/\s+/).length > 2;
+  const l = chercher([...tous().values()], q, { km: (o) => distance(o).km }), v = chercherVilles(D.villes ?? [], q, position()).slice(0, 2), phrase = q.trim().split(/\s+/).length > 2, plats = chercherPlats(D.cartes, [...tous().values()].filter((o) => o.type === 'resto' && !distance(o).traversier), q, { km: (o) => distance(o).km });
   const demander = h`<button class="question forte" data-a="question" data-v="${q}">Demander au guide : « ${q} »</button>`;
   return h`${phrase ? demander : ''}${v.length ? h`<ul class="liste">${v.map((x) => h`<li><button class="ligne sans" data-a="ville" data-v="${x.lat}|${x.lon}|${x.nom}"><span><h3>${x.nom}</h3><p class="petit">${x.genre}. Placer tout le guide ici</p></span></button></li>`)}</ul>` : ''}
-    ${l.length ? h`<ul class="liste compacte">${l.map((o) => ligneCourte(o))}</ul>` : h`<p class="vide">Aucun lieu ne porte ce nom dans le guide. Vérifie l’orthographe, ou pose la question en entier.</p>`}${phrase ? '' : demander}`;
+    ${plats.length ? h`<section><h2>Au menu</h2><ul class="liste compacte">${plats.map(({ o, x, n }) => h`<li><button class="ligne sans" data-a="fiche" data-v="${o.cle}"><span><h3>${x.n}, ${nb2(x.p)} MXN${D.taux ? ` (${nb(Math.round(parMxn(x.p[0])))} $ CA)` : ''}</h3><p class="mot">${o.nom}${x.r ? ', plat recommandé' : ''}${n > 1 ? `, ${n} plats de ce genre` : ''}</p><p class="petit">${o.region}. ${temps(o)}</p></span></button></li>`)}</ul></section>` : ''}
+    ${l.length ? h`<ul class="liste compacte">${l.map((o) => ligneCourte(o))}</ul>` : plats.length ? '' : h`<p class="vide">Aucun lieu ne porte ce nom dans le guide. Vérifie l’orthographe, ou pose la question en entier.</p>`}${phrase ? '' : demander}`;
 }
 import { vignette, etiquettes, temps } from './listes.js';
 export const ligneCourte = (o) => h`<li><button class="ligne courte ${o.type === 'lieu' ? 'sans' : ''}" data-a="fiche" data-v="${o.cle}">${o.type !== 'lieu' && vignette(o)}<span><h3>${o.nom}</h3><p class="petit">${[o.cat, o.region].filter(Boolean).join(', ')}. ${temps(o)}</p>${etiquettes(o, 1)}</span></button></li>`;

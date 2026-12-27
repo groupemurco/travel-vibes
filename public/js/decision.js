@@ -98,7 +98,7 @@ export function avis(o) {
 }
 
 /* ---------- À table ---------- */
-const nb2 = (p) => plage2(p[0], p.at(-1)), plat = (x) => h`<li><span><b lang="es">${x.n}</b><span>${x.f}</span></span><span class="prix">${nb2(x.p)}${D.taux ? h`<span>${nb2(x.p.map((n) => Math.round(parMxn(n))))} $ CA</span>` : ''}</span></li>`;
+export const nb2 = (p) => plage2(p[0], p.at(-1)), plat = (x) => h`<li><span><b lang="es">${x.n}</b><span>${x.f}</span></span><span class="prix">${nb2(x.p)}${D.taux ? h`<span>${nb2(x.p.map((n) => Math.round(parMxn(n))))} $ CA</span>` : ''}</span></li>`;
 const CONTROLE = { vu: (c) => `Prix toujours affichés le ${quand(c.date)}.`, doute: (c) => `Des prix ont changé sur la page depuis le ${quand(c.date)} : confirme sur place.`, change: (c) => `Le fichier du menu a été remplacé depuis le ${quand(c.date)} : les prix ont pu changer.` };
 // La carte lue plat par plat : d'abord ce que les clients recommandent, le reste à déplier.
 export function carte(o) {

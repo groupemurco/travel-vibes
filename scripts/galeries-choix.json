@@ -96,6 +96,14 @@
   [
    "Casa Cenote in Mexico (42877772324).jpg",
    "Le cenote à ciel ouvert, dans la mangrove"
+  ],
+  [
+   "Diving in the Casa Cenote in Mexico Casa Cenote in Mexico (41787128060).jpg",
+   "L’eau turquoise entre les palétuviers"
+  ],
+  [
+   "Snorkeling in the Casa Cenote in Mexico (29725069898).jpg",
+   "Nager avec un masque dans le chenal"
   ]
  ],
  "activite:xcacel": [
@@ -882,5 +890,108 @@
     "Les murs au pied de l’acropole"
    ]
   ]
- }
+ },
+ "activite:gran-cenote": {
+  "premiere": "L’eau claire au pied de la falaise",
+  "photos": [
+   [
+    "GranCenote-27527-2.jpg",
+    "La grotte ouverte et son eau turquoise"
+   ],
+   [
+    "GranCenote-27527-4.jpg",
+    "Lianes et racines au-dessus du bassin"
+   ],
+   [
+    "Grand Cenote 20101006.jpg",
+    "Les nénuphars à la surface"
+   ]
+  ]
+ },
+ "activite:xplor": [
+  [
+   "Xplor, Mexico - panoramio.jpg",
+   "La rivière souterraine"
+  ],
+  [
+   "Xplor, Mexico - panoramio (6).jpg",
+   "Les stalactites de la grotte"
+  ],
+  [
+   "Xplor, Mexico - panoramio (4).jpg",
+   "Un pavillon au toit de palme"
+  ],
+  [
+   "Xplor, Mexico - panoramio (10).jpg",
+   "Un bassin extérieur du parc"
+  ]
+ ],
+ "activite:oxman": [
+  [
+   "Hacienda San Lorenzo Oxman, Yucatan.jpg",
+   "La hacienda jaune, au-dessus du cenote"
+  ]
+ ],
+ "activite:san-bernardino": [
+  [
+   "Convento de San Bernardino de Siena, Valladolid, México, 2025-12-21, DD 44.jpg",
+   "La façade du couvent"
+  ],
+  [
+   "Convento de San Bernardino de Siena.jpg",
+   "L’allée qui mène au couvent"
+  ],
+  [
+   "Convento de San Bernardino de Siena, Valladolid, Yucatán 2.jpg",
+   "Le couvent vu du ciel"
+  ],
+  [
+   "Convento de San Bernardino de Siena, Valladolid, Yucatan, Mexico Abril 2021.jpg",
+   "Les lettres de Valladolid devant le couvent"
+  ]
+ ],
+ "activite:punta-laguna": {
+  "premiere": false,
+  "photos": [
+   [
+    "Punta laguna - panoramio.jpg",
+    "La lagune, au milieu de la forêt"
+   ],
+   [
+    "Punta Laguna reserve entrance.jpg",
+    "L’entrée de la réserve"
+   ],
+   [
+    "Granatellus sallaei 13216896.jpg",
+    "Un granatelle de Sallé, oiseau de la réserve"
+   ]
+  ]
+ },
+ "activite:xelha": {
+  "premiere": "La crique vue du ciel",
+  "photos": [
+   [
+    "Xel-Ha caleta - panoramio.jpg",
+    "La crique turquoise"
+   ],
+   [
+    "Just floating along (8950813707).jpg",
+    "Descendre la rivière en bouée"
+   ],
+   [
+    "MÉXICO - RIVIERA MAYA - Parque natural XEL-HA - panoramio.jpg",
+    "Passerelles et ponton au bord de l’eau"
+   ],
+   [
+    "Parrot (4) (8952038782).jpg",
+    "Un ara du parc"
+   ]
+  ]
+ },
+ "activite:holbox-traversier": [
+  [
+   "Chiqulia - panoramio.jpg",
+   "Des bateaux au large de Chiquilá, le port de départ"
+  ]
+ ]
 }

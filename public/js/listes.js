@@ -53,7 +53,7 @@ export const liste = (l, vide) => (l.length ? h`<ul class="liste">${l.map((o) =>
 // Carte étroite pour les rangées : une image, un nom, une raison de s'y intéresser.
 export function tuile(o, raison, bas) {
   const p = photosDe(o)[0], s = synthese(o), pc = GUIDE.includes(o.type) ? prixCourt(o) : null;
-  return h`<li class="carte-l"><button class="tuile" data-a="fiche" data-v="${o.cle}"><span class="vue">${p ? h`<img src="${taille(p.url, 500)}" alt="${p.legende ?? ''}" loading="lazy" data-cle="${o.cle}">` : couvertureDessin(o)}${tampon(s)}</span><span class="tx"><h3>${o.nom}</h3><p>${raison ?? s?.p ?? sousTitre(o)}</p><p class="petit">${bas ?? [pc, temps(o)].filter(Boolean).join('. ')}</p></span></button>${GUIDE.includes(o.type) ? coeur(o) : ''}</li>`;
+  return h`<li class="carte-l"><button class="tuile" data-a="fiche" data-v="${o.cle}"><span class="vue">${p ? h`<img ${D.images ? 'src' : 'data-plus'}="${taille(p.url, 500)}" alt="${p.legende ?? ''}" loading="lazy" fetchpriority="low" data-cle="${o.cle}">` : couvertureDessin(o)}${tampon(s)}</span><span class="tx"><h3>${o.nom}</h3><p>${raison ?? s?.p ?? sousTitre(o)}</p><p class="petit">${bas ?? [pc, temps(o)].filter(Boolean).join('. ')}</p></span></button>${GUIDE.includes(o.type) ? coeur(o) : ''}</li>`;
 }
 export const rail = (l) => h`<ul class="rail">${l}</ul>`;
 

@@ -8,6 +8,7 @@ const note = 'dialog[open] .notejour';
 test.use({ serviceWorkers: 'block' });
 test('météo : la fiche ouverte trop tôt se complète seule', async ({ page }) => {
   let ouvre; const porte = new Promise((r) => { ouvre = r; }); await simuler(page, async () => { await porte; });
+  await page.route('**/data/meteo.json', (r) => r.fulfill({ status: 404, body: '' }));
   await ouvrir(page); await fiche(page, 'plage:akumal'); await expect(page.locator(note)).toContainText('Prévisions en chargement'); ouvre();
   await expect(page.locator(note)).toContainText('sur 100'); await expect(page.locator('dialog[open]')).toContainText('27,4');
 });
@@ -26,4 +27,10 @@ test('météo : réseau limité, la copie hébergée prend le relais avec sa vra
   await page.route('**/data/meteo.json', (r) => { const j = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Cancun' }).format(Date.now() + i * 864e5), { code: 1, tmax: 28, tmin: 22, pluie: 10, vent: 12, rafales: 20, uv: 7, vague: 0.4 }])); return r.fulfill({ json: { maj, points: { akumal: { recu: maj, eau: 27.4, jours: j }, 'r:Tulum': { recu: maj, jours: j } } } }); });
   await ouvrir(page); await fiche(page, 'plage:akumal'); await expect(page.locator(note)).toContainText('sur 100'); await page.locator('dialog .fermer').first().click();
   await page.evaluate(() => { location.hash = 'pratique'; }); await expect(page.locator('#etat')).toContainText('copie de secours'); await expect(page.locator('#etat')).toContainText('il y a 5 h');
+});
+test('météo : la copie datée s’affiche sans attendre, puis la prévision fraîche la remplace', async ({ page }) => {
+  let ouvre; const porte = new Promise((r) => { ouvre = r; }); await simuler(page, async () => { await porte; }); const maj = new Date(Date.now() - 5 * 36e5).toISOString();
+  await page.route('**/data/meteo.json', (r) => { const j = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Cancun' }).format(Date.now() + i * 864e5), { code: 1, tmax: 28, tmin: 22, pluie: 10, vent: 12, rafales: 20, uv: 7, vague: 0.4 }])); return r.fulfill({ json: { maj, points: { akumal: { recu: maj, eau: 25.1, jours: j } } } }); });
+  await ouvrir(page); await fiche(page, 'plage:akumal'); await expect(page.locator('dialog[open]')).toContainText('25,1'); ouvre();
+  await expect(page.locator('dialog[open]')).toContainText('27,4');
 });

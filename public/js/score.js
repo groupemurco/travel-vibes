@@ -53,6 +53,9 @@ export function detour(r) {
   const m = { etoile: [55, 'Étoile Michelin 2026'], bib: [50, 'Bib Gourmand 2026 (qualité-prix)'], selection: [38, 'Sélection du Guide Michelin 2026'] }[r.michelin];
   if (m) p.push(m);
   r.guides.forEach((g, i) => p.push([[16, 12, 9, 7][i] ?? 4, `Recommandé par ${g.nom}`]));
+  // Verdict de nos synthèses : il ne compte que si au moins deux sources indépendantes se recoupent.
+  if (r.avis?.v === 'oui' && r.avis.n >= 2) p.push([r.avis.n >= 3 ? 14 : 9, `Recommandé par les visiteurs, ${r.avis.n} sources recoupées`]);
+  if (r.table?.repas) p.push([4, 'Menu et prix lus']);
   if (r.enfant === 'oui') p.push([15, 'Simple avec de jeunes enfants']);
   if (r.prixNiveau && r.prixNiveau <= 2) p.push([8, 'Prix doux ou modérés']);
   if (r.vue) p.push([5, 'Vue sur l’eau']);
