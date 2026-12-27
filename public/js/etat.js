@@ -1,0 +1,108 @@
+import { budget } from './decision.js';
+import { D, garder, previsionDe, isoJour } from './donnees.js';
+import { regionDe, REGIONS, trajet, fuseau, hache } from './geo.js';
+import { classer, detour } from './score.js';
+import { ouvert, local } from './heures.js';
+import { norm } from './assistant.js';
+import { plusJeune, profil } from './profil.js';
+
+export const E = {
+  gps: null, gpsEtat: 'inconnu', choix: garder.lire('region', null), maison: garder.lire('maison', null),
+  favoris: new Set(garder.lire('favoris', [])), visites: garder.lire('visites', {}), observations: garder.lire('observations', []),
+  sorties: garder.lire('sorties', []), notes: garder.lire('notes', {}), listes: garder.lire('listes', null),
+  rayon: garder.lire('rayon', 25), q: '', idee: garder.lire('idee', { temps: 0, budget: 0 }),
+  filtres: { km: 0, prix: 0, qualite: 0, ouvert: false }, jour: 0, f: {}, conv: [], titres: garder.lire('titres', {}), invite: null,
+};
+export const sauver = (...k) => { for (const x of k) if (!garder.ecrire(x === 'choix' ? 'region' : x, E[x] instanceof Set ? [...E[x]] : E[x])) return false; return true; };
+const TULUM = { lat: 20.2114, lon: -87.4654 };
+
+// Position utilisée partout : région choisie, sinon GPS s'il est dans la région, sinon maison, sinon Tulum.
+export function position() {
+  if (E.choix?.lat) return { lat: E.choix.lat, lon: E.choix.lon, nom: E.choix.nom, note: 'Endroit choisi' };
+  if (E.choix) { const r = REGIONS.find((x) => x.nom === E.choix); if (r) return { lat: r.lat, lon: r.lon, nom: r.nom, note: 'Région choisie' }; }
+  if (E.gps && regionDe(E.gps)) return { ...E.gps, nom: regionDe(E.gps), note: 'Position GPS', gps: true };
+  if (E.maison) return { ...E.maison, nom: regionDe(E.maison) ?? 'Maison', note: 'Depuis la maison' };
+  return { ...TULUM, nom: 'Tulum', note: E.gps ? 'Hors région, depuis Tulum' : 'Distances depuis Tulum' };
+}
+export const region = () => regionDe(position()) ?? 'Tulum';
+export const idRegion = (pos = position()) => `r:${regionDe(pos) ?? 'Tulum'}`;
+
+const niveauPrix = (a) => { const p = a.prix; if (a.types.includes('gratuit')) return 0; if (p?.adulte == null) return null; return p.adulte === 0 ? 0 : p.adulte < 200 ? 1 : p.adulte < 600 ? 2 : p.adulte < 1500 ? 3 : 4; };
+export const CATS = {
+  resto: 'Restaurant', cafe: 'Café', glace: 'Crème glacée', boulangerie: 'Boulangerie', buanderie: 'Buanderie', supermarche: 'Supermarché', eauparc: 'Parc aquatique', cenote: 'Cénote', attraction: 'Attraction', eau: 'Eau potable', essence: 'Station d’essence', depanneur: 'Dépanneur', hopital: 'Hôpital', clinique: 'Clinique ou médecin', banque: 'Banque ou guichet', transport: 'Transport', boucherie: 'Boucherie', pharmacie: 'Pharmacie', plage: 'Plage', toilettes: 'Toilettes', police: 'Police', poissonnerie: 'Poissonnerie', fruiterie: 'Fruiterie', marche: 'Marché', enfants: 'Magasin pour enfants', jeux: 'Aire de jeux', bio: 'Épicerie bio',
+};
+export const TYPES = { cenote: 'Cénotes', ruines: 'Ruines mayas', animaux: 'Animaux', plage: 'Plages', nautique: 'Sur l’eau', parc: 'Parcs', excursion: 'Excursions', culture: 'Culture', gratuit: 'Gratuit', pluie: 'Jour de pluie' };
+
+const GENRES = { voir: 'À voir', faire: 'À faire', manger: 'Restaurant', boire: 'Café ou bar', acheter: 'Marché ou boutique' };
+let index = null;
+export function tous() {
+  if (index) return index;
+  index = new Map();
+  for (const p of D.plages) index.set(`plage:${p.id}`, { cle: `plage:${p.id}`, type: 'plage', id: p.id, nom: p.nom, lat: p.lat, lon: p.lon, cat: 'Plage', region: p.region, prixN: p.prix ? 1 : null, x: p });
+  for (const a of D.activites) index.set(`activite:${a.id}`, { cle: `activite:${a.id}`, type: 'activite', id: a.id, nom: a.nom, lat: a.lat, lon: a.lon, cat: 'Activité', region: a.region, prixN: niveauPrix(a), x: a });
+  for (const r of D.restos) index.set(`resto:${r.id}`, { cle: `resto:${r.id}`, type: 'resto', id: r.id, nom: r.nom, lat: r.lat, lon: r.lon, cat: 'Restaurant', region: r.region, prixN: r.prixNiveau, x: r });
+  // Un restaurant déjà dans le guide n'est pas répété à partir de la carte.
+  const connus = new Set(D.restos.map((r) => `${norm(r.nom)}|${r.lat.toFixed(2)}|${r.lon.toFixed(2)}`));
+  const parId = new Map(D.lieux.map((l) => [l.i, l.c])), pris = new Set();
+  for (const x of D.decouvertes?.liste ?? []) {
+    if (x.i) pris.add(x.i);
+    const c = parId.get(x.i) ?? (x.g === 'acheter' && /mercado|market/i.test(x.n) ? 'marche' : { manger: 'resto', boire: 'cafe' }[x.g]);
+    index.set(`decouverte:${x.id}`, { cle: `decouverte:${x.id}`, type: 'decouverte', id: x.id, nom: x.n, lat: x.y, lon: x.x, cat: x.cat ?? GENRES[x.g], region: regionDe({ lat: x.y, lon: x.x }), prixN: null, g: x.g, c, x });
+  }
+  for (const l of D.lieux) if (!pris.has(l.i) && !connus.has(`${norm(l.n)}|${l.y.toFixed(2)}|${l.x.toFixed(2)}`)) index.set(`lieu:${l.i}`, { cle: `lieu:${l.i}`, type: 'lieu', id: String(l.i), nom: l.n, lat: l.y, lon: l.x, cat: CATS[l.c] ?? 'Lieu', c: l.c, x: l });
+  return index;
+}
+export const reindexer = () => { index = null; };
+export const trouver = (type, id) => tous().get(`${type}:${id}`);
+export const notePerso = (cle) => { const n = E.notes[cle]; if (!n) return null; const v = [n.f, n.p, n.q].filter(Boolean); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+export const suivi = (o) => (o.type === 'lieu' || o.type === 'decouverte' || o.type === 'plage' ? null : D.fiches?.osm?.[o.id] ?? null);
+export const ouvertMaintenant = (o) => { const h = o.type === 'lieu' ? o.x.h : o.type === 'decouverte' ? o.x.ho : suivi(o)?.h; return h ? ouvert(h, new Date(), fuseau(o)) : null; };
+// Trois niveaux, avec la raison affichée. Sans preuve, aucun niveau.
+export const RANGS = { incontournable: 'Incontournable', populaire: 'Populaire', tresor: 'Trésor caché' };
+const GRANDS = new Set(['Cancún', 'Playa del Carmen', 'Mérida', 'Cozumel', 'Isla Mujeres']);
+export function rangDe(o) {
+  if (o.type === 'lieu') return null;
+  if (o.type === 'decouverte') return o.x.e ? { e: o.x.e, r: o.x.r } : null;
+  if (o.type === 'plage' && o.x.rang) return { e: o.x.rang[0], r: [o.x.rang[1]] };
+  if (o.type === 'resto' && o.x.michelin === 'etoile') return { e: 'incontournable', r: ['Une étoile au Guide Michelin 2026'] };
+  const m = D.decouvertes?.rangs?.[o.cle]; if (m?.e) return { e: m.e, r: m.r };
+  if (o.type === 'resto' && !o.x.michelin && o.x.guides.length && o.x.guides.length <= 2 && o.x.styles.some((s) => s === 'mexicain' || s === 'tacos') && (o.x.prixNiveau === 1 || (o.x.prixNiveau == null && !GRANDS.has(o.region)))) return { e: 'tresor', r: [`Table locale recommandée par ${o.x.guides.map((g) => g.nom).join(' et ')}, absente du Guide Michelin`] };
+  return null;
+}
+// Description : Wikipédia en français, sinon traduction déjà faite, sinon l'original anglais annoncé comme tel.
+export function texteDe(x) {
+  if (x.f) return { t: x.f }; if (!x.d) return null;
+  const t = D.trad[hache(x.d)]; return t ? { t, auto: true } : { t: x.d, en: true };
+}
+export const recents = (km = 40) => (D.nouveautes?.liste ?? []).map((n) => tous().get(`lieu:${n.i}`)).filter((o) => o && !distance(o).traversier && distance(o).km <= km).sort((a, b) => distance(a).km - distance(b).km);
+export const distance = (o) => trajet(position(), o);
+
+const ctxPlage = (p, j) => ({ prevision: previsionDe(p.id, j), recu: D.meteo?.points?.[p.id]?.recu ?? D.meteo?.recu, maintenant: Date.now(), satellite: D.sargasses, releves: D.releves, observations: E.observations });
+let cache = { k: '', v: null };
+export function classement(j = 0) {
+  const k = [j, D.meteo?.recu, E.observations.length, D.sargasses?.image, isoJour(0)].join();
+  if (cache.k !== k) cache = { k, v: classer(D.plages, j, (p) => ctxPlage(p, j)) };
+  return cache.v;
+}
+export function qualite(o) {
+  const n = notePerso(o.cle); if (n) return n * 20;
+  if (o.type === 'resto') return detour(o.x).note;
+  if (o.type === 'plage') return classement(0).find((c) => c.plage.id === o.id)?.note ?? null;
+  if (o.type === 'activite') return { oui: 90, prudence: 60, non: 10 }[o.x.enfant.v];
+  return null;
+}
+export function passe(o) {
+  const f = E.filtres;
+  if (f.km && distance(o).km > f.km) return false;
+  if (f.prix && !(o.prixN != null && o.prixN <= f.prix)) return false;
+  if (f.qualite && !((qualite(o) ?? 0) >= f.qualite)) return false;
+  return !(f.ouvert && ouvertMaintenant(o) !== true);
+}
+export const nbFiltres = () => Object.values(E.filtres).filter(Boolean).length;
+export const mxnVersCad = (m) => (D.taux ? m / D.taux.mxnParCad : null);
+// Même calcul que la fiche. On retient le haut de la fourchette, pour ne pas dépasser un budget.
+export const coutFamille = (a) => { const b = budget({ cle: `activite:${a.id}`, type: 'activite', x: a }); return b ? Math.round(b.total[1]) : null; };
+export function contexte() {
+  const pos = position();
+  return { pos, gps: !!pos.gps, age: plusJeune() ?? (profil().pret ? 99 : 2.5), maintenant: new Date(), heure: local(new Date(), 'America/Cancun').heure, plages: D.plages, activites: D.activites, restos: D.restos, lieux: D.lieux, taux: D.taux, villes: D.villes, cout: coutFamille, decouvertes: [...tous().values()].filter((o) => o.type === 'decouverte'), rang: (t, id) => rangDe(trouver(t, id))?.e, tous: [...tous().values()], rangDe, faits: new Set(Object.keys(E.visites).filter((k) => k.startsWith('activite:')).map((k) => k.slice(9))), dernier: E.dernier, prevision: (j, p) => previsionDe(idRegion(p), j), classement };
+}

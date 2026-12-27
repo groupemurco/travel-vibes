@@ -1,0 +1,61 @@
+// Ce qui se répète d'un écran à l'autre : lignes, grandes photos, rangées à faire glisser.
+import { D, meteoEnRoute } from './donnees.js';
+import { E, trouver, distance, qualite, ouvertMaintenant, RANGS, rangDe, notePerso } from './etat.js';
+import { h, icone, nb, quand, capital } from './ui.js';
+import { fmtKm, fmtMin } from './geo.js';
+import { detour } from './score.js';
+import { photosDe, prixCourt, synthese, taille, VCOURT } from './decision.js';
+import { vignetteDessin, couvertureDessin } from './images.js';
+import { profil, toutPetit } from './profil.js';
+
+export const MICH = { etoile: '1 étoile Michelin', bib: 'Bib Gourmand', selection: 'Sélection Michelin' };
+export const PRIX = ['Gratuit', 'Prix doux', 'Prix modéré', 'Prix élevé', 'Très cher'];
+const ENF = { oui: ['bon', 'Facile avec un tout-petit'], prudence: ['moyen', 'Prudence avec un tout-petit'], non: ['mal', 'Pas pour un tout-petit'] };
+export const age = (d) => { if (!d) return 'jamais'; const m = Math.round((Date.now() - Date.parse(d)) / 6e4); return m < 2 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `le ${quand(d)}`; };
+export const etat = (c, t) => h`<span class="etat ${c}">${t}</span>`;
+export const temps = (o) => { const t = distance(o); return t.traversier ? 'Traversier nécessaire' : o.type === 'resto' && o.x.approx && !/barra/.test(o.id) ? `${o.region}, adresse à confirmer` : t.km < 1.3 ? `${fmtKm(t.km)}, ${fmtMin(Math.max(1, t.pied))} à pied` : `${fmtKm(t.km)}, ${fmtMin(t.auto)} en auto`; };
+export const badge = (o) => { const r = rangDe(o); return r ? etat(`rang ${r.e}`, RANGS[r.e]) : ''; };
+export const vignette = (o) => { const p = photosDe(o)[0]; return p ? h`<img class="vignette" src="${taille(p.url, 330)}" alt="" loading="lazy" data-cle="${o.cle}">` : vignetteDessin(o); };
+const coeur = (o) => h`<button class="coeur ${E.favoris.has(o.cle) ? 'on' : ''}" data-a="favori" data-v="${o.cle}" aria-pressed="${E.favoris.has(o.cle)}" aria-label="Garder ${o.nom} en favori">${icone('coeur')}</button>`;
+
+// Deux étiquettes au plus, de la plus utile à la moins utile. Trop d'étiquettes, on n'en lit aucune.
+export function etiquettes(o, n = 2) {
+  const ou = ['resto', 'decouverte', 'lieu'].includes(o.type) ? ouvertMaintenant(o) : null, l = [], r = rangDe(o);
+  if (ou === false) l.push(etat('mal', 'Fermé maintenant'));
+  if (o.type === 'resto' && o.x.michelin) l.push(etat('mich', MICH[o.x.michelin]));
+  if (r && !(o.x.michelin === 'etoile')) l.push(badge(o));
+  if (o.type === 'activite' && (toutPetit() || !profil().pret)) l.push(etat(...ENF[o.x.enfant.v]));
+  if (o.type === 'resto' && o.x.enfant === 'non') l.push(etat('', 'Plutôt entre adultes'));
+  if (o.type === 'plage') { const q = qualite(o); l.push(etat('', q == null ? 'Note non disponible' : `${q} sur 100 aujourd’hui`)); }
+  if (ou === true) l.push(etat('bon', 'Ouvert maintenant'));
+  if (o.type === 'activite' && o.x.pluie) l.push(etat('', 'À l’abri'));
+  if (o.type === 'decouverte' && ['voir', 'faire'].includes(o.g) && toutPetit()) l.push(etat('', 'Âge non évalué'));
+  if (o.type === 'lieu') { const p = notePerso(o.cle); if (p) l.unshift(etat('bon', `Ta note : ${nb(p, 1)} sur 5`)); }
+  return l.slice(0, n);
+}
+const sousTitre = (o) => (o.type === 'activite' || o.type === 'plage' ? o.region : o.type === 'resto' ? [capital(o.x.styles.slice(0, 2).join(', ')), PRIX[o.x.prixNiveau]?.toLowerCase()].filter(Boolean).join(', ') : o.type === 'decouverte' ? [o.cat, o.region].filter(Boolean).join(', ') : o.cat);
+// Le tampon ne sert qu'aux avis tranchés. « À certaines conditions » se lit dans la phrase.
+const tampon = (s) => (s && s.v !== 'selon' ? h`<span class="tampon ${s.v}">${VCOURT[s.v]}</span>` : '');
+const GUIDE = ['activite', 'resto', 'plage'];
+
+export function ligne(o, plus) {
+  const s = synthese(o), ph = GUIDE.includes(o.type) ? photosDe(o) : [], pc = GUIDE.includes(o.type) ? prixCourt(o) : null, vu = E.visites[o.cle] ? etat('', 'Déjà visité') : '';
+  // Avec une vraie photo, la ligne devient une grande image : c'est elle qui donne envie, le reste aide à trancher.
+  if (ph.length) return h`<li class="carte-l"><button class="grande" data-a="fiche" data-v="${o.cle}"><span class="vue"><img src="${taille(ph[0].url, 960)}" alt="${ph[0].legende ?? ''}" loading="lazy" data-cle="${o.cle}">${tampon(s)}${ph.length > 1 ? h`<span class="compte">${icone('photo')}${ph.length}</span>` : ''}</span><span class="tx"><h3>${o.nom}</h3>${s ? h`<p>${s.p}</p>` : h`<p class="petit">${sousTitre(o)}</p>`}<p class="petit">${[pc, temps(o)].filter(Boolean).join('. ')}</p>${etiquettes(o)} ${vu} ${plus}</span></button>${coeur(o)}</li>`;
+  if (o.type === 'lieu') return h`<li class="carte-l"><button class="ligne sans" data-a="fiche" data-v="${o.cle}"><span><h3>${o.nom}</h3><p class="petit">${o.cat}. ${temps(o)}</p>${etiquettes(o)} ${vu} ${plus}</span></button></li>`;
+  return h`<li class="carte-l"><button class="ligne" data-a="fiche" data-v="${o.cle}">${vignette(o)}<span><h3>${o.nom}</h3><p class="petit">${sousTitre(o)}</p>${s ? h`<p class="mot">${s.p}</p>` : ''}<p class="petit">${[pc, temps(o)].filter(Boolean).join('. ')}</p>${etiquettes(o)} ${vu} ${plus}</span></button>${GUIDE.includes(o.type) ? coeur(o) : ''}</li>`;
+}
+export const liste = (l, vide) => (l.length ? h`<ul class="liste">${l.map((o) => ligne(o))}</ul>` : h`<p class="vide">${vide}</p>`);
+
+// Carte étroite pour les rangées : une image, un nom, une raison de s'y intéresser.
+export function tuile(o, raison, bas) {
+  const p = photosDe(o)[0], s = synthese(o), pc = GUIDE.includes(o.type) ? prixCourt(o) : null;
+  return h`<li class="carte-l"><button class="tuile" data-a="fiche" data-v="${o.cle}"><span class="vue">${p ? h`<img src="${taille(p.url, 500)}" alt="${p.legende ?? ''}" loading="lazy" data-cle="${o.cle}">` : couvertureDessin(o)}${tampon(s)}</span><span class="tx"><h3>${o.nom}</h3><p>${raison ?? s?.p ?? sousTitre(o)}</p><p class="petit">${bas ?? [pc, temps(o)].filter(Boolean).join('. ')}</p></span></button>${GUIDE.includes(o.type) ? coeur(o) : ''}</li>`;
+}
+export const rail = (l) => h`<ul class="rail">${l}</ul>`;
+
+export function lignePlage(c, j = 0, i = 9) {
+  const o = trouver('plage', c.plage.id), k = c.composantes, ph = photosDe(o)[0];
+  const etiq = [c.plage.eauQualite?.v === false ? etat('mal', 'Eau déclarée non conforme') : '', badge(o), c.plage.auto ? etat('', 'Pas encore évaluée') : ''].filter((x) => x !== '').slice(0, 2);
+  return h`<div class="carte-l rang-p ${ph && i < 3 ? 'avec' : ''}">${ph && i < 3 ? h`<button class="grande tete" data-a="fiche" data-v="${o.cle}" data-j="${j}" aria-label="Voir ${c.plage.nom}" tabindex="-1"><span class="vue"><img src="${taille(ph.url, 960)}" alt="${ph.legende ?? ''}" data-cle="${o.cle}"></span></button>` : ''}<button class="plage ${ph && i < 3 ? 'suite' : ''}" style="--n:${c.note ?? 0}%" data-a="fiche" data-v="${o.cle}" data-j="${j}"><span><h3>${c.plage.nom}</h3><p class="petit">${c.plage.region}, ${temps(o).toLowerCase()}</p><p class="petit">${c.vague == null ? (meteoEnRoute(c.plage.id) ? 'Prévisions en chargement' : 'Vagues non disponibles') : k.vagues.valeur}. Sargasses : ${k.sargasses ? k.sargasses.valeur.toLowerCase() : 'non vérifié'}.</p>${etiq}</span>${c.note == null ? h`<span class="n vide">${meteoEnRoute(c.plage.id) ? 'Note en calcul' : c.vague == null && D.erreurs.meteo ? 'Météo sans réponse' : 'Données insuffisantes'}</span>` : h`<span class="n" aria-label="${c.note} sur 100">${c.note}</span>`}</button></div>`;
+}

@@ -1,0 +1,17 @@
+name: Surveiller le guide publié
+on:
+  schedule:
+    - cron: '37 12 * * *'   # chaque jour à 7 h 37, heure de Tulum : lit le site comme un téléphone
+  workflow_dispatch:
+permissions: { contents: read, issues: write, pages: read }
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Lire le site et ouvrir une alerte au besoin
+        env: { GITHUB_TOKEN: '${{ github.token }}', PROPRIO: '${{ github.repository_owner }}', NOM: '${{ github.event.repository.name }}' }
+        run: node scripts/surveillance.mjs --site "https://${PROPRIO}.github.io/${NOM}/"

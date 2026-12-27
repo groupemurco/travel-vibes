@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Travel Vibes, Riviera Maya et Yucatán</title>
+<meta name="description" content="Plages notées chaque jour, sorties, restaurants et commerces de la péninsule du Yucatán, en français.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org https://tiles.openfreemap.org; font-src 'self'; connect-src 'self' https://api.open-meteo.com https://marine-api.open-meteo.com https://api.frankfurter.dev https://routing.openstreetmap.de https://tiles.openfreemap.org https://api.mymemory.translated.net https://upload.wikimedia.org https://thumb.wikimedia.org; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Travel Vibes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/180.png">
+<link rel="icon" href="icons/192.png">
+<link rel="preload" href="fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://upload.wikimedia.org">
+<link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<!-- premier -->
+<link rel="modulepreload" href="js/app.js">
+<link rel="modulepreload" href="js/donnees.js">
+<link rel="modulepreload" href="js/geo.js">
+<link rel="modulepreload" href="js/heures.js">
+<link rel="modulepreload" href="js/etat.js">
+<link rel="modulepreload" href="js/decision.js">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/profil.js">
+<link rel="modulepreload" href="js/images.js">
+<link rel="modulepreload" href="js/score.js">
+<link rel="modulepreload" href="js/assistant.js">
+<link rel="modulepreload" href="js/google.js">
+<link rel="modulepreload" href="js/villes.js">
+<link rel="modulepreload" href="js/ics.js">
+<link rel="modulepreload" href="js/vues.js">
+<link rel="modulepreload" href="js/carte.js">
+<link rel="modulepreload" href="js/fraicheur.js">
+<link rel="modulepreload" href="js/pratique.js">
+<link rel="modulepreload" href="js/appareil.js">
+<link rel="modulepreload" href="js/listes.js">
+<link rel="modulepreload" href="js/accueil.js">
+<link rel="modulepreload" href="js/recherche.js">
+<link rel="modulepreload" href="js/fiches.js">
+<link rel="preload" href="data/plages.json" as="fetch" crossorigin>
+<link rel="preload" href="data/contenu.json" as="fetch" crossorigin>
+<link rel="preload" href="data/sargasses.json" as="fetch" crossorigin>
+<link rel="preload" href="data/taux.json" as="fetch" crossorigin>
+<link rel="preload" href="data/statut.json" as="fetch" crossorigin>
+<link rel="preload" href="data/cyclones.json" as="fetch" crossorigin>
+<link rel="preload" href="data/fiches.json" as="fetch" crossorigin>
+<link rel="preload" href="data/michelin.json" as="fetch" crossorigin>
+<link rel="preload" href="data/syntheses.json" as="fetch" crossorigin>
+<link rel="preload" href="data/galeries.json" as="fetch" crossorigin>
+<!-- /premier -->
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header id="entete"></header>
+<main id="vue" tabindex="-1"><p class="attente">Ouverture du guide…</p></main>
+<div id="carte" hidden></div>
+<nav id="onglets" aria-label="Sections"></nav>
+<dialog id="feuille" aria-label="Fiche" tabindex="-1" autofocus></dialog>
+<div id="avis" role="status" aria-live="polite"></div>
+<noscript>Ce guide a besoin de JavaScript.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

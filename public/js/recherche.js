@@ -1,0 +1,19 @@
+// Recherche unique dans tout le guide : noms, cuisines, types de sortie, régions. Fonctionne sans réseau.
+import { norm } from './assistant.js';
+const SENS = [[/^taco|taquer/, (o) => o.x.styles?.includes('tacos')], [/^sushi|japon/, (o) => o.x.styles?.includes('sushi') || /sushi/.test(o.x.k ?? '')], [/^(poisson|fruits de mer|ceviche|marisco)/, (o) => o.x.styles?.includes('fruits de mer')], [/^(steak|grill|viande)/, (o) => o.x.styles?.includes('steakhouse')], [/^(dejeuner|brunch|petit)/, (o) => o.x.styles?.includes('déjeuner')], [/^michelin/, (o) => o.x.michelin], [/^cenote/, (o) => o.x.types?.includes('cenote') || o.c === 'cenote'], [/^(ruine|pyramide|maya)/, (o) => o.x.types?.includes('ruines')], [/^(animaux|zoo|singe|tortue)/, (o) => o.x.types?.includes('animaux')], [/^plage/, (o) => o.type === 'plage'], [/^gratuit/, (o) => o.x.types?.includes('gratuit')], [/^pharmac/, (o) => o.c === 'pharmacie'], [/^(epicerie|supermarche)/, (o) => o.c === 'supermarche'], [/^(fruit|marche)/, (o) => ['fruiterie', 'marche'].includes(o.c)], [/^(hopital|clinique|medecin)/, (o) => ['hopital', 'clinique'].includes(o.c)], [/^(glace|creme glacee)/, (o) => o.c === 'glace'], [/^(couche|bebe)/, (o) => ['enfants', 'supermarche', 'pharmacie'].includes(o.c)]];
+const colle = (x) => x.replace(/[^a-z0-9]/g, ''); // « xelha » trouve « Xel-Há ».
+const RANG = { resto: 6, activite: 6, plage: 6, decouverte: 3, lieu: 0 };
+export function chercher(liste, q, { km = () => 0, max = 24 } = {}) {
+  const t = norm(q).trim(); if (t.length < 2) return [];
+  const mots = t.split(/[^a-z0-9]+/).filter((m) => m.length > 1 && !['les', 'des', 'une', 'pour', 'avec', 'du', 'de', 'la', 'le', 'un', 'au', 'aux'].includes(m)); if (!mots.length) return [];
+  const sens = SENS.filter(([re]) => re.test(t) || mots.some((m) => re.test(m))).map(([, f]) => f), r = [];
+  for (const o of liste) {
+    const n = norm(o.nom), reg = norm(o.region ?? ''); let s = 0;
+    if (n === t) s = 100; else if (n.startsWith(t)) s = 80; else if (n.split(/[^a-z0-9]+/).some((m) => m.startsWith(t))) s = 65; else if (t.length > 3 && (n.includes(t) || colle(n).includes(colle(t)))) s = 50;
+    else { const touches = mots.filter((m) => n.split(/[^a-z0-9]+/).some((x) => x.startsWith(m))).length, r2 = mots.some((m) => m.length > 3 && reg.includes(m)); if (touches && touches === mots.length) s = 45; else if (touches && r2) s = 35; }
+    if (sens.some((f) => f(o))) s = Math.max(s, 40) + (mots.some((m) => m.length > 3 && reg.includes(m)) ? 25 : 0);
+    if (!s) continue;
+    r.push({ o, s: s + RANG[o.type] - Math.min(20, km(o) / 12) });
+  }
+  return r.sort((a, b) => b.s - a.s).slice(0, max).map((x) => x.o);
+}

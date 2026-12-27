@@ -1,0 +1,17 @@
+// Cherche dans tout Wikimedia Commons, par nom, des photos des lieux qui en ont moins de trois. Complète photos-commons.mjs, qui lit les catégories.
+// Usage : node scripts/photos-recherche.mjs [filtre]. Écrit scripts/photos-recherche.json. Rien n'est publié sans un choix à l'œil (galeries-choix.json).
+import fs from 'node:fs/promises';
+import { LIBRE } from './photos-libre.mjs';
+const lire = async (f, d) => { try { return JSON.parse(await fs.readFile(new URL(f, import.meta.url), 'utf8')); } catch { return d; } };
+const net = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), propre = (s) => String(s ?? '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim();
+const VIDES = new Set('restaurante restaurant taqueria tacos cocina casa cafe playa cenote plage de del la el los las y et des a au mexico cocina ruines traversier lagune laguna parque parc bahia hacienda reserve'.split(' '));
+const c = await lire('../public/data/contenu.json'), { plages } = await lire('../public/data/plages.json'), g = await lire('../public/data/galeries.json', {}), o = await lire('./photos-recherche.json', {}), filtre = process.argv[2];
+const lieux = [...c.restos.map((x) => ['resto', x]), ...c.activites.map((x) => ['activite', x]), ...plages.filter((x) => !x.auto).map((x) => ['plage', x])].map(([t, x]) => ({ k: `${t}:${x.id}`, nom: x.nom, region: x.region })).filter((x) => (filtre ? x.k.includes(filtre) : !o[x.k] && (g[x.k]?.length ?? 0) < 3));
+for (const l of lieux) {
+  const mots = net(l.nom).split(' ').filter((m) => m.length > 2 && !VIDES.has(m)); if (!mots.length) continue;
+  const r = await fetch(`https://commons.wikimedia.org/w/api.php?${new URLSearchParams({ format: 'json', formatversion: 2, action: 'query', maxlag: 5, generator: 'search', gsrnamespace: 6, gsrlimit: 30, gsrsearch: `${mots.join(' ')} (${net(l.region)} OR "Quintana Roo" OR Yucatan OR Campeche)`, prop: 'imageinfo|coordinates', iiprop: 'url|size|mime|extmetadata', iiurlwidth: 960, iiextmetadatafilter: 'Artist|LicenseShortName|DateTimeOriginal|ImageDescription|Categories' })}`, { headers: { 'user-agent': 'guide-riviera-pwa/1.0' }, signal: AbortSignal.timeout(20000) }).then((x) => x.json()).catch(() => null);
+  if (!r || r.error) { console.log('×', l.k, r?.error?.code); await new Promise((f) => setTimeout(f, 20000)); continue; } // Moteur surchargé : on attend, le lieu sera repris au prochain lancement.
+  o[l.k] = (r.query?.pages ?? []).map((p) => { const i = p.imageinfo?.[0], m = i?.extmetadata ?? {}; return i && { t: p.title.slice(5), url: i.thumburl?.split('?')[0], page: i.descriptionurl, auteur: propre(m.Artist?.value).slice(0, 80), licence: propre(m.LicenseShortName?.value), date: (propre(m.DateTimeOriginal?.value).match(/\d{4}/) ?? [])[0] ?? null, desc: propre(m.ImageDescription?.value).slice(0, 220), cat: propre(m.Categories?.value).slice(0, 220), gps: p.coordinates?.[0] && [p.coordinates[0].lat, p.coordinates[0].lon], w: i.width, h: i.height, mime: i.mime }; })
+    .filter((p) => p && LIBRE.test(p.licence) && p.auteur && p.mime === 'image/jpeg' && p.w >= 900 && p.h >= 600 && mots.every((m) => net(`${p.t} ${p.desc} ${p.cat}`).includes(m)));
+  await fs.writeFile(new URL('./photos-recherche.json', import.meta.url), JSON.stringify(o)); console.log(o[l.k].length, l.k); await new Promise((f) => setTimeout(f, 3000));
+}

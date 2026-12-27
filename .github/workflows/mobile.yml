@@ -1,0 +1,21 @@
+name: Contrôle sur iPhone et Android
+on:
+  push: { branches: [main], paths-ignore: ['public/data/**'] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  mobile:
+    strategy: { fail-fast: false, matrix: { include: [{ projet: iphone, moteur: webkit }, { projet: android, moteur: chromium }] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.moteur }}
+      - run: npx playwright test --project=${{ matrix.projet }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 'captures-${{ matrix.projet }}', path: playwright-report, retention-days: 14 }

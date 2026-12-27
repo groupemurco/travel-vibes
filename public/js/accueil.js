@@ -1,0 +1,98 @@
+// Premier écran, recherche et réglage du voyage.
+import { D, previsionDe } from './donnees.js';
+import { E, position, idRegion, tous, trouver, classement, contexte, distance, qualite, rangDe, notePerso, recents } from './etat.js';
+import { h, icone, puce, nb, jourLong, ciel, capital, tete } from './ui.js';
+import { fmtMin, trajet } from './geo.js';
+import { detour } from './score.js';
+import { suggerer } from './assistant.js';
+import { local } from './heures.js';
+import { photosDe, taille } from './decision.js';
+import { carteRubrique } from './images.js';
+import { chercher } from './recherche.js';
+import { chercherVilles } from './villes.js';
+import { AGES, GOUTS, RYTHMES, plusJeune, pourToi, profil, texteAge, toutPetit, groupe } from './profil.js';
+import { age, ligne, liste, rail, tuile } from './listes.js';
+import { fraicheur, sortie, procheDe } from './vues.js';
+
+// Dessin de la lagune. L'amplitude suit la hauteur de vague prévue à la plage choisie.
+function lagune(v) {
+  const a = v == null ? 3 : Math.min(17, 1.5 + v * 11);
+  const onde = (y, amp, ph) => { let d = `M0 ${y}`; for (let x = 0; x <= 400; x += 10) d += `L${x} ${(y + Math.sin(x / 400 * Math.PI * 4 + ph) * amp).toFixed(1)}`; return `${d}V200H0Z`; };
+  return h`<svg class="eau" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><path d="${onde(30, a, 0)}" fill="#c3ece3"/><path d="${onde(58, a * 0.9, 1.4)}" fill="#7fd3c8"/><path d="${onde(88, a * 0.75, 2.9)}" fill="#1f8f8f"/><path d="${onde(122, a * 0.5, 4.1)}" fill="#0b5a66"/></svg>`;
+}
+export function alertes() {
+  const a = [], p = previsionDe(idRegion(), 0);
+  if (D.cyclones?.actifs?.length) a.push(['forte', `Cyclone dans l’Atlantique : ${D.cyclones.actifs[0].titre}. Suis les consignes locales.`]);
+  if (p?.code >= 95) a.push(['forte', 'Orages prévus aujourd’hui. Évite l’eau et les sites à découvert.']);
+  else if (p?.pluie >= 70) a.push(['', `Risque de pluie de ${p.pluie} % aujourd’hui.`]);
+  if (p?.rafales >= 55) a.push(['forte', `Rafales prévues jusqu’à ${nb(p.rafales)} km/h.`]);
+  if (p?.uv >= 8) a.push(['', `Indice UV de ${nb(p.uv)} : ombre et vêtement anti-UV entre 10 h et 16 h.`]);
+  if (!navigator.onLine) a.push(['', `Hors ligne. Dernière météo reçue ${age(D.meteo?.recu)}.`]);
+  else if (D.erreurs.meteo) a.push(['', `La météo ne répond pas. Dernière donnée reçue ${age(D.meteo?.recu)}.`]);
+  return a.map(([c, t]) => h`<p class="alerte ${c}">${t}</p>`);
+}
+
+const TEMPS = [[150, '2 à 3 heures'], [270, 'une demi-journée'], [540, 'toute la journée']], BUDGETS = [[0, 'sans limite'], [300, '300 pesos'], [800, '800 pesos'], [2000, '2 000 pesos'], [5000, '5 000 pesos']];
+function idees(ctx) {
+  const i = E.idee, jour = i.jour ?? (ctx.heure >= 17 ? 1 : 0), temps = i.temps || (jour === 0 && ctx.heure >= 14 ? 150 : 270), p = previsionDe(idRegion(), jour);
+  const l = suggerer(ctx, { pos: ctx.pos, jour, temps, budget: i.budget, age: ctx.age, n: 6 });
+  const sel = (k, nom, opts, v) => h`<label class="mot-choix"><span class="cache">${nom}</span><select data-c="idee" data-k="${k}">${opts.map(([x, t]) => h`<option value="${x}" ${x === v ? h`selected` : ''}>${t}</option>`)}</select>${icone('fleche')}</label>`;
+  const prix = (x) => (x.cout === 0 ? 'entrée gratuite' : x.cout ? `au plus ${nb(x.cout)} MXN d’entrées` : 'prix à vérifier');
+  return h`<section class="bloc" id="idees"><h2>Que faire ?</h2><p class="phrase-choix">${sel('jour', 'Quand', [[0, 'Aujourd’hui'], [1, 'Demain']], jour)}, on a ${sel('temps', 'Temps libre', TEMPS, temps)} et un budget ${sel('budget', 'Budget', BUDGETS, i.budget)}.</p>
+    <p class="petit">${p ? `${ciel(p.code)}, jusqu’à ${nb(p.tmax)} °C, risque de pluie de ${p.pluie} %. ${p.pluie < 60 ? '' : l.some((x) => x.abri) ? 'Les sorties à l’abri passent en premier.' : 'Aucune sortie à l’abri documentée dans ces limites : profite d’une accalmie.'}` : 'Météo non disponible : les suggestions n’en tiennent pas compte.'}</p>
+    ${l.length ? rail(l.map((x) => tuile(trouver(x.type, x.id), null, `${fmtMin(x.total)} en tout avec la route, ${prix(x)}.`))) : h`<p class="vide">Rien ne tient dans ces limites près de ${ctx.pos.nom}. Ajoute du temps ou du budget.</p>`}</section>`;
+}
+const RUB = [['plage', 'Plages', 'plages|'], ['cenote', 'Cénotes', 'activites|type:cenote'], ['taco', 'Tacos', 'restos|style:tacos'], ['ruines', 'Ruines', 'activites|type:ruines'], ['sushi', 'Sushi', 'restos|style:sushi'], ['tortue', 'Animaux', 'activites|type:animaux'], ['fruits', 'Marchés', 'commerces|com:fruiterie,marche'], ['etoile', 'Michelin', 'restos|style:michelin'], ['pluie', 'S’il pleut', 'activites|type:pluie'], ['mer', 'Fruits de mer', 'restos|style:fruits de mer']];
+export const rubriques = (max = 10) => h`<div class="cartes" role="group" aria-label="Rubriques">${RUB.slice(0, max).map(([d, n, v]) => carteRubrique(d, n, 'raccourci', v))}</div>`;
+const invitation = () => (profil().pret ? '' : h`<section class="bloc"><div class="invite"><div><h2>Pour qui est ce voyage ?</h2><p>Quelques touches, et les prix, les conseils et les idées s’ajustent à vous. Ça reste sur ce téléphone.</p></div><button class="btn" data-a="profil">Personnaliser</button></div></section>`);
+function choisisPourToi() {
+  const l = pourToi([...tous().values()], { favoris: E.favoris, notes: E.notes, visites: E.visites, trouver: (c) => tous().get(c) }, { qualite, distance, rare: (o) => rangDe(o)?.e === 'tresor' });
+  return l.length >= 2 ? h`<section class="bloc"><h2>Choisi pour toi</h2>${rail(l.map((x) => tuile(x.o, x.raison)))}</section>` : '';
+}
+export function accueil() {
+  const ctx = contexte(), pos = ctx.pos, proches = classement(0).filter((c) => c.note != null).map((c) => ({ c, t: trajet(pos, c.plage) })).filter((x) => !x.t.traversier && x.t.auto <= 60).map((x) => x.c);
+  const b = proches[0], k = b?.composantes, now = local(new Date(), 'America/Cancun');
+  const heures = (D.heures?.h ?? []).filter((x) => x.t >= `${now.iso}T${String(now.heure).padStart(2, '0')}`).slice(0, 12);
+  const rest = [...tous().values()].filter((o) => o.type === 'resto' && !(toutPetit() && o.x.enfant === 'non') && !distance(o).traversier && distance(o).auto <= 30).sort((x, y) => detour(y.x).note - detour(x.x).note).slice(0, 6), osm = rest.length < 3 ? procheDe(['resto'], 3 - rest.length) : [];
+  const suite = E.sorties.filter((s) => s.date >= now.iso).sort((x, y) => (x.date + x.heure).localeCompare(y.date + y.heure)).slice(0, 2);
+  const ph = b && photosDe(trouver('plage', b.plage.id))[0];
+  return h`<section class="lagune ${ph ? 'photo' : ''}">${ph ? h`<img class="fond" style="background:url('${taille(ph.url, 500)}') center/cover" src="${taille(ph.url, 960)}" alt="" fetchpriority="high">` : ''}<div class="texte"><p class="petit">${capital(jourLong(now.iso))}</p>
+    <h1>${b ? b.plage.nom : (D.meteo ? 'Aucune plage notée tout près' : 'Plages à venir')}</h1>
+    <p class="phrase">${b ? h`${b.note < 45 ? 'La moins mauvaise plage du jour' : 'La meilleure plage du jour'} à moins d’une heure. ${k.vagues.valeur}, sargasses : ${k.sargasses ? k.sargasses.valeur.toLowerCase() : 'non vérifié'}.` : D.meteo ? 'Aucune plage notée à moins d’une heure de route d’ici.' : 'Les conditions en mer ne sont pas encore reçues. Le classement apparaîtra avec une connexion.'}</p></div>
+    ${lagune(b?.vague)}
+    <div class="cote">${b ? h`<strong>${b.note}<small> sur 100</small></strong><button class="btn clair" data-a="fiche" data-v="plage:${b.plage.id}">Voir la plage</button>` : h`<span></span><button class="btn clair" data-a="aller" data-v="plages">Voir les plages</button>`}</div></section>
+  <section class="bloc serre">${rubriques()}${alertes()}${fraicheur()}</section>
+  ${invitation()}
+  ${suite.length ? h`<section class="bloc"><h2>Tes prochaines sorties</h2>${suite.map(sortie)}</section>` : ''}
+  ${idees(ctx)}
+  ${choisisPourToi()}
+  <section class="bloc"><h2>Où manger près d’ici</h2>${rest.length + osm.length ? rail([...rest, ...osm].map((o) => tuile(o))) : h`<p class="vide">Aucun restaurant trouvé près d’ici.</p>`}${osm.length ? h`<p class="mini">Complété avec OpenStreetMap, sans avis vérifié.</p>` : ''}<button class="btn doux large" data-a="aller" data-v="restos">Tous les restaurants</button></section>
+  ${heures.length ? h`<section class="bloc"><h2>Les prochaines heures</h2><div class="heures">${heures.map((x) => h`<div><span>${+x.t.slice(11, 13)} h</span><b>${nb(x.temp)}°</b><span>${x.pluie} %</span><span class="mini">pluie</span></div>`)}</div><p class="mini">Open-Meteo, reçu ${age(D.heures.recu)}.</p></section>` : ''}
+  <section class="bloc"><button class="btn doux large" data-a="aller" data-v="destination">Tout voir autour de ${pos.nom}</button></section>
+  ${recents().length ? h`<section class="bloc"><h2>Nouveau dans le coin</h2><p class="petit">Ajoutés à OpenStreetMap depuis moins de 60 jours. Ils ne viennent pas forcément d’ouvrir.</p>${liste(recents().slice(0, 4), '')}</section>` : ''}`;
+}
+
+/* ---------- Recherche ---------- */
+export function resultats(q) {
+  if (q.trim().length < 2) return h`${rubriques()}<h2>Ou pose une question</h2><div class="pile questions">${['Quelle est la meilleure plage aujourd’hui ?', 'Que faire cet après-midi avec les enfants ?', 'Où manger des tacos à moins de 15 minutes ?', 'Où acheter des fruits frais près de moi ?', 'Organise-moi trois jours à Bacalar.'].map((x) => h`<button class="question" data-a="question" data-v="${x}">${x}</button>`)}</div>`;
+  const l = chercher([...tous().values()], q, { km: (o) => distance(o).km }), v = chercherVilles(D.villes ?? [], q, position()).slice(0, 2), phrase = q.trim().split(/\s+/).length > 2;
+  const demander = h`<button class="question forte" data-a="question" data-v="${q}">Demander au guide : « ${q} »</button>`;
+  return h`${phrase ? demander : ''}${v.length ? h`<ul class="liste">${v.map((x) => h`<li><button class="ligne sans" data-a="ville" data-v="${x.lat}|${x.lon}|${x.nom}"><span><h3>${x.nom}</h3><p class="petit">${x.genre}. Placer tout le guide ici</p></span></button></li>`)}</ul>` : ''}
+    ${l.length ? h`<ul class="liste compacte">${l.map((o) => ligneCourte(o))}</ul>` : h`<p class="vide">Aucun lieu ne porte ce nom dans le guide. Vérifie l’orthographe, ou pose la question en entier.</p>`}${phrase ? '' : demander}`;
+}
+import { vignette, etiquettes, temps } from './listes.js';
+export const ligneCourte = (o) => h`<li><button class="ligne courte ${o.type === 'lieu' ? 'sans' : ''}" data-a="fiche" data-v="${o.cle}">${o.type !== 'lieu' && vignette(o)}<span><h3>${o.nom}</h3><p class="petit">${[o.cat, o.region].filter(Boolean).join(', ')}. ${temps(o)}</p>${etiquettes(o, 1)}</span></button></li>`;
+export const recherche = () => h`<div class="bloc pile"><h1 class="cache">Chercher</h1><form class="demande" data-f="demander" role="search"><input type="search" name="q" data-c="chercher" value="${E.q ?? ''}" aria-label="Chercher un lieu ou poser une question" placeholder="Un lieu, un plat, une question…" autocomplete="off" autocorrect="off" enterkeyhint="search"><button class="btn">Demander</button></form><div id="resultats" class="pile" aria-live="polite">${resultats(E.q ?? '')}</div></div>`;
+
+/* ---------- Pour qui est ce voyage ? ---------- */
+export function formProfil() {
+  const p = profil(), pas = (k, n, min, max, nom) => h`<div class="compteur"><span>${nom}</span><button type="button" data-a="pas" data-v="${k}|-1" aria-label="Un de moins" ${n <= min ? h`disabled` : ''}>−</button><b>${n}</b><button type="button" data-a="pas" data-v="${k}|1" aria-label="Un de plus" ${n >= max ? h`disabled` : ''}>+</button></div>`;
+  return h`<div class="fiche">${tete('Pour qui est ce voyage ?', 'Ces réponses restent dans ce téléphone. Rien n’est envoyé ni publié.')}
+    <div>${pas('adultes', p.adultes, 1, 8, 'Adultes')}${pas('enfants', p.enfants.length, 0, 6, 'Enfants')}</div>
+    ${p.enfants.length ? h`<div class="deux">${p.enfants.map((a, i) => h`<label class="champ">Âge${p.enfants.length > 1 ? ` de l’enfant ${i + 1}` : ' de l’enfant'}<select data-c="age" data-i="${i}">${AGES.map((x) => h`<option value="${x}" ${x === a ? h`selected` : ''}>${texteAge(x)}</option>`)}</select></label>`)}</div>` : ''}
+    <div><h3>Ce que vous aimez</h3><div class="puces-libres">${Object.entries(GOUTS).map(([v, t]) => puce('gout', v, t, p.gouts.includes(v)))}</div></div>
+    <label class="champ">Rythme<select data-c="rythme">${Object.entries(RYTHMES).map(([v, t]) => h`<option value="${v}" ${v === p.rythme ? h`selected` : ''}>${t}</option>`)}</select></label>
+    <button class="btn" data-a="profilPret">Enregistrer</button></div>`;
+}
+export const resumeProfil = () => h`<section class="bloc pile" id="voyage"><h2>Votre voyage</h2><p>${profil().pret ? `${capital(groupe())}.${plusJeune() != null ? ` Conseils ajustés pour ${texteAge(plusJeune())}.` : ''}${profil().gouts.length ? ` Goûts : ${profil().gouts.map((g) => GOUTS[g].toLowerCase()).join(', ')}.` : ''}` : 'Pas encore réglé. Les prix sont calculés pour deux adultes.'}</p><p class="petit">Gardé seulement dans ce téléphone.</p><button class="btn doux" data-a="profil">${profil().pret ? 'Modifier' : 'Personnaliser'}</button></section>`;
+export { ligne };

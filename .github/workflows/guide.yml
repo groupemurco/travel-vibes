@@ -1,0 +1,46 @@
+name: Mettre à jour et publier le guide
+on:
+  push: { branches: [main] }
+  schedule:
+    - cron: '17 1,9,15,20 * * *'   # quatre fois par jour (heure de Tulum : 20 h, 4 h, 10 h, 15 h)
+    - cron: '43 8 * * 1'           # chaque lundi : lieux, découvertes, fermetures, prix, étoiles Michelin
+  workflow_dispatch:
+permissions: { contents: write, pages: write, id-token: write, issues: write }
+concurrency: { group: guide, cancel-in-progress: false }
+jobs:
+  guide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: { name: github-pages, url: '${{ steps.pages.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: node scripts/contenu.mjs
+      - name: Collecte quotidienne
+        run: node scripts/collecte.mjs sargasses avis nouvelles cyclones taux traductions || echo "::warning::Aucune source n'a répondu, dernières données gardées"
+      - name: Collecte hebdomadaire
+        if: github.event.schedule == '43 8 * * 1' || github.event_name == 'workflow_dispatch'
+        env: { AMADEUS_API_KEY: '${{ secrets.AMADEUS_API_KEY }}' }   # facultatif
+        run: |
+          node scripts/collecte.mjs lieux villes liens michelin || echo "::warning::Collecte hebdomadaire incomplète"
+          node scripts/collecte.mjs decouvertes || echo "::warning::Découvertes non mises à jour"
+          node scripts/collecte.mjs reservables || echo "::warning::Activités réservables non mises à jour"
+          node scripts/collecte.mjs fiches || echo "::warning::Vérification des fiches incomplète"
+          node scripts/collecte.mjs syntheses || echo "::warning::Sources des avis non relues"
+      - run: npm test
+      - run: node scripts/version.mjs
+      - name: Garder les données
+        run: |
+          git config user.name "guide-auto"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public && (git diff --cached --quiet || (git commit -m "Données du jour [skip ci]" && git pull --rebase --autostash && git push))
+      - name: Surveillance des sources
+        if: always()
+        env: { GITHUB_TOKEN: '${{ github.token }}' }
+        run: node scripts/surveillance.mjs || echo "::warning::Surveillance incomplète"
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: public }
+      - id: pages
+        uses: actions/deploy-pages@v5

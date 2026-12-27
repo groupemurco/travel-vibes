@@ -1,0 +1,32 @@
+// Fichier produit par scripts/version.mjs. Modifier scripts/sw.modele.js.
+const VERSION = '__VERSION__', COQUE = __FICHIERS__;
+const C = `coque-${VERSION}`, DONNEES = 'donnees', TUILES = 'tuiles', PHOTOS = 'photos';
+const DATA = ['plages', 'contenu', 'lieux', 'sargasses', 'avis', 'nouvelles', 'taux', 'statut', 'cyclones', 'liens', 'fiches', 'nouveautes', 'reservables', 'villes', 'decouvertes', 'traductions', 'michelin', 'syntheses', 'galeries', 'sources', 'journal'].map((n) => `data/${n}.json`);
+self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(Promise.all([caches.open(C).then((c) => c.addAll(COQUE.map((u) => new Request(u, { cache: 'reload' })))), caches.open(DONNEES).then((c) => Promise.allSettled(DATA.map((u) => c.add(u))))])); });
+self.addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('coque-') && k !== C) await caches.delete(k); await self.clients.claim(); })()));
+
+async function reseauDabord(req, nom, ms) {
+  const c = await caches.open(nom), net = fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; });
+  net.catch(() => {});
+  const ancien = await c.match(req);
+  if (!ancien) return net;
+  return Promise.race([net.then((r) => (r.ok ? r : ancien)).catch(() => ancien), new Promise((f) => setTimeout(() => f(ancien), ms))]);
+}
+async function cacheDabord(req, cle, nom, max) {
+  const c = await caches.open(nom), a = await c.match(cle); if (a) return a;
+  const r = await fetch(req.url, { mode: 'cors', credentials: 'omit' });
+  if (r.ok) { await c.put(cle, r.clone()); if (Math.random() < 0.02) { const k = await c.keys(); for (const x of k.slice(0, Math.max(0, k.length - max))) await c.delete(x); } }
+  return r;
+}
+self.addEventListener('fetch', (e) => {
+  const u = new URL(e.request.url); if (e.request.method !== 'GET') return;
+  if (u.origin === location.origin) {
+    if (u.pathname.includes('/data/')) e.respondWith(reseauDabord(e.request, DONNEES, 4000));
+    else if (e.request.mode === 'navigate' && !u.pathname.endsWith('/google.html')) e.respondWith(caches.match('./', { cacheName: C }).then((r) => r ?? fetch(e.request)));
+    else e.respondWith(caches.match(e.request, { cacheName: C }).then((r) => r ?? fetch(e.request)));
+  } else if (u.host === 'tiles.openfreemap.org') {
+    // Le numéro de version des tuiles change chaque semaine : on l'ignore pour garder la carte hors ligne valide.
+    if (/\.pbf$/.test(u.pathname) && u.pathname.startsWith('/planet/')) e.respondWith(cacheDabord(e.request, u.origin + u.pathname.replace(/^\/planet\/[^/]+\//, '/planet/'), TUILES, 4000));
+    else e.respondWith(reseauDabord(e.request, TUILES, 3000));
+  } else if (/(upload|thumb)\.wikimedia\.org$/.test(u.host)) e.respondWith(cacheDabord(e.request, e.request.url, PHOTOS, 600));
+});

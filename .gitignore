@@ -1,0 +1,9 @@
+.claude/*
+!.claude/skills/
+node_modules/
+test-results/
+playwright-report/
+captures/
+__pycache__/
+*.log
+prive.txt
