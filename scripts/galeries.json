@@ -1980,5 +1980,81 @@
    "legende": "Un cocktail au mezcal, citron et miel",
    "date": "2017"
   }
+ ],
+ "resto:micaela": [
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Micaela_Mar_y_Lena%2C_M%C3%A9rida%2C_Yucat%C3%A1n.jpg/960px-Micaela_Mar_y_Lena%2C_M%C3%A9rida%2C_Yucat%C3%A1n.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Micaela_Mar_y_Lena,_M%C3%A9rida,_Yucat%C3%A1n.jpg",
+   "auteur": "Eden, Janine and Jim from New York City",
+   "licence": "CC BY 2.0",
+   "legende": "La salle et ses lampes tressées",
+   "date": "2024"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Micaela_Mar_%26_Le%C3%B1a_Dinner%2C_M%C3%A9rida%2C_Yucat%C3%A1n_2024.jpg/960px-Micaela_Mar_%26_Le%C3%B1a_Dinner%2C_M%C3%A9rida%2C_Yucat%C3%A1n_2024.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Micaela_Mar_%26_Le%C3%B1a_Dinner,_M%C3%A9rida,_Yucat%C3%A1n_2024.jpg",
+   "auteur": "Eden, Janine and Jim",
+   "licence": "CC BY 2.0",
+   "legende": "Un souper complet sur la table",
+   "date": "2024"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Duck_Tostaditas%2C_M%C3%A9rida%2C_Yucat%C3%A1n.jpg/960px-Duck_Tostaditas%2C_M%C3%A9rida%2C_Yucat%C3%A1n.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Duck_Tostaditas,_M%C3%A9rida,_Yucat%C3%A1n.jpg",
+   "auteur": "edenpictures",
+   "licence": "CC BY 2.0",
+   "legende": "Petites tostadas de canard au mole",
+   "date": "2024"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Micaela_Appetizers%2C_M%C3%A9rida%2C_Yucat%C3%A1n_2024.jpg/960px-Micaela_Appetizers%2C_M%C3%A9rida%2C_Yucat%C3%A1n_2024.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Micaela_Appetizers,_M%C3%A9rida,_Yucat%C3%A1n_2024.jpg",
+   "auteur": "Eden, Janine and Jim from New York City",
+   "licence": "CC BY 2.0",
+   "legende": "Les entrées et leurs tortillas",
+   "date": "2024"
+  }
+ ],
+ "resto:mugy": [
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Panuchos_del_Museo_de_la_Gastronom%C3%ADa.jpg/960px-Panuchos_del_Museo_de_la_Gastronom%C3%ADa.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Panuchos_del_Museo_de_la_Gastronom%C3%ADa.jpg",
+   "auteur": "Wotancito",
+   "licence": "CC BY 4.0",
+   "legende": "Les panuchos, trois garnitures",
+   "date": "2025"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Relleno_negro_del_Museo_de_la_Gastronom%C3%ADa_01.jpg/960px-Relleno_negro_del_Museo_de_la_Gastronom%C3%ADa_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Relleno_negro_del_Museo_de_la_Gastronom%C3%ADa_01.jpg",
+   "auteur": "Wotancito",
+   "licence": "CC BY 4.0",
+   "legende": "Relleno negro, dinde et œuf cuit dur",
+   "date": "2025"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Pimitos_de_kastac%C3%A1n.jpg/960px-Pimitos_de_kastac%C3%A1n.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Pimitos_de_kastac%C3%A1n.jpg",
+   "auteur": "Wotancito",
+   "licence": "CC BY 4.0",
+   "legende": "Pimitos de kastacán, galettes au porc croustillant",
+   "date": "2025"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Chayitas.jpg/960px-Chayitas.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Chayitas.jpg",
+   "auteur": "Wotancito",
+   "licence": "CC BY 4.0",
+   "legende": "Chayitas, galettes à la chaya",
+   "date": "2025"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Sikil_p%27ak_y_frijol.jpg/960px-Sikil_p%27ak_y_frijol.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Sikil_p%27ak_y_frijol.jpg",
+   "auteur": "Wotancito",
+   "licence": "CC BY 4.0",
+   "legende": "Sikil p’ak et purée de haricots",
+   "date": "2025"
+  }
  ]
 }
