@@ -36,3 +36,8 @@ test('lien partagé : il ouvre la bonne fiche et nettoie l’adresse', async ({ 
 test('page de conditions : lisible, avec les règles de Google', async ({ page }) => {
   await page.goto('/confidentialite.html'); await expect(page.locator('h1')).toContainText('vie privée'); await expect(page.locator('a[href*="policies.google.com/privacy"]')).toBeVisible(); await expect(page.locator('a[href*="terms_maps"]')).toBeVisible(); await propre(page);
 });
+test('taux vieux de plus de 12 h : les prix en dollars US restent affichés', async ({ page }) => {
+  await page.route(/data\/taux\.json/, async (r) => { const j = await (await r.fetch()).json(); await r.fulfill({ json: { ...j, maj: '2026-01-01T00:00:00Z' } }); });
+  await page.route(/api\.frankfurter\.dev/, (r) => r.fulfill({ json: { base: 'CAD', date: '2026-12-24', rates: { MXN: 13, USD: 0.73 } } }));
+  const lu = page.waitForResponse(/frankfurter/); await ouvrir(page); await lu; await page.waitForTimeout(300); await fiche(page, 'activite:xelha'); await expect(page.locator(`${D} .reperes`)).toContainText('$ CA');
+});

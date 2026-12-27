@@ -5,13 +5,14 @@ import { classer, detour } from './score.js';
 import { ouvert, local } from './heures.js';
 import { norm } from './assistant.js';
 import { plusJeune, profil } from './profil.js';
+import { depuisSouvenir, rattacher } from './souvenirs.js';
 
 export const E = {
   gps: null, gpsEtat: 'inconnu', choix: garder.lire('region', null), maison: garder.lire('maison', null),
   favoris: new Set(garder.lire('favoris', [])), visites: garder.lire('visites', {}), observations: garder.lire('observations', []),
   sorties: garder.lire('sorties', []), notes: garder.lire('notes', {}), listes: garder.lire('listes', null),
   rayon: garder.lire('rayon', 25), q: '', idee: garder.lire('idee', { temps: 0, budget: 0 }),
-  filtres: { km: 0, prix: 0, qualite: 0, ouvert: false }, jour: 0, f: {}, conv: [], titres: garder.lire('titres', {}), invite: null,
+  filtres: { km: 0, prix: 0, qualite: 0, ouvert: false }, jour: 0, f: {}, conv: [], titres: garder.lire('titres', {}), souvenirs: garder.lire('souvenirs', {}), invite: null,
 };
 export const sauver = (...k) => { for (const x of k) if (!garder.ecrire(x === 'choix' ? 'region' : x, E[x] instanceof Set ? [...E[x]] : E[x])) return false; return true; };
 const TULUM = { lat: 20.2114, lon: -87.4654 };
@@ -50,8 +51,22 @@ export function tous() {
     index.set(`decouverte:${x.id}`, { cle: `decouverte:${x.id}`, type: 'decouverte', id: x.id, nom: x.n, lat: x.y, lon: x.x, cat: x.cat ?? GENRES[x.g], region: regionDe({ lat: x.y, lon: x.x }), prixN: null, g: x.g, c, x });
   }
   for (const l of D.lieux) if (!pris.has(l.i) && !connus.has(`${norm(l.n)}|${l.y.toFixed(2)}|${l.x.toFixed(2)}`)) index.set(`lieu:${l.i}`, { cle: `lieu:${l.i}`, type: 'lieu', id: String(l.i), nom: l.n, lat: l.y, lon: l.x, cat: CATS[l.c] ?? 'Lieu', c: l.c, x: l });
+  for (const cle of gardes()) if (!index.has(cle) && E.souvenirs[cle]) { const s = E.souvenirs[cle]; index.set(cle, depuisSouvenir(cle, s, regionDe({ lat: s.y, lon: s.x }))); }
   return index;
 }
+const gardes = () => new Set([...E.favoris, ...Object.keys(E.visites), ...Object.keys(E.notes)]);
+// Après chaque chargement complet et chaque geste : ce qui a changé de numéro est suivi, rien n'est effacé.
+export function consolider() {
+  const { garde, deplaces } = rattacher(gardes(), E.souvenirs, tous(), norm);
+  if (D.lieux.length && D.decouvertes && deplaces.size) {
+    E.favoris = new Set([...E.favoris].map((c) => deplaces.get(c) ?? c));
+    for (const k of ['visites', 'notes']) E[k] = Object.fromEntries(Object.entries(E[k]).map(([c, v]) => [deplaces.get(c) ?? c, v]));
+    E.sorties = E.sorties.map((s) => (deplaces.has(s.ref) ? { ...s, ref: deplaces.get(s.ref) } : s));
+    sauver('favoris', 'visites', 'notes', 'sorties'); E.souvenirs = garde; index = null;
+  } else E.souvenirs = { ...E.souvenirs, ...Object.fromEntries(Object.entries(garde).filter(([c]) => tous().get(c) && !tous().get(c).souvenir)) };
+  const g = gardes(); E.souvenirs = Object.fromEntries(Object.entries(E.souvenirs).filter(([c]) => g.has(c))); sauver('souvenirs');
+}
+export const disparu = (o) => !!o.souvenir && D.complet && D.lieux.length > 0 && !!D.decouvertes;
 export const reindexer = () => { index = null; };
 export const trouver = (type, id) => tous().get(`${type}:${id}`);
 export const notePerso = (cle) => { const n = E.notes[cle]; if (!n) return null; const v = [n.f, n.p, n.q].filter(Boolean); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };

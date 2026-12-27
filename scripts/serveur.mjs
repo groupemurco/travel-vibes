@@ -1,6 +1,6 @@
 // Petit serveur local pour les essais. L'application en ligne n'en a pas besoin.
 import http from 'node:http'; import fs from 'node:fs/promises'; import path from 'node:path'; import { gzipSync } from 'node:zlib';
-const racine = path.resolve(import.meta.dirname, '../public');
+const racine = path.resolve(process.argv[3] ?? path.join(import.meta.dirname, '../public'));
 const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 http.createServer(async (q, r) => {
   const f = path.resolve(racine, '.' + decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html'));

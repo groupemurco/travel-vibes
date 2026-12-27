@@ -1,6 +1,6 @@
 // La fiche d'un lieu : on décide en haut, on vérifie en descendant.
 import { D, meteoEnRoute, previsionDe, route } from './donnees.js';
-import { E, position, classement, distance, mxnVersCad, notePerso, suivi, RANGS, rangDe, texteDe } from './etat.js';
+import { E, disparu, position, classement, distance, mxnVersCad, notePerso, suivi, RANGS, rangDe, texteDe } from './etat.js';
 import { h, $, feuille, icone, tete, nb, quand, ext, capital, ciel } from './ui.js';
 import { etatDe, fmtKm, fmtMin, regionDe } from './geo.js';
 import { enFrancais } from './heures.js';
@@ -45,7 +45,7 @@ function gestes(o) {
   const c = cap(o), vu = !!E.visites[o.cle], t = tel(o), g = (a, n, x = '') => h`<button class="puce" data-a="${a}" data-v="${o.cle}" ${x}>${n}</button>`;
   return h`<div class="trajet"><p id="trajet" class="petit">${(() => { const d = distance(o); return d.traversier ? 'Il faut prendre un traversier. Regarde le trajet dans Google Maps.' : `${fmtKm(d.km)} à vol d’oiseau. Environ ${fmtMin(d.auto)} en auto${d.pied <= 90 ? `, ${fmtMin(d.pied)} à pied` : ''} (estimation).`; })()}</p>
   ${o.x.approx ? h`<p class="alerte">Position approximative : l’itinéraire s’ouvre avec le nom du lieu.</p>` : ''}
-  <div class="puces">${t ? h`<a class="puce" href="tel:${numero(t).replace(/[^\d+]/g, '')}">Appeler</a>` : ''}${g('surcarte', 'Sur la carte')}${ext(c.waze, 'Waze', 'puce')}${APPAREIL === 'android' ? '' : ext(`https://maps.apple.com/?daddr=${c.dest}`, 'Plans', 'puce')}${g('visite', vu ? 'Déjà visité' : 'Marquer visité', h`aria-pressed="${vu ? 'true' : 'false'}"`)}${g('partager', 'Partager')}</div></div>`;
+  <div class="puces">${t ? h`<a class="puce" href="tel:${numero(t).replace(/[^\d+]/g, '')}">Appeler</a>` : ''}${o.type === 'lieu' || o.type === 'decouverte' ? g('favori', 'Favori', h`aria-pressed="${E.favoris.has(o.cle) ? 'true' : 'false'}"`) : ''}${g('surcarte', 'Sur la carte')}${ext(c.waze, 'Waze', 'puce')}${APPAREIL === 'android' ? '' : ext(`https://maps.apple.com/?daddr=${c.dest}`, 'Plans', 'puce')}${g('visite', vu ? 'Déjà visité' : 'Marquer visité', h`aria-pressed="${vu ? 'true' : 'false'}"`)}${g('partager', 'Partager')}</div></div>`;
 }
 const barre = (o) => h`<div class="barre"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${cap(o).dest}" target="_blank" rel="noopener noreferrer">${icone('route')}Itinéraire</a><button class="btn doux" data-a="planifier" data-v="${o.cle}">${icone('plan')}Planifier</button></div>`;
 const sommaire = (l) => h`<nav class="sommaire" aria-label="Dans cette fiche"><div>${l.map(([v, n], i) => h`<button data-a="section" data-v="${v}" ${i ? '' : h`aria-current="true"`}>${n}</button>`)}</div><button class="fermer" data-a="fermer" aria-label="Fermer la fiche">×</button></nav>`;
@@ -102,7 +102,7 @@ function decouverte(o) {
 }
 function lieu(o) {
   const x = o.x;
-  return h`${gestes(o)}${blocGoogle(o, recherche(o))}<dl>${rang('Heures', x.h ? enFrancais(x.h) : null)}${rang('Téléphone', x.t ? appel(x.t) : null)}${x.w ? rang('Site', h`<a href="${x.w}" target="_blank" rel="noopener noreferrer">Ouvrir le site</a>`) : ''}${x.a ? rang('Adresse', x.a) : ''}${x.k ? rang('Cuisine', capital(x.k.replace(/[;_]/g, ' '))) : ''}${o.c === 'resto' ? rang('Chaise haute', x.b ? { yes: 'Oui', no: 'Non' }[x.b] ?? null : null) : ''}${x.r ? rang('Accès roulant', { yes: 'Oui', no: 'Non', limited: 'En partie' }[x.r] ?? null) : ''}${rang('Source', h`OpenStreetMap<span class="mini">${x.d ? `Fiche modifiée le ${quand(x.d)}. ` : ''}Confiance moyenne : appelle avant un long trajet.</span>`)}</dl>${maNote(o)}`;
+  return h`${disparu(o) ? h`<p class="alerte">Ce lieu n’est plus dans les données du guide. Tu l’avais gardé, alors il reste ici. Vérifie qu’il existe encore avant d’y aller.</p>` : ''}${gestes(o)}${blocGoogle(o, recherche(o))}<dl>${rang('Heures', x.h ? enFrancais(x.h) : null)}${rang('Téléphone', x.t ? appel(x.t) : null)}${x.w ? rang('Site', h`<a href="${x.w}" target="_blank" rel="noopener noreferrer">Ouvrir le site</a>`) : ''}${x.a ? rang('Adresse', x.a) : ''}${x.k ? rang('Cuisine', capital(x.k.replace(/[;_]/g, ' '))) : ''}${o.c === 'resto' ? rang('Chaise haute', x.b ? { yes: 'Oui', no: 'Non' }[x.b] ?? null : null) : ''}${x.r ? rang('Accès roulant', { yes: 'Oui', no: 'Non', limited: 'En partie' }[x.r] ?? null) : ''}${rang('Source', h`OpenStreetMap<span class="mini">${x.d ? `Fiche modifiée le ${quand(x.d)}. ` : ''}Confiance moyenne : appelle avant un long trajet.</span>`)}</dl>${maNote(o)}`;
 }
 
 // Une fiche de plage ouverte avant la météo se complète quand elle arrive.

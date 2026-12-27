@@ -1,7 +1,7 @@
 // Calcule la version de l'application et la liste des fichiers gardés hors ligne.
 import fs from 'node:fs/promises'; import { createHash } from 'node:crypto'; import path from 'node:path';
-const base = path.resolve(import.meta.dirname, '../public'), h = createHash('sha256');
-const l = (await fs.readdir(base, { recursive: true, withFileTypes: true })).filter((d) => d.isFile()).map((d) => path.relative(base, path.join(d.parentPath, d.name)).replaceAll('\\', '/')).filter((f) => !/^(data\/|sw\.js$|vendor\/LICENSE|_)/.test(f)).sort();
+const base = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, '../public')), h = createHash('sha256');
+const l = (await fs.readdir(base, { recursive: true, withFileTypes: true })).filter((d) => d.isFile()).map((d) => path.relative(base, path.join(d.parentPath, d.name)).replaceAll('\\', '/')).filter((f) => !/^(data\/|apercus\/|sw\.js$|vendor\/LICENSE|_)/.test(f)).sort();
 // Tout ce que le premier écran utilise est annoncé d'un coup, au lieu d'être découvert un fichier après l'autre.
 const vus = new Set(), suivre = async (f) => { if (vus.has(f)) return; vus.add(f); for (const [, d] of (await fs.readFile(path.join(base, 'js', f), 'utf8')).matchAll(/^import [^;]*?from '\.\/([\w-]+\.js)'/gm)) await suivre(d); };
 await suivre('app.js');
@@ -12,4 +12,7 @@ const m = await fs.readFile(new URL('./sw.modele.js', import.meta.url), 'utf8');
 for (const f of l) h.update(f).update(await fs.readFile(path.join(base, f)));
 const v = h.digest('hex').slice(0, 10);
 await fs.writeFile(path.join(base, 'sw.js'), m.replace('__VERSION__', v).replace('__FICHIERS__', JSON.stringify(['./', ...l.filter((f) => f !== 'index.html')])));
+// La date ne change qu'avec le code : une simple mise à jour des données ne la touche pas.
+const fv = path.join(base, 'data/version.json'), avant = await fs.readFile(fv, 'utf8').then(JSON.parse).catch(() => null);
+if (avant?.v !== v) await fs.writeFile(fv, `${JSON.stringify({ v, date: new Date().toISOString() })}\n`);
 console.log('version', v, l.length, 'fichiers');

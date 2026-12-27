@@ -5,7 +5,7 @@ on:
     - cron: '17 1,9,15,20 * * *'   # quatre fois par jour (heure de Tulum : 20 h, 4 h, 10 h, 15 h)
     - cron: '43 8 * * 1'           # chaque lundi : lieux, découvertes, fermetures, prix, étoiles Michelin
   workflow_dispatch:
-permissions: { contents: write, pages: write, id-token: write, issues: write }
+permissions: { contents: write, pages: write, id-token: write, issues: write, actions: write }
 concurrency: { group: guide, cancel-in-progress: false }
 jobs:
   guide:
@@ -39,6 +39,10 @@ jobs:
         if: always()
         env: { GITHUB_TOKEN: '${{ github.token }}' }
         run: node scripts/surveillance.mjs || echo "::warning::Surveillance incomplète"
+      # GitHub coupe les horaires d'un dépôt public resté 60 jours sans activité. Chaque passage confirme que celui-ci reste actif.
+      - name: Garder les horaires actifs
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/guide.yml/enable" || echo "::warning::Horaire non confirmé"
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with: { path: public }

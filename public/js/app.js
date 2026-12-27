@@ -1,5 +1,6 @@
-import { D, chargerBase, chargerReste, majMeteo, majHeures, majTaux, isoJour, traduire } from './donnees.js';
-import { E, sauver, position, region, tous, trouver, contexte, coutFamille, reindexer } from './etat.js';
+import { D, chargerBase, chargerReste, majMeteo, majHeures, majTaux, isoJour, relire, traduire } from './donnees.js';
+import { E, sauver, position, region, tous, trouver, contexte, consolider, coutFamille, reindexer } from './etat.js';
+import { suivreVersion } from './version.js';
 import { lireGoogle, modeGoogle, ouvrirGoogle, regler, reglerCle } from './google.js';
 import { h, $, icone, feuille, fermer, preparerFeuille, tete, dire, nb } from './ui.js';
 import { ETATS, REGIONS, regionDe, fmtKm } from './geo.js';
@@ -107,7 +108,7 @@ function feuilleFiltres() {
 function feuilleItineraire() {
   feuille(h`<div class="fiche">${tete('Créer un itinéraire', 'Une sortie le matin, la sieste, puis une plus courte.')}<form class="pile" data-f="itineraire"><label class="champ">Région<select name="r">${V.optRegions(region())}</select></label><div class="deux"><label class="champ">Premier jour<input type="date" name="d" required min="${isoJour(0)}" value="${isoJour(1)}"></label><label class="champ">Durée<select name="n">${[1, 2, 3, 4, 5].map((n) => h`<option value="${n}" ${n === 3 ? h`selected` : ''}>${n} jour${n > 1 ? 's' : ''}</option>`)}</select></label></div><button class="btn">Proposer un itinéraire</button></form></div>`, 'Itinéraire');
 }
-const enr = (msg, ...k) => { dire(sauver(...k) ? msg : 'Enregistrement impossible : la mémoire de l’appareil est pleine.'); };
+const enr = (msg, ...k) => { const ok = sauver(...k); if (k.some((x) => x === 'favoris' || x === 'visites' || x === 'notes')) consolider(); dire(ok ? msg : 'Enregistrement impossible : la mémoire de l’appareil est pleine.'); };
 
 // Une destination choisie s'ouvre tout de suite, sauf depuis la carte qui se déplace elle-même.
 const voirDestination = () => { if (page() === 'carte') dessiner(true); else aller('destination'); };
@@ -143,12 +144,13 @@ const A = {
   decocher: (v) => { E.listes[v].forEach((x) => { x.ok = false; }); sauver('listes'); dessiner(); },
   dire: (v) => { const s = window.speechSynthesis; if (!s) { dire('La lecture à voix haute n’est pas disponible ici.'); return; } s.cancel(); const u = new SpeechSynthesisUtterance(v); u.lang = 'es-MX'; u.rate = 0.9; const x = s.getVoices().find((k) => /^es[-_]MX/i.test(k.lang)) ?? s.getVoices().find((k) => /^es/i.test(k.lang)); if (x) u.voice = x; s.speak(u); },
   horsligne: async (v, b) => { const z = $('#hl'); if (!navigator.serviceWorker?.controller) { z.textContent = 'Ouvre l’application une deuxième fois, puis réessaie : l’accès hors ligne se met en place.'; return; } b.disabled = true; try { const r = await C.garderHorsLigne(position(), (i, n) => { z.textContent = `${i} morceaux sur ${n}…`; }); z.textContent = r.ok === r.total ? `Carte gardée, environ 10 km autour de ${position().nom}.` : `${r.ok} morceaux gardés sur ${r.total}. Réessaie avec une meilleure connexion.`; } catch { z.textContent = 'La carte n’a pas pu être gardée. Réessaie avec une connexion.'; } b.disabled = false; },
+  neuve: () => location.reload(),
   etatDonnees: () => { aller('pratique'); setTimeout(() => $('#etat')?.scrollIntoView({ block: 'start' }), 60); },
   installer: async () => { const i = E.invite; if (!i) return; E.invite = null; i.prompt(); await i.userChoice.catch(() => {}); dessiner(); },
   cadrer: (v, b) => b.classList.toggle('entier'),
   google: (v, b) => ouvrirGoogle(tous().get(v), b),
   googleRetirer: () => { reglerCle(null); dire('Clé retirée de cet appareil.'); dessiner(); },
-  exporter: () => partager(JSON.stringify({ guide: 1, profil: profil(), date: new Date().toISOString(), favoris: [...E.favoris], visites: E.visites, observations: E.observations, sorties: E.sorties, notes: E.notes, listes: E.listes, maison: E.maison }), `travel-vibes-${isoJour(0)}.json`, 'application/json', 'Copie enregistrée dans tes téléchargements.'),
+  exporter: () => partager(JSON.stringify({ guide: 1, profil: profil(), date: new Date().toISOString(), favoris: [...E.favoris], visites: E.visites, observations: E.observations, sorties: E.sorties, notes: E.notes, souvenirs: E.souvenirs, listes: E.listes, maison: E.maison }), `travel-vibes-${isoJour(0)}.json`, 'application/json', 'Copie enregistrée dans tes téléchargements.'),
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a]?.(b.dataset.v, b); else if (e.target.id === 'feuille') fermer(); });
 document.addEventListener('toggle', (e) => { if (e.target.dataset?.garder) E.f[e.target.dataset.garder] = e.target.open; }, true);
@@ -172,7 +174,7 @@ document.addEventListener('change', async (e) => {
     try {
       const j = JSON.parse(await e.target.files[0].text()); if (j.guide !== 1 || !Array.isArray(j.favoris) || !Array.isArray(j.sorties)) throw new Error();
       const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
-      j.favoris.forEach((x) => E.favoris.add(String(x))); Object.assign(E.visites, obj(j.visites)); Object.assign(E.notes, obj(j.notes));
+      j.favoris.forEach((x) => E.favoris.add(String(x))); Object.assign(E.visites, obj(j.visites)); Object.assign(E.notes, obj(j.notes)); for (const [c, s] of Object.entries(obj(j.souvenirs))) if (s && typeof s.n === 'string' && Number.isFinite(s.y) && Number.isFinite(s.x)) E.souvenirs[c] ??= s; reindexer();
       const ids = new Set(E.sorties.map((s) => s.id)); E.sorties.push(...j.sorties.filter((s) => s?.id && !ids.has(s.id) && /^\d{4}-\d{2}-\d{2}$/.test(s.date)));
       E.observations = Array.isArray(j.observations) ? j.observations : E.observations; E.listes = j.listes ?? E.listes; E.maison = E.maison ?? j.maison ?? null; if (j.profil) reglerProfil(profilPropre(j.profil));
       enr('Données restaurées.', 'favoris', 'visites', 'notes', 'sorties', 'observations', 'listes', 'maison'); dessiner();
@@ -225,13 +227,13 @@ async function demarrer() {
   // Les 8 000 commerces laissent passer la photo du jour, sans jamais l'attendre plus de 2,5 s. Ailleurs qu'à l'accueil, ils partent tout de suite.
   const photo = () => new Promise((r) => { const i = $('#vue .fond'); if (!i || i.complete) r(); else { i.addEventListener('load', r); i.addEventListener('error', r); } });
   const pret = partage || page() !== 'accueil' ? Promise.resolve() : Promise.race([direct.then(photo), new Promise((r) => setTimeout(r, 2500))]);
-  pret.then(chargerReste).then(() => { reindexer(); rafraichir(); if (partage && !$('#feuille').open) fiche(partage); }).catch(() => {});
+  pret.then(chargerReste).then(() => { reindexer(); consolider(); rafraichir(); if (partage && !$('#feuille').open) fiche(partage); }).catch(() => {});
   if (partage && tous().has(partage)) fiche(partage);
   const perm = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
   if (perm?.state === 'granted') demarrerGps();
   navigator.storage?.persist?.();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { actualiser(); if (E.gpsEtat === 'ok') demarrerGps(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { actualiser(); relire().then((oui) => { if (oui) { reindexer(); consolider(); rafraichir(); } }).catch(() => {}); if (E.gpsEtat === 'ok') demarrerGps(); } });
   addEventListener('online', () => { actualiser(true); rafraichir(); }); addEventListener('offline', rafraichir); setInterval(() => actualiser(), 15 * 60e3);
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  suivreVersion(() => dire('Une nouvelle version est prête.', ['neuve', 'Ouvrir']));
 }
 demarrer();

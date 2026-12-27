@@ -17,8 +17,15 @@ export async function chargerBase() {
   Object.assign(D, { plages: v.plages.plages, activites: v.contenu.activites, restos: v.contenu.restos, urgences: v.contenu.urgences, releves: v.contenu.releves, redige: v.contenu.redige, sargasses: v.sargasses, taux: v.taux, statut: v.statut ?? {}, cyclones: v.cyclones, fiches: v.fiches, photosPlages: v.contenu.photosPlages, michelin: v.michelin, syntheses: v.syntheses ?? {}, galeries: v.galeries ?? {} });
 }
 export async function chargerReste() {
-  const v = await lireTout(['lieux', 'avis', 'nouvelles', 'liens', 'nouveautes', 'reservables', 'villes', 'decouvertes', 'traductions', 'sources', 'journal'], 'low');
-  Object.assign(D, { lieux: v.lieux?.lieux ?? [], lieuxMaj: v.lieux?.maj, avis: v.avis, nouvelles: v.nouvelles, liens: v.liens, nouveautes: v.nouveautes, reservables: v.reservables, villes: v.villes?.villes ?? [], decouvertes: v.decouvertes, trad: v.traductions?.t ?? {}, sources: v.sources, journal: v.journal, complet: true });
+  const v = await lireTout(['lieux', 'avis', 'nouvelles', 'liens', 'nouveautes', 'reservables', 'villes', 'decouvertes', 'traductions', 'sources', 'journal', 'version'], 'low');
+  Object.assign(D, { lieux: v.lieux?.lieux ?? D.lieux, lieuxMaj: v.lieux?.maj ?? D.lieuxMaj, villes: v.villes?.villes ?? D.villes, trad: v.traductions?.t ?? D.trad, complet: true, ...Object.fromEntries(['avis', 'nouvelles', 'liens', 'nouveautes', 'reservables', 'decouvertes', 'sources', 'journal', 'version'].map((k) => [k, v[k] ?? D[k] ?? null])) });
+}
+// Une application installée reste ouverte des jours : au retour, on relit les données si le service hébergé en a publié de nouvelles.
+let relu = Date.now();
+export async function relire() {
+  if (!D.complet || !navigator.onLine || Date.now() - relu < 30 * 60e3) return false;
+  relu = Date.now(); const s = await json('data/statut.json'); if (JSON.stringify(s) === JSON.stringify(D.statut)) return false;
+  await chargerBase(); await chargerReste(); return true;
 }
 const points = () => [...D.plages.map((p) => ({ id: p.id, lat: p.lat, lon: p.lon, mer: p.eau === 'mer' })), ...REGIONS.map((r) => ({ id: `r:${r.nom}`, lat: r.lat, lon: r.lon }))];
 
@@ -50,7 +57,7 @@ export async function majHeures(pos) {
   D.heures = { recu: new Date().toISOString(), lat: pos.lat, lon: pos.lon, h: x.hourly.time.map((t, i) => ({ t, temp: x.hourly.temperature_2m[i], pluie: x.hourly.precipitation_probability[i], code: x.hourly.weather_code[i], vent: x.hourly.wind_speed_10m[i], uv: x.hourly.uv_index[i] })) };
   garder.ecrire('heures', D.heures); return true;
 }
-export async function majTaux() { const j = await json('https://api.frankfurter.dev/v1/latest?base=CAD&symbols=MXN'); if (j.rates?.MXN > 1) D.taux = { maj: new Date().toISOString(), date: j.date, mxnParCad: j.rates.MXN, source: 'Banque centrale européenne, via Frankfurter' }; }
+export async function majTaux() { const j = await json('https://api.frankfurter.dev/v1/latest?base=CAD&symbols=MXN,USD'); if (j.rates?.MXN > 1) D.taux = { maj: new Date().toISOString(), date: j.date, mxnParCad: j.rates.MXN, mxnParUsd: j.rates.USD > 0 ? +(j.rates.MXN / j.rates.USD).toFixed(4) : D.taux?.mxnParUsd, source: 'Banque centrale européenne, via Frankfurter' }; }
 export const isoJour = (n) => local(new Date(Date.now() + n * 864e5), 'America/Cancun').iso;
 // Une prévision qui arrive n'est pas une donnée manquante : l'écran le dit autrement.
 export const meteoEnRoute = (id) => !D.meteo?.points?.[id] && !D.erreurs.meteo && navigator.onLine;

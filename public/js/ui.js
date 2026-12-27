@@ -40,7 +40,7 @@ const CIEL = [[0, 'Ciel dégagé'], [1, 'Plutôt ensoleillé'], [2, 'Partielleme
 export const ciel = (c) => (c == null ? 'Non disponible' : (CIEL.find(([n]) => c <= n) ?? CIEL.at(-1))[1]);
 
 let minuterie;
-export function dire(t) { const z = $('#avis'); z.innerHTML = h`<p>${t}</p>`; clearTimeout(minuterie); minuterie = setTimeout(() => { z.innerHTML = ''; }, 4200); }
+export function dire(t, geste) { const z = $('#avis'); z.innerHTML = h`<p>${t}${geste && h`<button data-a="${geste[0]}">${geste[1]}</button>`}</p>`; clearTimeout(minuterie); minuterie = setTimeout(() => { z.innerHTML = ''; }, geste ? 15000 : 4200); }
 // Feuilles empilées. Chaque ouverture ajoute une étape à l'historique : le bouton Retour d'Android referme une seule couche.
 let pile = [], retour = null;
 const D = () => $('#feuille');
@@ -56,7 +56,7 @@ export function feuille(contenu, nom = 'Fiche', { apres, cle = nom } = {}) {
 export function fermer(historique = true) {
   const n = pile.length; pile = []; if (D().open) D().close();
   if (!n || !historique) return retour ?? Promise.resolve();
-  retour = new Promise((ok) => { const fin = () => { removeEventListener('popstate', fin); clearTimeout(m); retour = null; ok(); }, m = setTimeout(fin, 400); addEventListener('popstate', fin); });
+  retour = new Promise((ok) => { const fin = () => { removeEventListener('popstate', fin); clearTimeout(m); retour = null; ok(); }, m = setTimeout(fin, 1500); addEventListener('popstate', fin); });
   history.go(-n); return retour;
 }
 export const enRetour = () => retour;
@@ -64,7 +64,7 @@ export function preparerFeuille() { // La touche Retour du système passe d'abor
   history.replaceState(null, '');
   addEventListener('popstate', (e) => { const n = e.state?.f ?? 0; if (retour || pile.length <= n) return; pile = pile.slice(0, n); if (n) peindre(pile.at(-1)); else if (D().open) D().close(); });
   D().addEventListener('cancel', (e) => { if (pile.length > 1) { e.preventDefault(); history.back(); } });
-  D().addEventListener('close', () => { if (pile.length) fermer(); });
+  D().addEventListener('close', () => { if (pile.length && !D().open) fermer(); }); // L'événement arrive en différé : une nouvelle fiche peut déjà être ouverte.
 }
 export const tete = (titre, sous) => h`<div class="haut"><div><h2>${titre}</h2>${sous && h`<p class="petit">${sous}</p>`}</div><button class="fermer" data-a="fermer" aria-label="Fermer">×</button></div>`;
 export const puce = (a, v, t, on) => h`<button class="puce" data-a="${a}" data-v="${v}" aria-pressed="${on ? 'true' : 'false'}">${t}</button>`;
