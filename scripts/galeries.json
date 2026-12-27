@@ -1394,6 +1394,38 @@
    "licence": "CC BY 2.0",
    "legende": "Poisson et légumes grillés",
    "date": "2024"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Hartwood_%2836484071666%29.jpg/960px-Hartwood_%2836484071666%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Hartwood_(36484071666).jpg",
+   "auteur": "Lou Stejskal",
+   "licence": "CC BY 2.0",
+   "legende": "Les tables en plein air, le soir",
+   "date": "2017"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Costillas_al_Agave_%2836484053696%29.jpg/960px-Costillas_al_Agave_%2836484053696%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Costillas_al_Agave_(36484053696).jpg",
+   "auteur": "Lou Stejskal",
+   "licence": "CC BY 2.0",
+   "legende": "Les côtes à l’agave",
+   "date": "2017"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Pesca_del_Dia%2C_Grouper_%2836362144062%29.jpg/960px-Pesca_del_Dia%2C_Grouper_%2836362144062%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Pesca_del_Dia,_Grouper_(36362144062).jpg",
+   "auteur": "Lou Stejskal",
+   "licence": "CC BY 2.0",
+   "legende": "La pêche du jour, un mérou entier",
+   "date": "2017"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/Ceviche_de_Quelites_%2836484058446%29.jpg/960px-Ceviche_de_Quelites_%2836484058446%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Ceviche_de_Quelites_(36484058446).jpg",
+   "auteur": "Lou Stejskal",
+   "licence": "CC BY 2.0",
+   "legende": "Ceviche aux herbes sauvages",
+   "date": "2017"
   }
  ],
  "resto:chaya-maya": [
@@ -1432,7 +1464,7 @@
   {
    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Chaya_margarita_at_La_Chaya_Maya.jpg/960px-Chaya_margarita_at_La_Chaya_Maya.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
    "page": "https://commons.wikimedia.org/wiki/File:Chaya_margarita_at_La_Chaya_Maya.jpg",
-   "auteur": "https://www.flickr.com/photos/bexwalton/",
+   "auteur": "bexwalton, sur Flickr",
    "licence": "CC BY 2.0",
    "legende": "La margarita à la chaya",
    "date": "2015"
@@ -1897,6 +1929,56 @@
    "licence": "CC BY 3.0",
    "legende": "La rivière lente, quand le parc s’appelait Wet’n Wild",
    "date": "2012"
+  }
+ ],
+ "resto:arca": [
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Restaurante_ARCA.jpg/960px-Restaurante_ARCA.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Restaurante_ARCA.jpg",
+   "auteur": "paulk, sur Flickr",
+   "licence": "CC BY 2.0",
+   "legende": "L’entrée, au milieu des arbres",
+   "date": "2017"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Wood_fire_octopus%2C_cascabel_adobo%2C_crema_negra%2C_xcatic_chile_%2834743756090%29.jpg/960px-Wood_fire_octopus%2C_cascabel_adobo%2C_crema_negra%2C_xcatic_chile_%2834743756090%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Wood_fire_octopus,_cascabel_adobo,_crema_negra,_xcatic_chile_(34743756090).jpg",
+   "auteur": "T.Tseng",
+   "licence": "CC BY 2.0",
+   "legende": "Pieuvre au feu de bois, chile cascabel",
+   "date": "2017"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Wood_roasted_whole_snapper%2C_salad_of_raw_chiles%2C_herbs_and_lime_%2834743749800%29.jpg/960px-Wood_roasted_whole_snapper%2C_salad_of_raw_chiles%2C_herbs_and_lime_%2834743749800%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Wood_roasted_whole_snapper,_salad_of_raw_chiles,_herbs_and_lime_(34743749800).jpg",
+   "auteur": "T.Tseng",
+   "licence": "CC BY 2.0",
+   "legende": "Vivaneau entier au feu de bois, salade d’herbes",
+   "date": "2017"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Prawn_crudo%2C_orange%2C_lime_yogurt%2C_burnt_habanero%2C_crustacean_oil%2C_black_rice_%2834999265151%29.jpg/960px-Prawn_crudo%2C_orange%2C_lime_yogurt%2C_burnt_habanero%2C_crustacean_oil%2C_black_rice_%2834999265151%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Prawn_crudo,_orange,_lime_yogurt,_burnt_habanero,_crustacean_oil,_black_rice_(34999265151).jpg",
+   "auteur": "T.Tseng",
+   "licence": "CC BY 2.0",
+   "legende": "Crevettes crues, orange et habanero brûlé",
+   "date": "2017"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Mamey_Cr%C3%A8me_Br%C3%BBl%C3%A9e_Papantla_Vanilla_Bean_%2834999244631%29.jpg/960px-Mamey_Cr%C3%A8me_Br%C3%BBl%C3%A9e_Papantla_Vanilla_Bean_%2834999244631%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Mamey_Cr%C3%A8me_Br%C3%BBl%C3%A9e_Papantla_Vanilla_Bean_(34999244631).jpg",
+   "auteur": "T.Tseng",
+   "licence": "CC BY 2.0",
+   "legende": "Crème brûlée au mamey, vanille de Papantla",
+   "date": "2017"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Har_Mar_Superstar_Mezcal%2C_Ginger%2C_Lemon%2C_Local_Honey%2C_Thyme_%2834320058573%29.jpg/960px-Har_Mar_Superstar_Mezcal%2C_Ginger%2C_Lemon%2C_Local_Honey%2C_Thyme_%2834320058573%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Har_Mar_Superstar_Mezcal,_Ginger,_Lemon,_Local_Honey,_Thyme_(34320058573).jpg",
+   "auteur": "T.Tseng",
+   "licence": "CC BY 2.0",
+   "legende": "Un cocktail au mezcal, citron et miel",
+   "date": "2017"
   }
  ]
 }

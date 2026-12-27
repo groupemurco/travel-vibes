@@ -12,5 +12,7 @@ for (const [k, l] of Object.entries(choix)) {
   for (const [t, legende] of photos) { const p = parTitre.get(t); if (!p) { absents.push(`${k} ${t}`); continue; } if (out.some((q) => q.page === p.page)) continue; out.push({ url: p.url, page: p.page, auteur: p.auteur, licence: p.licence, legende, ...(p.date && { date: p.date }) }); }
   if (out.length) sortie[k] = out;
 }
+// Un auteur Flickr donné par son adresse s'affiche par son nom de compte. Le lien vers la page de la photo reste.
+for (const p of Object.values(sortie).flat()) p.auteur = p.auteur.replace(/^https?:\/\/(?:www\.)?flickr\.com\/(?:photos|people)\/([^/]+)\/?$/, '$1, sur Flickr');
 await fs.writeFile(new URL('./galeries.json', import.meta.url), JSON.stringify(sortie, null, 1));
 console.log(Object.keys(sortie).length, 'galeries', Object.values(sortie).flat().length, 'photos', absents.length ? `ABSENTS : ${absents.join(' ; ')}` : '');
