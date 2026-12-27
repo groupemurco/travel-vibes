@@ -13,10 +13,17 @@ test('météo : la fiche ouverte trop tôt se complète seule', async ({ page })
 });
 test('météo : un refus est dit clairement, sans note inventée', async ({ page }) => {
   await simuler(page, async (r) => { await r.fulfill({ status: 429, body: '' }); return true; });
+  await page.route('**/data/meteo.json', (r) => r.fulfill({ status: 404, body: '' }));
   await ouvrir(page); await fiche(page, 'plage:akumal'); await expect(page.locator(note)).toContainText('La météo ne répond pas'); await expect(page.locator(`${note} strong`)).toHaveText('?');
 });
 test('météo : une plage lointaine demande sa prévision', async ({ page }) => {
   await simuler(page); await ouvrir(page); await page.waitForTimeout(600);
   const loin = await page.evaluate(async () => (await (await fetch('data/plages.json')).json()).plages.find((p) => p.region === 'Progreso' || p.lon < -89)?.id); expect(loin).toBeTruthy();
   await fiche(page, `plage:${loin}`); await expect(page.locator(note)).toContainText('sur 100');
+});
+test('météo : réseau limité, la copie hébergée prend le relais avec sa vraie date', async ({ page }) => {
+  await simuler(page, async (r) => { await r.fulfill({ status: 429, body: '' }); return true; }); const maj = new Date(Date.now() - 5 * 36e5).toISOString();
+  await page.route('**/data/meteo.json', (r) => { const j = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Cancun' }).format(Date.now() + i * 864e5), { code: 1, tmax: 28, tmin: 22, pluie: 10, vent: 12, rafales: 20, uv: 7, vague: 0.4 }])); return r.fulfill({ json: { maj, points: { akumal: { recu: maj, eau: 27.4, jours: j }, 'r:Tulum': { recu: maj, jours: j } } } }); });
+  await ouvrir(page); await fiche(page, 'plage:akumal'); await expect(page.locator(note)).toContainText('sur 100'); await page.locator('dialog .fermer').first().click();
+  await page.evaluate(() => { location.hash = 'pratique'; }); await expect(page.locator('#etat')).toContainText('copie de secours'); await expect(page.locator('#etat')).toContainText('il y a 5 h');
 });

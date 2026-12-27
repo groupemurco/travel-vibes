@@ -1,5 +1,6 @@
 import { distanceKm, REGIONS } from './geo.js';
 import { local } from './heures.js';
+import { adresseCiel, adresseMer, fusionner, pointsMeteo, rangerMeteo } from './meteo.js';
 const P = 'guide.';
 export const garder = {
   lire(k, d) { try { return JSON.parse(localStorage.getItem(P + k)) ?? d; } catch { return d; } },
@@ -27,7 +28,7 @@ export async function relire() {
   relu = Date.now(); const s = await json('data/statut.json'); if (JSON.stringify(s) === JSON.stringify(D.statut)) return false;
   await chargerBase(); await chargerReste(); return true;
 }
-const points = () => [...D.plages.map((p) => ({ id: p.id, lat: p.lat, lon: p.lon, mer: p.eau === 'mer' })), ...REGIONS.map((r) => ({ id: `r:${r.nom}`, lat: r.lat, lon: r.lon }))];
+const points = () => pointsMeteo(D.plages, REGIONS);
 
 // La péninsule compte plus de cent points : on demande ceux qui entourent la position, plus ceux que l'écran affiche.
 let enCours = false, echec = 0;
@@ -39,17 +40,16 @@ export async function majMeteo(pos, voulu = () => false, force = false) {
 }
 async function chercherMeteo(pts) {
   const mer = pts.filter((p) => p.mer), recu = new Date().toISOString();
-  const c = (l) => `latitude=${l.map((p) => p.lat).join(',')}&longitude=${l.map((p) => p.lon).join(',')}&timezone=America%2FCancun&forecast_days=7`;
-  const [a, b] = await Promise.allSettled([
-    json(`https://api.open-meteo.com/v1/forecast?${c(pts)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,uv_index_max`),
-    mer.length ? json(`https://marine-api.open-meteo.com/v1/marine?${c(mer)}&daily=wave_height_max&current=sea_surface_temperature`) : [],
-  ]);
-  if (a.status === 'rejected') { D.erreurs.meteo = true; throw a.reason; }
-  const out = {};
-  [a.value].flat().forEach((x, i) => { out[pts[i].id] = { recu, jours: Object.fromEntries(x.daily.time.map((t, j) => [t, { code: x.daily.weather_code[j], tmax: x.daily.temperature_2m_max[j], tmin: x.daily.temperature_2m_min[j], pluie: x.daily.precipitation_probability_max[j], vent: x.daily.wind_speed_10m_max[j], rafales: x.daily.wind_gusts_10m_max[j], uv: x.daily.uv_index_max[j], vague: null }])) }; });
-  if (b.status === 'fulfilled') [b.value].flat().forEach((x, i) => { const o = out[mer[i].id]; o.eau = x.current?.sea_surface_temperature ?? null; x.daily.time.forEach((t, j) => { if (o.jours[t]) o.jours[t].vague = x.daily.wave_height_max[j]; }); });
+  const [a, b] = await Promise.allSettled([json(adresseCiel(pts)), mer.length ? json(adresseMer(mer)) : []]);
+  if (a.status === 'rejected') { if (await meteoSecours(pts)) { echec = Date.now(); return true; } D.erreurs.meteo = true; throw a.reason; }
   D.erreurs.meteo = false; D.erreurs.mer = b.status === 'rejected';
-  D.meteo = { recu, points: { ...D.meteo?.points, ...out } }; garder.ecrire('meteo', D.meteo); return true;
+  D.meteo = { recu, points: { ...D.meteo?.points, ...rangerMeteo(a.value, b.status === 'fulfilled' ? b.value : null, pts, mer, recu) } }; garder.ecrire('meteo', D.meteo); return true;
+}
+// La source refuse ou limite ce réseau : on prend la dernière copie collectée par le service hébergé, avec sa vraie date.
+async function meteoSecours(pts) {
+  const s = await json('data/meteo.json').catch(() => null); if (!s?.points || !(Date.now() - Date.parse(s.maj) < 36 * 36e5)) return false;
+  const points = fusionner(D.meteo?.points, s.points); if (!pts.some((p) => points[p.id])) return false;
+  D.erreurs.meteo = D.erreurs.mer = false; D.meteo = { recu: Date.parse(D.meteo?.recu) > Date.parse(s.maj) ? D.meteo.recu : s.maj, secours: true, points }; garder.ecrire('meteo', D.meteo); return true;
 }
 export async function majHeures(pos) {
   if (D.heures && Date.now() - Date.parse(D.heures.recu) < 30 * 60e3 && Math.abs(D.heures.lat - pos.lat) + Math.abs(D.heures.lon - pos.lon) < 0.15) return false;

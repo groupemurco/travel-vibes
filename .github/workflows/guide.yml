@@ -18,7 +18,7 @@ jobs:
         with: { node-version: 24 }
       - run: node scripts/contenu.mjs
       - name: Collecte quotidienne
-        run: node scripts/collecte.mjs sargasses avis nouvelles cyclones taux traductions || echo "::warning::Aucune source n'a répondu, dernières données gardées"
+        run: node scripts/collecte.mjs sargasses avis nouvelles cyclones taux meteo traductions || echo "::warning::Aucune source n'a répondu, dernières données gardées"
       - name: Collecte hebdomadaire
         if: github.event.schedule == '43 8 * * 1' || github.event_name == 'workflow_dispatch'
         env: { AMADEUS_API_KEY: '${{ secrets.AMADEUS_API_KEY }}' }   # facultatif

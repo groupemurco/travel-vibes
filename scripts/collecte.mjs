@@ -1,11 +1,13 @@
 // Collecte automatique des données publiques gratuites, sans clé. Seule « reservables » (Amadeus) en demande une ; sans clé, elle n'appelle rien.
-// Usage : node scripts/collecte.mjs [lieux] [sargasses] [avis] [nouvelles] [cyclones] [taux] [liens] [michelin] [decouvertes] [fiches] [traductions] [reservables] [villes] [syntheses]
+// Usage : node scripts/collecte.mjs [lieux] [sargasses] [avis] [nouvelles] [cyclones] [taux] [meteo] [liens] [michelin] [decouvertes] [fiches] [traductions] [reservables] [villes] [syntheses]
 // Ordre utile : « lieux », puis « decouvertes » et « fiches », puis « traductions ».
 // Règle : si une source échoue, on garde le dernier fichier et on note l'échec. On n'invente rien.
 import fs from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { PLAGES, plagesAuto } from './plages.mjs';
 import { indiceSargasses } from '../public/js/sargasses.js';
+import { REGIONS } from '../public/js/geo.js';
+import { adresseCiel, adresseMer, pointsMeteo, rangerMeteo } from '../public/js/meteo.js';
 import { compacterLieux } from './lieux.mjs';
 import { associer, aVerifier, disparus, juger, nouveaux, texte } from './enrichir.mjs';
 import { compacterVilles } from './villes.mjs';
@@ -254,6 +256,18 @@ const taches = {
     const { liste, echecs } = await collecter({ cle: process.env.AMADEUS_API_KEY, base: process.env.AMADEUS_GATEWAY_URL || undefined, ancien: ancien?.liste, maintenant: maj });
     await ecrire('reservables.json', { maj, source: 'Amadeus', devise: DEVISE, liste });
     return `${liste.length} activités${echecs.length ? `, sans réponse : ${echecs.join(', ')}` : ''}`;
+  },
+  // Copie de secours : sert quand le réseau du téléphone a atteint la limite gratuite d'Open-Meteo.
+  async meteo() {
+    const pts = pointsMeteo([...PLAGES, ...plagesAuto((await lire('lieux.json'))?.lieux ?? [])], REGIONS), maj = new Date().toISOString(), points = {}; let sansMer = 0;
+    for (let i = 0; i < pts.length; i += 50) {
+      const lot = pts.slice(i, i + 50), mer = lot.filter((p) => p.mer), ciel = await (await get(adresseCiel(lot))).json();
+      const vagues = mer.length ? await get(adresseMer(mer)).then((r) => r.json()).catch(() => null) : []; if (!vagues) sansMer += mer.length;
+      Object.assign(points, rangerMeteo(ciel, vagues, lot, mer, maj));
+    }
+    if (Object.keys(points).length < pts.length * 0.9) throw new Error('réponse incomplète');
+    await ecrire('meteo.json', { maj, source: 'Open-Meteo', url: 'https://open-meteo.com/', points });
+    return `${Object.keys(points).length} endroits${sansMer ? `, vagues absentes pour ${sansMer}` : ''}`;
   },
   async taux() {
     const j = await (await get('https://api.frankfurter.dev/v1/latest?base=CAD&symbols=MXN,USD')).json();
