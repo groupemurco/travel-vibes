@@ -856,5 +856,31 @@
    "La terrasse, côté rue"
   ]
  ],
- "resto:eladios-progreso": [["Eladio's Progreso, Yucatán, Junio 2024.jpg", "La terrasse sous la palapa"]]
+ "resto:eladios-progreso": [
+  [
+   "Eladio's Progreso, Yucatán, Junio 2024.jpg",
+   "La terrasse sous la palapa"
+  ]
+ ],
+ "activite:ek-balam": {
+  "premiere": "Un bâtiment à étages derrière le mur d’enceinte",
+  "photos": [
+   [
+    "Acropolis pyramid, Ek Balam, Yucatan, Mexico.jpg",
+    "L’acropole vue de la place"
+   ],
+   [
+    "(Reconstructed) king’s tomb, Acropolis, Ek Balam, Yucatan, Mexico.jpg",
+    "La façade sculptée du tombeau royal"
+   ],
+   [
+    "Acropolis, Ek Balam, Yucatan, Mexico.jpg",
+    "La vue sur la forêt, tout en haut"
+   ],
+   [
+    "Acropolis - Ek' Balam Archaeological Site - Near Valladolid - Yucatan - Mexico - 05 (8246066242).jpg",
+    "Les murs au pied de l’acropole"
+   ]
+  ]
+ }
 }

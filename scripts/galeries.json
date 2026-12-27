@@ -1613,5 +1613,42 @@
    "legende": "La terrasse sous la palapa",
    "date": "2024"
   }
+ ],
+ "activite:ek-balam": [
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Ekbalam-Wall-Round-Building.png/960px-Ekbalam-Wall-Round-Building.png",
+   "page": "https://commons.wikimedia.org/wiki/File:Ekbalam-Wall-Round-Building.png",
+   "auteur": "Photo by Dorothy Beals and Sarah Martin\nOriginal uploader wa",
+   "licence": "CC BY-SA 3.0",
+   "legende": "Un bâtiment à étages derrière le mur d’enceinte"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Acropolis_pyramid%2C_Ek_Balam%2C_Yucatan%2C_Mexico.jpg/960px-Acropolis_pyramid%2C_Ek_Balam%2C_Yucatan%2C_Mexico.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Acropolis_pyramid,_Ek_Balam,_Yucatan,_Mexico.jpg",
+   "auteur": "Sharon Hahn Darlin",
+   "licence": "CC BY 2.0",
+   "legende": "L’acropole vue de la place"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/%28Reconstructed%29_king%E2%80%99s_tomb%2C_Acropolis%2C_Ek_Balam%2C_Yucatan%2C_Mexico.jpg/960px-%28Reconstructed%29_king%E2%80%99s_tomb%2C_Acropolis%2C_Ek_Balam%2C_Yucatan%2C_Mexico.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:(Reconstructed)_king%E2%80%99s_tomb,_Acropolis,_Ek_Balam,_Yucatan,_Mexico.jpg",
+   "auteur": "Sharon Hahn Darlin",
+   "licence": "CC BY 2.0",
+   "legende": "La façade sculptée du tombeau royal"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Acropolis%2C_Ek_Balam%2C_Yucatan%2C_Mexico.jpg/960px-Acropolis%2C_Ek_Balam%2C_Yucatan%2C_Mexico.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Acropolis,_Ek_Balam,_Yucatan,_Mexico.jpg",
+   "auteur": "Sharon Hahn Darlin",
+   "licence": "CC BY 2.0",
+   "legende": "La vue sur la forêt, tout en haut"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/Acropolis_-_Ek%27_Balam_Archaeological_Site_-_Near_Valladolid_-_Yucatan_-_Mexico_-_05_%288246066242%29.jpg/960px-Acropolis_-_Ek%27_Balam_Archaeological_Site_-_Near_Valladolid_-_Yucatan_-_Mexico_-_05_%288246066242%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Acropolis_-_Ek%27_Balam_Archaeological_Site_-_Near_Valladolid_-_Yucatan_-_Mexico_-_05_(8246066242).jpg",
+   "auteur": "Adam Jones from Kelowna, BC, Canada",
+   "licence": "CC BY-SA 2.0",
+   "legende": "Les murs au pied de l’acropole"
+  }
  ]
 }

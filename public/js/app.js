@@ -22,7 +22,7 @@ const ONG = [['accueil', 'Aujourd’hui'], ['carte', 'Carte'], ['explorer', 'Exp
 const EXP = ['destination', 'plages', 'activites', 'restos', 'commerces', 'reservables'];
 const ALIAS = { planifier: 'plan', restaurants: 'restos', aujourdhui: 'accueil' };
 const page = () => { const p = location.hash.slice(1); return VUES[p] ? p : ALIAS[p] ?? 'accueil'; };
-let derniereExp = 'destination', courante = null;
+let derniereExp = 'destination', courante = null, cible = null; // cible : section à garder à l'écran pendant que sa page se remplit, jusqu'au premier geste.
 const fiche = (cle, j = 0) => { const o = tous().get(cle); if (o) ouvrirFiche(o, +j); else dire('Ce lieu n’est plus dans les données.'); };
 
 const RANGS_H = 'main .puces, main .cartes, main .rail';
@@ -36,6 +36,7 @@ function dessiner(haut = false) {
   if (p === 'carte') { C.montrerCarte(apercu); if (choisie) apercu(choisie); } else { choisie = null; C.cacherCarte(); }
   if (haut || courante !== p) scrollTo(0, 0); else { document.querySelectorAll(RANGS_H).forEach((e, i) => { e.scrollLeft = defil[i] ?? 0; }); document.querySelectorAll('main details').forEach((d, i) => { d.open = ouverts[i] ?? false; }); scrollTo(0, y); }
   document.querySelectorAll('main .puces, main .cartes').forEach((z) => { const b = z.querySelector('[aria-pressed=true]:last-of-type, [aria-pressed=true]'); if (b && (b.offsetLeft < z.scrollLeft || b.offsetLeft + b.offsetWidth > z.scrollLeft + z.clientWidth)) z.scrollLeft = b.offsetLeft - 60; });
+  if (cible) $(cible)?.scrollIntoView({ block: 'start' });
   courante = p; chargerMeteo(); if (p === 'plages') traduirePresse();
 }
 // Demande la météo qui manque à l'écran : une autre région, un rayon plus large, toute la péninsule.
@@ -145,7 +146,7 @@ const A = {
   dire: (v) => { const s = window.speechSynthesis; if (!s) { dire('La lecture à voix haute n’est pas disponible ici.'); return; } s.cancel(); const u = new SpeechSynthesisUtterance(v); u.lang = 'es-MX'; u.rate = 0.9; const x = s.getVoices().find((k) => /^es[-_]MX/i.test(k.lang)) ?? s.getVoices().find((k) => /^es/i.test(k.lang)); if (x) u.voice = x; s.speak(u); },
   horsligne: async (v, b) => { const z = $('#hl'); if (!navigator.serviceWorker?.controller) { z.textContent = 'Ouvre l’application une deuxième fois, puis réessaie : l’accès hors ligne se met en place.'; return; } b.disabled = true; try { const r = await C.garderHorsLigne(position(), (i, n) => { z.textContent = `${i} morceaux sur ${n}…`; }); z.textContent = r.ok === r.total ? `Carte gardée, environ 10 km autour de ${position().nom}.` : `${r.ok} morceaux gardés sur ${r.total}. Réessaie avec une meilleure connexion.`; } catch { z.textContent = 'La carte n’a pas pu être gardée. Réessaie avec une connexion.'; } b.disabled = false; },
   neuve: () => location.reload(),
-  etatDonnees: () => { aller('pratique'); setTimeout(() => $('#etat')?.scrollIntoView({ block: 'start' }), 60); },
+  etatDonnees: () => { cible = '#etat'; aller('pratique'); },
   installer: async () => { const i = E.invite; if (!i) return; E.invite = null; i.prompt(); await i.userChoice.catch(() => {}); dessiner(); },
   cadrer: (v, b) => b.classList.toggle('entier'),
   google: (v, b) => ouvrirGoogle(tous().get(v), b),
@@ -199,6 +200,7 @@ document.addEventListener('submit', async (e) => {
   } else if (n === 'traduire') { const z = $('#trad'); z.textContent = 'Traduction…'; try { const t = await traduire(d.q, d.s); z.innerHTML = h`<p style="font-size:1.25rem" lang="${d.s.slice(3)}">${t}</p>${d.s === 'fr|es' ? h`<button class="puce" data-a="dire" data-v="${t}">Écouter</button>` : ''}`; } catch { z.textContent = 'La traduction ne répond pas. Utilise les phrases prêtes ci-dessous.'; } }
 });
 addEventListener('hashchange', () => { fermer(false); dessiner(true); });
+for (const g of ['pointerdown', 'wheel', 'keydown']) addEventListener(g, () => { cible = null; }, { passive: true, capture: true });
 
 // Android propose l'installation en un toucher ; l'iPhone passe toujours par le menu Partager.
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); E.invite = e; if (page() === 'pratique') rafraichir(); });
