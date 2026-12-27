@@ -1854,5 +1854,49 @@
    "legende": "Des bateaux au large de Chiquilá, le port de départ",
    "date": "2012"
   }
+ ],
+ "activite:isla-puntasur": [
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/View_from_Acantilado_restaurant_Isla_Mujeres_%288951231025%29.jpg/960px-View_from_Acantilado_restaurant_Isla_Mujeres_%288951231025%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:View_from_Acantilado_restaurant_Isla_Mujeres_(8951231025).jpg",
+   "auteur": "Kirt Edblom from Albany, Oregon, United States",
+   "licence": "CC BY-SA 2.0",
+   "legende": "Les falaises de Punta Sur",
+   "date": "2012"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Punta_Sur%2C_Isla_Mujeres%2C_Mexico_%288951234409%29.jpg/960px-Punta_Sur%2C_Isla_Mujeres%2C_Mexico_%288951234409%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Punta_Sur,_Isla_Mujeres,_Mexico_(8951234409).jpg",
+   "auteur": "Kirt Edblom from Albany, Oregon, United States",
+   "licence": "CC BY-SA 2.0",
+   "legende": "Les vagues au pied des rochers",
+   "date": "2012"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Punta_Sur%2C_Isla_Mujeres%2C_Mexico_%288951609007%29.jpg/960px-Punta_Sur%2C_Isla_Mujeres%2C_Mexico_%288951609007%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Punta_Sur,_Isla_Mujeres,_Mexico_(8951609007).jpg",
+   "auteur": "Kirt Edblom from Albany, Oregon, United States",
+   "licence": "CC BY-SA 2.0",
+   "legende": "La grande sculpture d’iguane",
+   "date": "2012"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Catching_some_rays_%288952286372%29.jpg/960px-Catching_some_rays_%288952286372%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Catching_some_rays_(8952286372).jpg",
+   "auteur": "Kirt Edblom from Albany, Oregon, United States",
+   "licence": "CC BY-SA 2.0",
+   "legende": "Un iguane au soleil",
+   "date": "2012"
+  }
+ ],
+ "activite:ventura": [
+  {
+   "url": "https://upload.wikimedia.org/wikipedia/commons/4/44/Lazy_River%2C_Wet%27n_Wild%2C_Canc%C3%BAn._-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+   "page": "https://commons.wikimedia.org/wiki/File:Lazy_River,_Wet%27n_Wild,_Canc%C3%BAn._-_panoramio.jpg",
+   "auteur": "holachetumal",
+   "licence": "CC BY 3.0",
+   "legende": "La rivière lente, quand le parc s’appelait Wet’n Wild",
+   "date": "2012"
+  }
  ]
 }

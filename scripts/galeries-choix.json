@@ -993,5 +993,32 @@
    "Chiqulia - panoramio.jpg",
    "Des bateaux au large de Chiquilá, le port de départ"
   ]
+ ],
+ "activite:isla-puntasur": {
+  "premiere": false,
+  "photos": [
+   [
+    "View from Acantilado restaurant Isla Mujeres (8951231025).jpg",
+    "Les falaises de Punta Sur"
+   ],
+   [
+    "Punta Sur, Isla Mujeres, Mexico (8951234409).jpg",
+    "Les vagues au pied des rochers"
+   ],
+   [
+    "Punta Sur, Isla Mujeres, Mexico (8951609007).jpg",
+    "La grande sculpture d’iguane"
+   ],
+   [
+    "Catching some rays (8952286372).jpg",
+    "Un iguane au soleil"
+   ]
+  ]
+ },
+ "activite:ventura": [
+  [
+   "Lazy River, Wet'n Wild, Cancún. - panoramio.jpg",
+   "La rivière lente, quand le parc s’appelait Wet’n Wild"
+  ]
  ]
 }
