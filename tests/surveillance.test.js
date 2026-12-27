@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict';
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 import { bilan, DELAIS, etatSource } from '../public/js/fraicheur.js';
 import { consigner, noter, problemes } from '../scripts/journal.mjs';
 import { rapport, signaler, verifierSite } from '../scripts/surveillance.mjs';
@@ -38,3 +38,9 @@ test('presse : adresse directe, doublons écartés, vieilles nouvelles ignorées
   let n = 0; await traduireTitres(c, [{ titre: c[0].titre, fr: 'Déjà fait' }], async () => { n++; }); assert.deepEqual([c[0].fr, n], ['Déjà fait', 0]); const d = [{ titre: 'Hola' }]; await traduireTitres(d, [], async () => { throw new Error('limite'); }); assert.equal(d[0].fr, null);
 });
 test('Google : coûts mensuels calculés avec les tarifs publics', () => { assert.deepEqual(coutMois(600), { kit: 0, kitAvance: 0, api: 14 }); assert.deepEqual(coutMois(12000), { kit: 2, kitAvance: 35, api: 688 }); });
+test('prochain passage : mêmes heures que l’horaire hébergé', async () => {
+  const { PASSAGES, MINUTE, prochainPassage } = await import('../public/js/listes.js');
+  assert.ok(fs.readFileSync(new URL('../.github/workflows/guide.yml', import.meta.url), 'utf8').includes(`cron: '${MINUTE} ${PASSAGES.join(',')} * * *'`));
+  assert.equal(prochainPassage(Date.UTC(2027, 0, 25, 17, 30)).toISOString(), '2027-01-25T20:17:00.000Z');
+  assert.equal(prochainPassage(Date.UTC(2027, 0, 31, 23, 0)).toISOString(), '2027-02-01T01:17:00.000Z');
+});

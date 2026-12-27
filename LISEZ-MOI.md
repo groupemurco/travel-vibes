@@ -105,6 +105,7 @@ Le dossier `.claude/skills/` contient trois Skills officiels d'Anthropic (`front
 1. Modifier `public/` ou `scripts/`, puis `node scripts/version.mjs`.
 2. `npm test`, `npm run test:android`, `node scripts/verifier.mjs`.
 3. Envoyer sur `main` : le site se republie seul. `node scripts/verifier.mjs <adresse>` refait le contrôle en ligne.
+4. `node scripts/maj-en-ligne.mjs` prouve la mise à jour sur le site publié : `preparer` avant l’envoi, `verifier` après.
 
 Le téléphone télécharge la nouvelle version en arrière-plan, puis l’ouvre quand l’application est cachée ou quand on touche « Ouvrir ». Aucune réinstallation. Les favoris, notes, visites et sorties sont dans la mémoire du téléphone, que la mise à jour ne touche pas. Un lieu gardé qui change de numéro est retrouvé par son nom et sa position ; s’il disparaît, il reste visible avec un avertissement (`public/js/souvenirs.js`).
 

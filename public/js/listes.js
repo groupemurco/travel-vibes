@@ -11,6 +11,9 @@ import { profil, toutPetit } from './profil.js';
 export const MICH = { etoile: '1 étoile Michelin', bib: 'Bib Gourmand', selection: 'Sélection Michelin' };
 export const PRIX = ['Gratuit', 'Prix doux', 'Prix modéré', 'Prix élevé', 'Très cher'];
 const ENF = { oui: ['bon', 'Facile avec un tout-petit'], prudence: ['moyen', 'Prudence avec un tout-petit'], non: ['mal', 'Pas pour un tout-petit'] };
+// Mêmes heures (UTC) que l'horaire de .github/workflows/guide.yml : un test vérifie qu'elles restent identiques.
+export const PASSAGES = [1, 9, 15, 20], MINUTE = 17;
+export const prochainPassage = (t = Date.now()) => { const j = new Date(t); for (let d = 0; d < 2; d++) for (const h of PASSAGES) { const x = Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), j.getUTCDate() + d, h, MINUTE); if (x > t) return new Date(x); } };
 export const age = (d) => { if (!d) return 'jamais'; const m = Math.round((Date.now() - Date.parse(d)) / 6e4); return m < 2 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `le ${quand(d)}`; };
 export const etat = (c, t) => h`<span class="etat ${c}">${t}</span>`;
 export const temps = (o) => { const t = distance(o); return t.traversier ? 'Traversier nécessaire' : o.type === 'resto' && o.x.approx && !/barra/.test(o.id) ? `${o.region}, adresse à confirmer` : t.km < 1.3 ? `${fmtKm(t.km)}, ${fmtMin(Math.max(1, t.pied))} à pied` : `${fmtKm(t.km)}, ${fmtMin(t.auto)} en auto`; };
