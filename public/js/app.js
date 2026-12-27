@@ -13,7 +13,7 @@ import { ligne } from './listes.js';
 import { APPAREIL } from './appareil.js';
 import { propre as profilPropre, profil, reglerProfil, texteAge } from './profil.js';
 import { vignetteDessin } from './images.js';
-import { allerSection, meteoArrivee, ouvrirFiche } from './fiches.js';
+import { allerSection, cartesArrivees, meteoArrivee, ouvrirFiche } from './fiches.js';
 import * as C from './carte.js';
 import { NIVEAUX } from './score.js';
 
@@ -229,7 +229,7 @@ async function demarrer() {
   // Les 8 000 commerces laissent passer la photo du jour, sans jamais l'attendre plus de 2,5 s. Ailleurs qu'à l'accueil, ils partent tout de suite.
   const photo = () => new Promise((r) => { const i = $('#vue .fond'); if (!i || i.complete) r(); else { i.addEventListener('load', r); i.addEventListener('error', r); } });
   const pret = partage || page() !== 'accueil' ? Promise.resolve() : Promise.race([direct.then(photo), new Promise((r) => setTimeout(r, 2500))]);
-  pret.then(chargerReste).then(() => { reindexer(); consolider(); rafraichir(); if (partage && !$('#feuille').open) fiche(partage); }).catch(() => {});
+  pret.then(chargerReste).then(() => { reindexer(); consolider(); rafraichir(); cartesArrivees(); if (partage && !$('#feuille').open) fiche(partage); }).catch(() => {});
   if (partage && tous().has(partage)) fiche(partage);
   const perm = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
   if (perm?.state === 'granted') demarrerGps();

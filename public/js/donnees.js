@@ -18,8 +18,8 @@ export async function chargerBase() {
   Object.assign(D, { plages: v.plages.plages, activites: v.contenu.activites, restos: v.contenu.restos, urgences: v.contenu.urgences, releves: v.contenu.releves, redige: v.contenu.redige, sargasses: v.sargasses, taux: v.taux, statut: v.statut ?? {}, cyclones: v.cyclones, fiches: v.fiches, photosPlages: v.contenu.photosPlages, michelin: v.michelin, syntheses: v.syntheses ?? {}, galeries: v.galeries ?? {} });
 }
 export async function chargerReste() {
-  const v = await lireTout(['lieux', 'avis', 'nouvelles', 'liens', 'nouveautes', 'reservables', 'villes', 'decouvertes', 'traductions', 'sources', 'journal', 'version'], 'low');
-  Object.assign(D, { lieux: v.lieux?.lieux ?? D.lieux, lieuxMaj: v.lieux?.maj ?? D.lieuxMaj, villes: v.villes?.villes ?? D.villes, trad: v.traductions?.t ?? D.trad, complet: true, ...Object.fromEntries(['avis', 'nouvelles', 'liens', 'nouveautes', 'reservables', 'decouvertes', 'sources', 'journal', 'version'].map((k) => [k, v[k] ?? D[k] ?? null])) });
+  const v = await lireTout(['cartes', 'reperes', 'lieux', 'avis', 'nouvelles', 'liens', 'nouveautes', 'reservables', 'villes', 'decouvertes', 'traductions', 'sources', 'journal', 'version'], 'low');
+  Object.assign(D, { lieux: v.lieux?.lieux ?? D.lieux, lieuxMaj: v.lieux?.maj ?? D.lieuxMaj, villes: v.villes?.villes ?? D.villes, trad: v.traductions?.t ?? D.trad, complet: true, ...Object.fromEntries(['cartes', 'reperes', 'avis', 'nouvelles', 'liens', 'nouveautes', 'reservables', 'decouvertes', 'sources', 'journal', 'version'].map((k) => [k, v[k] ?? D[k] ?? null])) });
 }
 // Une application installée reste ouverte des jours : au retour, on relit les données si le service hébergé en a publié de nouvelles.
 let relu = Date.now();

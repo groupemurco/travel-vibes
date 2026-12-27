@@ -1,5 +1,5 @@
 import { D, previsionDe, isoJour } from './donnees.js';
-import { E, position, region, idRegion, tous, trouver, passe, distance, classement, qualite, ouvertMaintenant, nbFiltres, mxnVersCad, contexte, TYPES, RANGS, rangDe, notePerso, recents } from './etat.js';
+import { E, position, region, idRegion, tous, trouver, passe, distance, classement, qualite, ouvertMaintenant, nbFiltres, mxnVersCad, contexte, TYPES, RANGS, rangDe, notePerso, recents, reperees } from './etat.js';
 import { h, icone, puce, nb, quand, jourLong, jourCourt, ciel, ext, capital } from './ui.js';
 import { ETATS, REGIONS, distanceKm, fmtKm, fmtMin, trajet } from './geo.js';
 import { detour } from './score.js';
@@ -82,10 +82,12 @@ export function restos() {
   const reg = E.f.rr && E.f.rr !== '*' ? REGIONS.find((r) => r.nom === E.f.rr) : position(), re = OSM[s];
   const dec = s && !re ? [] : parRegion([...tous().values()].filter((o) => o.type === 'decouverte' && ['manger', 'boire'].includes(o.g) && passe(o) && okR(o) && (!re || re.test(`${o.x.k ?? ''} ${o.nom} ${o.x.d ?? ''}`.toLowerCase()))), 'rr', 60).map((o) => ({ o, km: distance(o).km })).sort((a, b) => (rangDe(b.o) ? 1 : 0) - (rangDe(a.o) ? 1 : 0) || a.km - b.km).slice(0, 12).map((x) => x.o);
   const osm = rg || (s && !re) ? [] : [...tous().values()].filter((o) => o.type === 'lieu' && (o.c === 'resto' || (o.c === 'cafe' && s === 'déjeuner')) && passe(o) && (!re || re.test(o.x.k ?? '') || re.test(o.nom.toLowerCase()))).map((o) => ({ o, t: trajet(reg, o) })).filter((x) => !x.t.traversier).sort((a, b) => a.t.km - b.t.km).slice(0, 15).map((x) => x.o);
+  const rep = rg || (s && !re) ? [] : parRegion(reperees().filter((o) => passe(o) && (!re || re.test(o.x.k ?? '') || re.test(o.nom.toLowerCase()))), 'rr', 60).sort((a, b) => distance(a).km - distance(b).km).slice(0, 10);
   return h`<div class="bloc">${segments('restos')}<h1>Où manger</h1><p class="petit">Classés selon le Guide Michelin 2026 et des guides indépendants, sans les étoiles Google.${s === 'detour' ? ' Ici, seulement les plus recommandés.' : ''}</p></div>
   <div class="bloc pile"><div class="cartes" role="group" aria-label="Cuisine">${Object.entries(DSTYLES).map(([v, d]) => carteRubrique(d, NSTYLES[v], 'f', `style:${v}`, s === v))}</div>
   ${affiner(['rr'], h`<div class="deux">${selRegion('rr')}<label class="champ">Trier par<select data-c="f" data-k="tri"><option value="">Recommandations</option><option value="distance" ${prox ? h`selected` : ''}>Distance</option></select></label>${selRang()}</div>${boutonFiltres()}`, [s && NSTYLES[s].toLowerCase(), prox && 'par distance', nbFiltres() && `${nbFiltres()} filtres`].filter(Boolean).join(', '))}
   <h2 class="cache">Résultats</h2>${liste(l, 'Aucun restaurant du guide ne correspond ici.')}</div>
+  ${rep.length ? h`<section class="bloc"><h2>Repérées pour toi</h2><p class="petit">Absentes du guide, mais nommées par au moins deux guides indépendants. La recherche recommence chaque lundi.</p>${liste(rep, '')}</section>` : ''}
   ${dec.length ? h`<section class="bloc"><h2>Décrits par des voyageurs</h2><p class="petit">Trouvés automatiquement sur Wikivoyage. Un trésor caché y est décrit comme local, familial ou peu connu.</p>${liste(dec, '')}</section>` : ''}
   ${osm.length ? h`<section class="bloc"><h2>Aussi dans le coin</h2><p class="petit">Tirés d’OpenStreetMap, du plus proche au plus loin. Aucun avis vérifié.</p>${liste(osm, '')}</section>` : ''}`;
 }
@@ -125,6 +127,7 @@ export function destination() {
   ${bloc('Trésors cachés', tresor, 'Décrits par une source comme calmes, locaux ou authentiques.')}
   ${sorties.length ? bloc(petit() ? 'Sorties faciles avec un tout-petit' : 'Sorties', sorties, '', 'activites') : h`<section class="bloc"><h2>Sorties</h2><p class="petit">Aucune sortie vérifiée dans ce rayon. Les lieux marqués « Âge non évalué » sont à vérifier avant d’y aller avec un tout-petit.</p></section>`}
   ${bloc('Où manger', [...table, ...osm], osm.length ? 'Complété avec OpenStreetMap, sans avis vérifié.' : '', 'restos')}
+  ${bloc('Tables repérées', reperees().filter((o) => dansRayon(o, km)).sort((a, b) => distance(a).km - distance(b).km).slice(0, 6), 'Nommées par au moins deux guides indépendants.')}
   ${bloc('Lieux populaires', pop, 'Attends-toi à y voir du monde.')}
   ${bloc('Fruits, marchés et épicerie', [...fruits, ...epic], '', 'commerces')}
   ${bloc('Aussi à découvrir', autres, 'Documentés, sans preuve suffisante pour les classer.')}

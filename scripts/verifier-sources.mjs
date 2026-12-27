@@ -5,7 +5,7 @@ const UA = 'guide-riviera-pwa/1.0';
 // Montants cités par une synthèse : ceux de la note de prix, puis ceux des frais. Les années et les âges ne sont pas des prix.
 export function montants(x) {
   const note = x.tn ?? x.rn, l = [], srcs = (p) => p?.s ?? [];
-  const nus = (note?.t.replace(/(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre|de|à|du) 20\d\d/g, ' ').match(/\d{1,3}(?: \d{3})+|\d{2,4}/g) ?? []).map((n) => +n.replace(/ /g, '')).filter((n) => n >= 20 && !(n >= 2009 && n <= 2030));
+  const nus = (note?.t.replace(/[\u00a0\u202f]/g, ' ').replace(/(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre|de|à|du) 20\d\d/g, ' ').match(/\d{1,3}(?: \d{3})+|\d{2,4}/g) ?? []).map((n) => +n.replace(/ /g, '')).filter((n) => n >= 20 && !(n >= 2009 && n <= 2030));
   for (const n of nus) l.push({ n, s: srcs(note) });
   if (!nus.length) for (const n of [...(x.t?.a ?? []), x.t?.e, ...(x.r?.a ?? [])].filter(Boolean)) l.push({ n, s: srcs(note) });
   for (const e of x.x ?? []) for (const n of [e.a, e.b]) if (n) l.push({ n, s: e.s });
@@ -22,6 +22,21 @@ export function juger(x, pages, ancien, maintenant) {
   const etat = !ms.length ? 'sans' : absents.length ? 'doute' : vus ? 'vu' : ancien?.etat ?? 'illisible';
   return { etat, date: ['vu', 'doute'].includes(etat) && (absents.length || vus) ? maintenant : ancien?.date ?? null, lues, total: x.src.length, ...(ms.length && { vus, sur: ms.length }), ...(absents.length && { absents }), ...(mortes.length && { mortes }) };
 }
+// Une carte a beaucoup de prix : quelques-uns qui bougent mettent toute la carte en doute, dès que ses pages ont été lues.
+export function jugerCarte(c, pages, ancien, maintenant) {
+  const l = c.pages.map((u) => pages[u]).filter((p) => p?.t), prix = [...new Set(c.s.flatMap((s) => s.l.flatMap((x) => x.p)))], vus = prix.filter((n) => l.some((p) => montantPresent(p.t, n)));
+  if (l.length < c.pages.length) return { etat: 'illisible', date: null, ...ancien, essai: maintenant };
+  // Certaines pages chargent une partie du menu plus tard : on compare avec ce que le robot avait déjà vu, pas avec toute la carte.
+  const repere = ancien?.liste ?? null, perdus = (repere ?? prix).filter((n) => !vus.includes(n)).length, ok = repere ? perdus <= Math.max(1, repere.length * 0.1) : vus.length >= prix.length * 0.6;
+  return ok ? { etat: 'vu', date: maintenant, liste: vus, sur: prix.length } : { etat: 'doute', date: ancien?.etat === 'doute' ? ancien.date : maintenant, ...(repere && { liste: repere }), sur: prix.length };
+}
+// Un menu en PDF ne se lit pas ici, mais on sait s'il a été remplacé.
+export function jugerFichier(marque, ancien, maintenant) {
+  if (!marque) return { etat: 'illisible', date: null, ...ancien, essai: maintenant };
+  if (ancien?.marque && ancien.marque !== marque) return { etat: 'change', date: ancien.etat === 'change' ? ancien.date : maintenant, marque: ancien.marque };
+  return { etat: 'inchange', date: maintenant, marque };
+}
+export const marqueDe = (u) => fetch(u, { method: 'HEAD', headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? r.headers.get('last-modified') ?? r.headers.get('content-length') : null)).catch(() => null);
 const autorise = (robots, chemin) => {
   let moi = false, regles = [];
   for (const l of robots.split(/\r?\n/)) { const [k, ...r] = l.split('#')[0].split(':'), v = r.join(':').trim(); if (/^user-agent$/i.test(k.trim())) moi = v === '*' ? true : regles.length && !moi ? moi : false; else if (moi && /^disallow$/i.test(k.trim()) && v) regles.push(v); }

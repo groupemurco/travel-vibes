@@ -27,6 +27,7 @@ jobs:
           node scripts/collecte.mjs decouvertes || echo "::warning::Découvertes non mises à jour"
           node scripts/collecte.mjs reservables || echo "::warning::Activités réservables non mises à jour"
           node scripts/collecte.mjs fiches || echo "::warning::Vérification des fiches incomplète"
+          node scripts/collecte.mjs reperage || echo "::warning::Nouvelles tables non cherchées"
           node scripts/collecte.mjs syntheses || echo "::warning::Sources des avis non relues"
       - run: npm test
       - run: node scripts/version.mjs

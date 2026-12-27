@@ -1,6 +1,6 @@
 // La fiche d'un lieu : on décide en haut, on vérifie en descendant.
 import { D, meteoEnRoute, previsionDe, route } from './donnees.js';
-import { E, disparu, position, classement, distance, mxnVersCad, notePerso, suivi, RANGS, rangDe, texteDe } from './etat.js';
+import { E, disparu, position, classement, distance, mxnVersCad, notePerso, suivi, RANGS, rangDe, texteDe, repere } from './etat.js';
 import { h, $, feuille, icone, tete, nb, quand, ext, capital, ciel } from './ui.js';
 import { etatDe, fmtKm, fmtMin, regionDe } from './geo.js';
 import { enFrancais } from './heures.js';
@@ -102,15 +102,19 @@ function decouverte(o) {
 }
 function lieu(o) {
   const x = o.x;
-  return h`${disparu(o) ? h`<p class="alerte">Ce lieu n’est plus dans les données du guide. Tu l’avais gardé, alors il reste ici. Vérifie qu’il existe encore avant d’y aller.</p>` : ''}${gestes(o)}${blocGoogle(o, recherche(o))}<dl>${rang('Heures', x.h ? enFrancais(x.h) : null)}${rang('Téléphone', x.t ? appel(x.t) : null)}${x.w ? rang('Site', h`<a href="${x.w}" target="_blank" rel="noopener noreferrer">Ouvrir le site</a>`) : ''}${x.a ? rang('Adresse', x.a) : ''}${x.k ? rang('Cuisine', capital(x.k.replace(/[;_]/g, ' '))) : ''}${o.c === 'resto' ? rang('Chaise haute', x.b ? { yes: 'Oui', no: 'Non' }[x.b] ?? null : null) : ''}${x.r ? rang('Accès roulant', { yes: 'Oui', no: 'Non', limited: 'En partie' }[x.r] ?? null) : ''}${rang('Source', h`OpenStreetMap<span class="mini">${x.d ? `Fiche modifiée le ${quand(x.d)}. ` : ''}Confiance moyenne : appelle avant un long trajet.</span>`)}</dl>${maNote(o)}`;
+  return h`${disparu(o) ? h`<p class="alerte">Ce lieu n’est plus dans les données du guide. Tu l’avais gardé, alors il reste ici. Vérifie qu’il existe encore avant d’y aller.</p>` : ''}${gestes(o)}${repere(o) ? h`<section class="bloc"><h3>Repérée par ${repere(o).g.length} guides</h3><p>${repere(o).g.map(([n, u], i) => h`${i ? ', ' : ''}<a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>`)}.</p><p class="mini">Trouvée automatiquement le ${quand(repere(o).vu.slice(0, 10))}. Aucune fiche complète encore : confirme l’horaire avant d’y aller.</p></section>` : ''}${blocGoogle(o, recherche(o))}<dl>${rang('Heures', x.h ? enFrancais(x.h) : null)}${rang('Téléphone', x.t ? appel(x.t) : null)}${x.w ? rang('Site', h`<a href="${x.w}" target="_blank" rel="noopener noreferrer">Ouvrir le site</a>`) : ''}${x.a ? rang('Adresse', x.a) : ''}${x.k ? rang('Cuisine', capital(x.k.replace(/[;_]/g, ' '))) : ''}${o.c === 'resto' ? rang('Chaise haute', x.b ? { yes: 'Oui', no: 'Non' }[x.b] ?? null : null) : ''}${x.r ? rang('Accès roulant', { yes: 'Oui', no: 'Non', limited: 'En partie' }[x.r] ?? null) : ''}${rang('Source', h`OpenStreetMap<span class="mini">${x.d ? `Fiche modifiée le ${quand(x.d)}. ` : ''}Confiance moyenne : appelle avant un long trajet.</span>`)}</dl>${maNote(o)}`;
 }
 
+// Une fiche de restaurant ouverte avant la carte des plats se complète quand elle arrive.
+let courante = null;
+export function cartesArrivees() { const d = $('#feuille'); if (!courante || !d.open || d.getAttribute('aria-label') !== courante.nom || !D.cartes?.[courante.id]) return; const y = d.scrollTop; ouvrirFiche(courante); $('#feuille').scrollTop = y; }
 // Une fiche de plage ouverte avant la météo se complète quand elle arrive.
 let attente = null;
 export function meteoArrivee(rate = false) { if (attente && $('#feuille').open && $('#feuille').getAttribute('aria-label') === attente.o.nom && (rate || previsionDe(attente.o.id, attente.j))) { const { o, j } = attente, y = $('#feuille').scrollTop; ouvrirFiche(o, j); $('#feuille').scrollTop = y; } }
 export function ouvrirFiche(o, j = 0) {
   attente = o.type === 'plage' && !previsionDe(o.id, j) ? { o, j } : null;
   if (attente) document.dispatchEvent(new CustomEvent('meteo-voulue', { detail: o.id }));
+  courante = o.type === 'resto' && !D.cartes ? o : null;
   const x = o.x; E.dernier = { type: o.type, x };
   const sous = o.type === 'resto' ? capital([MICH[x.michelin], x.styles.join(', '), o.region].filter(Boolean).join(', ')) : [o.cat, o.region].filter(Boolean).join(', ');
   const visuel = o.type !== 'lieu' && (o.type !== 'decouverte' || x.photo);

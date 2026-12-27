@@ -81,6 +81,7 @@ export function rangDe(o) {
   if (o.type === 'plage' && o.x.rang) return { e: o.x.rang[0], r: [o.x.rang[1]] };
   if (o.type === 'resto' && o.x.michelin === 'etoile') return { e: 'incontournable', r: ['Une étoile au Guide Michelin 2026'] };
   const m = D.decouvertes?.rangs?.[o.cle]; if (m?.e) return { e: m.e, r: m.r };
+  if (o.x.tresor) return { e: 'tresor', r: [`Petite adresse confirmée par ${o.x.guides.length} guides indépendants : ${o.x.guides.map((g) => g.nom).join(', ')}`] };
   if (o.type === 'resto' && !o.x.michelin && o.x.guides.length && o.x.guides.length <= 2 && o.x.styles.some((s) => s === 'mexicain' || s === 'tacos') && (o.x.prixNiveau === 1 || (o.x.prixNiveau == null && !GRANDS.has(o.region)))) return { e: 'tresor', r: [`Table locale recommandée par ${o.x.guides.map((g) => g.nom).join(' et ')}, absente du Guide Michelin`] };
   return null;
 }
@@ -89,6 +90,9 @@ export function texteDe(x) {
   if (x.f) return { t: x.f }; if (!x.d) return null;
   const t = D.trad[hache(x.d)]; return t ? { t, auto: true } : { t: x.d, en: true };
 }
+// Tables absentes du guide, mais nommées par plusieurs guides indépendants. Mises à jour chaque lundi.
+export const repere = (o) => (o.type === 'lieu' ? D.reperes?.liste?.find((r) => r.i === o.id) ?? null : null);
+export const reperees = () => (D.reperes?.liste ?? []).map((r) => tous().get(`lieu:${r.i}`)).filter(Boolean);
 export const recents = (km = 40) => (D.nouveautes?.liste ?? []).map((n) => tous().get(`lieu:${n.i}`)).filter((o) => o && !distance(o).traversier && distance(o).km <= km).sort((a, b) => distance(a).km - distance(b).km);
 export const distance = (o) => trajet(position(), o);
 

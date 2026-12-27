@@ -29,6 +29,8 @@ const OFFICIEL = /officiel|INAH/i;
 export function budget(o) {
   const s = synthese(o), p = o.x.prix, enfant = (e) => (e == null ? null : e);
   if (o.type === 'resto') {
+    // Le repas tiré de la carte lue passe avant une fourchette déclarée par des clients.
+    const c = o.x.table?.repas; if (c) return { type: 'repas', a: c.a, ...total({ a: c.a, e: null }), dev: 'MXN', extras: s?.x ?? [], source: { note: c.t, source: c.tiers ? `menu photographié par ${c.tiers}` : 'menu du restaurant', url: c.u, date: c.lu } };
     if (!s?.r) return null;
     const [a, b] = s.r.a.map((n) => enMxn(n, s.r.dev)); if (a == null) return null;
     return { type: 'repas', a: [a, b], ...total({ a: [a, b], e: null }), note: s.rn, dev: s.r.dev, extras: s.x };
@@ -96,12 +98,24 @@ export function avis(o) {
 }
 
 /* ---------- À table ---------- */
+const nb2 = (p) => plage2(p[0], p.at(-1)), plat = (x) => h`<li><span><b lang="es">${x.n}</b><span>${x.f}</span></span><span class="prix">${nb2(x.p)}${D.taux ? h`<span>${nb2(x.p.map((n) => Math.round(parMxn(n))))} $ CA</span>` : ''}</span></li>`;
+const CONTROLE = { vu: (c) => `Prix toujours affichés le ${quand(c.date)}.`, doute: (c) => `Des prix ont changé sur la page depuis le ${quand(c.date)} : confirme sur place.`, change: (c) => `Le fichier du menu a été remplacé depuis le ${quand(c.date)} : les prix ont pu changer.` };
+// La carte lue plat par plat : d'abord ce que les clients recommandent, le reste à déplier.
+export function carte(o) {
+  const c = D.cartes?.[o.id]; if (!c) return o.x.table?.repas && !D.complet ? h`<p class="petit">Les prix des plats arrivent.</p>` : '';
+  const tout = c.s.flatMap((s) => s.l), top = tout.filter((x) => x.r), petits = toutPetit() || !profil().pret ? tout.filter((x) => x.e).slice(0, 4) : [], k = D.sources?.cartes?.[o.id], e = CONTROLE[k?.etat]?.(k);
+  const etendue = (l) => { const n = l.flatMap((x) => x.p); return nb2([Math.min(...n), Math.max(...n)]); };
+  return h`<div class="carte-resto"><h4>${top.length ? 'À commander, avec le prix' : 'Le menu, avec les prix'}</h4>${top.length ? h`<ul>${top.slice(0, 5).map(plat)}</ul>` : ''}
+    ${petits.length ? h`<h4>Simple pour un petit</h4><ul>${petits.map(plat)}</ul>` : ''}
+    ${c.s.map((s) => h`<details><summary><span>${s.t}<span class="mini">${s.l.length} plats, ${etendue(s.l)} MXN</span></span></summary><div><ul>${s.l.map(plat)}</ul></div></details>`)}
+    <p class="mini">Prix en pesos. ${c.tiers ? h`Relevés par ${page(c.pages[0], c.tiers)} sur le menu, pas publiés par le restaurant` : 'Lus sur le menu du restaurant'}${c.date ? `, daté ${c.date.length > 7 ? 'du' : 'de'} ${c.date.length > 7 ? quand(c.date) : new Date(`${c.date}-15`).toLocaleDateString('fr-CA', { month: 'long', year: 'numeric' })}` : ''}, le ${quand(c.lu)}. ${c.n ?? ''} ${e ?? ''}</p></div>`;
+}
 const page = (u, n) => h`<a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>`;
 export function aTable(o) {
   const s = synthese(o), t = o.x.table ?? {}, web = `https://www.google.com/search?q=${encodeURIComponent(`${o.nom} ${o.region} menú`)}`, menus = t.menus ?? [];
   return h`<section id="s-table"><h3>À table</h3><p class="cuisine">${capital(o.x.styles.join(', '))}</p>
-    ${s?.th.plats ? h`<div class="plats"><h4>Les plats qui reviennent</h4><p>${s.th.plats.t}${refs(s.th.plats, s)}</p></div>` : h`<p class="petit">Aucun plat ne revient assez souvent dans les sources lues pour être recommandé.</p>`}
-    ${menus.length ? h`<div class="rangee">${menus.map((m, i) => h`<a class="btn ${i ? 'doux' : ''}" href="${m.u}" target="_blank" rel="noopener noreferrer">${m.n}</a>`)}</div><p class="mini">${t.tiers ? `Menu relevé par ${t.tiers}, pas par le restaurant.` : 'Menu publié par le restaurant.'} Lien vérifié le ${quand(t.lu)}.${t.note ? ` ${t.note}` : ''}</p>`
+    ${s?.th.plats ? h`<div class="plats"><h4>Ce que les clients recommandent</h4><p>${s.th.plats.t}${refs(s.th.plats, s)}</p></div>` : h`<p class="petit">Aucun plat ne revient assez souvent dans les sources lues pour être recommandé.</p>`}
+    ${carte(o)}${menus.length ? h`<div class="rangee">${menus.map((m, i) => h`<a class="btn ${i ? 'doux' : ''}" href="${m.u}" target="_blank" rel="noopener noreferrer">${m.n}</a>`)}</div><p class="mini">${t.tiers ? `Menu relevé par ${t.tiers}, pas par le restaurant.` : 'Menu publié par le restaurant.'} Lien vérifié le ${quand(t.lu)}.${t.note ? ` ${t.note}` : ''}</p>`
     : h`<p class="petit">${t.note ? `${t.note} ` : ''}Aucun menu officiel en ligne trouvé. ${page(web, 'Chercher le menu')}</p>`}</section>`;
 }
 export function ambiance(o) {
