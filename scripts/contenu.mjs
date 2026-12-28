@@ -1,6 +1,7 @@
 // Contenu rédigé et sourcé. Règle : un champ sans source reste null et s'affiche « Non vérifié ».
 // enfant.v : oui | prudence | non. C'est une évaluation de l'application pour un tout-petit de 2 ou 3 ans.
 import fs from 'node:fs/promises';
+import { SORTIES } from './sorties.mjs';
 const D = '2026-12-26';
 const s = (v, source, url, date = D) => ({ v, source, url, date });
 const prix = (adulte, enfant, source, url, date = D, note = '') => ({ adulte, enfant, devise: 'MXN', note, source, url, date });
@@ -77,6 +78,7 @@ export const ACTIVITES = [
   a('ek-balam', 'Ruines d’Ek Balam', 'Valladolid', 20.89043, -88.13629, ['ruines', 'culture'], 'Site maya réputé pour sa façade sculptée, plus calme que Chichén Itzá.', ['prudence', 'Taille raisonnable, mais chaud. À faire dès l’ouverture.'], { prix: prix(691, null, 'Diario de Yucatán et Por Esto!, tarifs 2026', 'https://www.yucatan.com.mx/merida/2026/01/02/tarifas-en-zonas-arqueologicas-de-yucatan-en-2026-hasta-691-por-persona.html', '2026-01-02', 'Stationnement d’environ 100 pesos en sus.'), horaires: s('Tous les jours, 8 h à 16 h 30, dernière entrée à 16 h', 'INAH, fiche officielle', 'https://www.inah.gob.mx/zonas/21-zona-arqueologica-ek-balam', '2026-12-27'), duree: '1 h 30', equipement: RUINE, poussette: 'partielle', lien: 'https://inah.gob.mx/es/zonas/21-zona-arqueologica-ek-balam', stationnement: s('Environ 100 pesos', 'Presse régionale 2026', 'https://www.yucatan.com.mx/', '2026-01-02') }),
   a('chichen', 'Chichén Itzá', 'Valladolid', 20.68313, -88.5691, ['ruines', 'culture'], 'La plus célèbre cité maya du Yucatán. Foule et chaleur dès la fin de l’avant-midi.', ['prudence', 'Longue marche, peu d’ombre. Dormir à Valladolid et arriver à l’ouverture.'], { prix: prix(697, null, 'Diario de Yucatán, billet unique', 'https://www.yucatan.com.mx/yucatan/2026/03/24/eliminan-el-doble-pago-para-entrar-a-chichen-itza-aplicaran-boleto-unico.html', '2026-03-24'), horaires: s('Tous les jours, 8 h à 17 h, dernière entrée à 16 h', 'INAH, fiche officielle', 'https://www.inah.gob.mx/zonas/146-zona-arqueologica-de-chichen-itza', '2026-12-27'), duree: '2 à 3 h', equipement: RUINE, poussette: 'partielle' }),
   a('san-bernardino', 'Couvent San Bernardino et Calzada de los Frailes', 'Valladolid', 20.68579, -88.20993, ['culture'], 'Couvent du XVIe siècle, au bout de la plus jolie rue de la ville.', ['oui', 'Grande pelouse pour courir et belle marche au frais du soir.'], { prix: prix(40, null, 'OpenStreetMap', 'https://www.openstreetmap.org/', D, 'À confirmer sur place.'), horaires: osm('Lundi au samedi 8 h à 13 h et 17 h à 20 h ; dimanche 8 h à 12 h 30'), duree: '1 h', poussette: 'partielle' }),
+  ...SORTIES.map((x) => a(...x.fiche)),
 ];
 
 const MI = 'https://guide.michelin.com/mx/es/quintana-roo/restaurantes';
@@ -207,6 +209,10 @@ const repas = (r) => { const c = CARTES[r.id]; return c?.repas ? { ...r, table: 
 const table = (r) => { const t = TABLES[r.id]; if (!t) return r; const { mort, menus, ambiance, ...x } = t; return { ...r, ...(mort && !r.michelin ? { lien: null } : {}), table: { ...x, lu: x.lu ?? LU, ...(menus ? { menus: menus.map(([n, u]) => ({ n, u })) } : {}), ...(ambiance ? { ambiance: { t: ambiance[0], n: ambiance[1], u: ambiance[2] } } : {}) } }; };
 await fs.writeFile(new URL('contenu.json', DATA), JSON.stringify({ heros: (await fs.readdir(new URL('../public/photos/', import.meta.url))).map((x) => x.split('.')[0]), redige: D, activites: ACTIVITES.map((x) => ({ ...x, photo: photos[x.id] ?? null })), restos: RESTOS.map(table).map(repas).map(avis), urgences: URGENCES, releves: RELEVES, photosPlages: photos }));
 await fs.writeFile(new URL('cartes.json', DATA), JSON.stringify(CARTES));
+// Fêtes datées et rendez-vous de la semaine. La collecte écrit à côté, dans agenda.json, ce qu'elle a pu confirmer.
+const evenements = (await import('./evenements.mjs')).compiler();
+for (const e of evenements.hebdo) if (e.ref && !ACTIVITES.some((x) => `activite:${x.id}` === e.ref)) throw new Error(`evenements.mjs : ${e.ref} inconnu`);
+await fs.writeFile(new URL('evenements.json', DATA), JSON.stringify(evenements));
 let galeries = {}; try { galeries = JSON.parse(await fs.readFile(new URL('./galeries.json', import.meta.url), 'utf8')); } catch {}
 await fs.writeFile(new URL('syntheses.json', DATA), JSON.stringify(syntheses)); await fs.writeFile(new URL('galeries.json', DATA), JSON.stringify(galeries));
 console.log(Object.keys(syntheses).length, 'synthèses', Object.values(galeries).flat().length, 'photos de galerie');

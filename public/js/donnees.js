@@ -21,8 +21,8 @@ export async function chargerBase() {
   if (v.meteo) semer(v.meteo);
 }
 export async function chargerReste() {
-  const v = await lireTout(['cartes', 'reperes', 'lieux', 'avis', 'nouvelles', 'liens', 'nouveautes', 'reservables', 'villes', 'decouvertes', 'traductions', 'sources', 'journal', 'version'], 'low');
-  Object.assign(D, { lieux: v.lieux?.lieux ?? D.lieux, lieuxMaj: v.lieux?.maj ?? D.lieuxMaj, villes: v.villes?.villes ?? D.villes, trad: v.traductions?.t ?? D.trad, complet: true, ...Object.fromEntries(['cartes', 'reperes', 'avis', 'nouvelles', 'liens', 'nouveautes', 'reservables', 'decouvertes', 'sources', 'journal', 'version'].map((k) => [k, v[k] ?? D[k] ?? null])) });
+  const v = await lireTout(['cartes', 'reperes', 'lieux', 'avis', 'nouvelles', 'liens', 'nouveautes', 'reservables', 'villes', 'decouvertes', 'traductions', 'sources', 'journal', 'version', 'evenements', 'agenda'], 'low');
+  Object.assign(D, { lieux: v.lieux?.lieux ?? D.lieux, lieuxMaj: v.lieux?.maj ?? D.lieuxMaj, villes: v.villes?.villes ?? D.villes, trad: v.traductions?.t ?? D.trad, complet: true, ...Object.fromEntries(['cartes', 'reperes', 'avis', 'nouvelles', 'liens', 'nouveautes', 'reservables', 'decouvertes', 'sources', 'journal', 'version', 'evenements', 'agenda'].map((k) => [k, v[k] ?? D[k] ?? null])) });
 }
 // Une application installée reste ouverte des jours : au retour, on relit les données si le service hébergé en a publié de nouvelles.
 let relu = Date.now();
@@ -80,4 +80,14 @@ export async function route(de, a, mode) {
 export async function traduire(txt, sens) {
   const j = await json(`https://api.mymemory.translated.net/get?${new URLSearchParams({ q: txt.slice(0, 450), langpair: sens })}`);
   if (+j.responseStatus !== 200 || !j.responseData?.translatedText) throw new Error('traduction'); return j.responseData.translatedText;
+}
+// Tracé simplifié de la route, puis durées entre plusieurs points : même serveur public, une demande par geste.
+const OSRM = 'https://routing.openstreetmap.de/routed-car', pt = (p, i = 0) => `${(+p.lon).toFixed(i ? 4 : 3)},${(+p.lat).toFixed(i ? 4 : 3)}`; // Ta position part arrondie à 100 mètres.
+export async function traceRoute(de, a) {
+  const k = `trace${pt(de)};${pt(a)}`; if (!routes.has(k)) { const j = await json(`${OSRM}/route/v1/driving/${pt(de)};${pt(a, 1)}?overview=simplified&geometries=geojson`, 9000); if (j.code !== 'Ok') throw new Error(j.code); const r = j.routes[0]; routes.set(k, { min: Math.round(r.duration / 60), km: r.distance / 1000, ligne: r.geometry.coordinates.map(([lon, lat]) => ({ lat, lon })) }); }
+  return routes.get(k);
+}
+export async function tableRoute(points) {
+  const k = `table${points.map((p, i) => pt(p, i)).join(';')}`; if (!routes.has(k)) { const j = await json(`${OSRM}/table/v1/driving/${points.map((p, i) => pt(p, i)).join(';')}?annotations=duration`, 12000); if (j.code !== 'Ok') throw new Error(j.code); routes.set(k, j.durations); }
+  return routes.get(k);
 }

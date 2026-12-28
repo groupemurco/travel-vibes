@@ -7,6 +7,7 @@ import { aCombien, libelleAge, profil, toutPetit, total } from './profil.js';
 import { couvertureDessin, vignetteDessin } from './images.js';
 import { fmtKm, fmtMin } from './geo.js';
 import { mapsDe } from './google.js';
+import { ambianceClub, genre, miseClub, parPersonne, service, unite, valeurClub } from './genres.js';
 
 export const synthese = (o) => { const s = D.syntheses?.[o.cle]; return s?.ref ? D.syntheses[s.ref] : s ?? null; };
 const cleSynthese = (o) => D.syntheses?.[o.cle]?.ref ?? o.cle;
@@ -41,15 +42,16 @@ export function budget(o) {
   if (direct) t = { a: [p.adulte, p.adulte], e: enfant(p.enfant), dev: 'MXN', source: p };
   else if (s?.t) t = { ...s.t, note: s.tn };
   else if (plage) t = { a: [p.mxn, p.mxn], e: null, dev: 'MXN', source: p };
-  else if (o.x.types?.includes('gratuit')) t = { a: [0, 0], e: 0, dev: 'MXN' };
+  else if (o.x.types?.includes('gratuit') || o.x.club?.mise?.[1] === 0) t = { a: [0, 0], e: 0, dev: 'MXN' };
   if (!t) return null;
   const [a, b] = t.a.map((n) => enMxn(n, t.dev)), e = t.e == null ? null : enMxn(t.e, t.dev); if (a == null) return null;
   const ob = (s?.x ?? []).filter((x) => x.ob), f = (par) => ['a', 'b'].map((k) => ob.filter((x) => (x.par === 'p') === par).reduce((n, x) => n + (enMxn(x[k], x.dev) ?? 0), 0));
-  return { type: 'entree', a: [a, b], e, ...total({ a: [a, b], e }, { groupe: f(false), tete: f(true) }), note: t.note, source: t.source, dev: t.dev, usd: t.dev === 'USD' ? t.a : null, extras: s?.x ?? [], obligatoires: ob };
+  return { type: 'entree', pp: parPersonne(o.x), a: [a, b], e, ...total({ a: [a, b], e }, { groupe: f(false), tete: f(true) }), note: t.note, source: t.source, dev: t.dev, usd: t.dev === 'USD' ? t.a : null, extras: s?.x ?? [], obligatoires: ob };
 }
+const zero = (o) => (o.x.club ? 'Sans minimum' : 'Gratuit');
 export function prixCourt(o) {
-  const b = budget(o); if (!b) return null; if (!b.total[1]) return 'Gratuit';
-  const t = somme(...b.total); return `${b.type === 'repas' ? 'Repas' : 'Entrée'} : ${t.cad ?? t.mxn} ${aCombien(b.compte)}`;
+  const b = budget(o); if (!b) return null; if (!b.total[1]) return zero(o);
+  const t = somme(...(b.pp ? b.a : b.total)); return `${b.type === 'repas' ? 'Repas' : unite(o.x)} : ${t.cad ?? t.mxn} ${b.pp ? 'par personne' : aCombien(b.compte)}`;
 }
 
 /* ---------- Preuves ---------- */
@@ -79,8 +81,8 @@ export function verdict(o) {
 }
 const AGE = { oui: 'Facile', prudence: 'Avec prudence', non: 'Déconseillé' };
 export function reperes(o) {
-  const s = synthese(o), b = budget(o), t = distance(o), c = b && somme(...b.total), l = [], x = o.x, petit = toutPetit() || !profil().pret;
-  l.push([`${b?.type === 'repas' || o.type === 'resto' ? 'Repas' : 'Entrée'} ${aCombien(b?.compte ?? profil().adultes)}`, b ? (b.total[1] ? c.cad ?? c.mxn : 'Gratuit') : null, b?.total[1] ? h`${c.mxn}${b.type !== 'repas' && b.inconnus ? '. Billet enfant à confirmer' : ''}` : b ? null : null]);
+  const s = synthese(o), b = budget(o), t = distance(o), c = b && somme(...(b.pp ? b.a : b.total)), l = [], x = o.x, petit = toutPetit() || !profil().pret;
+  l.push([`${b?.type === 'repas' || o.type === 'resto' ? 'Repas' : unite(x)} ${b?.pp ? 'par personne' : aCombien(b?.compte ?? profil().adultes)}`, b ? (b.total[1] ? c.cad ?? c.mxn : zero(o)) : null, b?.total[1] ? h`${c.mxn}${b.type !== 'repas' && !b.pp && b.inconnus ? '. Billet enfant à confirmer' : ''}` : b ? null : null]);
   if (petit || (profil().enfants.length && o.type !== 'activite')) l.push([petit ? libelleAge() : 'Avec des enfants', o.type === 'activite' ? AGE[x.enfant.v] : o.type === 'resto' ? { oui: 'Facile', non: 'Plutôt entre adultes' }[x.enfant] : x.enfant != null ? `${x.enfant} sur 10` : null]);
   else l.push(o.type === 'activite' && profil().enfants.length ? ['Âge minimum', x.ageMin?.v] : o.type === 'activite' ? ['Durée', x.duree] : o.type === 'resto' ? ['Réservation', s?.bon.reservation?.t] : ['Ombre', s?.bon.ombre?.t]);
   l.push(['En auto', t.traversier ? 'Traversier' : fmtMin(t.auto), t.traversier ? 'puis à pied ou en voiturette' : fmtKm(t.km)]);
@@ -144,13 +146,27 @@ export function toutPetitBloc(o, chaise) {
 export function tableBudget(o, controle) {
   const s = synthese(o), b = budget(o); if (!b) return h`<section id="s-prix"><h3>Budget</h3><p class="nv">Non vérifié. Aucun prix assez fiable n’a été trouvé, donc aucun n’est affiché. ${page(mapsDe(o), 'Voir les prix sur Google Maps')}</p>${s?.rn ? h`<p class="mini">${s.rn.t}${refs(s.rn, s)}</p>` : ''}</section>`;
   const li = (t, v, n) => h`<tr><th scope="row">${t}${n ? h`<span class="mini">${n}</span>` : ''}</th><td>${v}</td></tr>`;
-  const m = (a, c) => { if (!c) return 'Gratuit'; const x = somme(a, c); return h`${x.mxn}<span class="mini">${x.cad}</span>`; };
+  const m = (a, c) => { if (!c) return zero(o); const x = somme(a, c); return h`${x.mxn}<span class="mini">${x.cad}</span>`; };
   const ex = (x) => { const q = [x.a, x.b].map((n) => enMxn(n, x.dev)); return q[0] == null ? `${plage2(x.a, x.b)} $ US` : m(...q); };
   const total = somme(...b.total);
-  return h`<section class="budget" id="s-prix"><h3>Budget</h3><table>${b.type === 'repas' ? li('Repas moyen, par adulte', m(...b.a)) : h`${li('Par adulte', m(...b.a), b.usd ? `${plage2(...b.usd)} $ US` : '')}${li('Tout-petit, moins de 4 ans', b.e == null ? h`<span class="nv">À confirmer</span>` : m(b.e, b.e))}`}
+  return h`<section class="budget" id="s-prix"><h3>Budget</h3><table>${b.type === 'repas' ? li('Repas moyen, par adulte', m(...b.a)) : h`${li('Par adulte', m(...b.a), b.usd ? `${plage2(...b.usd)} $ US` : '')}${b.pp || o.x.enfant?.v === 'non' ? '' : li('Tout-petit, moins de 4 ans', b.e == null ? h`<span class="nv">À confirmer</span>` : b.e ? m(b.e, b.e) : 'Gratuit')}`}
     ${b.extras.map((x) => li(x.n, ex(x), `${x.par === 'p' ? 'Par personne' : 'Pour le groupe'}, ${x.ob ? 'compris dans le total' : 'facultatif'}`))}
-    <tr class="total"><th scope="row">${capital(aCombien(b.compte))}</th><td>${b.total[1] ? h`${total.mxn}<span>${total.cad}</span>` : 'Gratuit'}</td></tr></table>
-    <p class="mini">${b.type === 'repas' ? `Sans pourboire.${b.inconnus ? ' Les enfants ne sont pas comptés : ajoute une petite assiette chacun.' : ''} ` : b.inconnus ? 'Le billet enfant n’est pas compté, car son tarif n’a pas été trouvé. ' : ''}${b.note ? h`${b.note.t}${refs(b.note, s)} ` : ''}${b.source?.note ? `${b.source.note} ` : ''}${b.source?.source ? h`Source : ${b.source.url ? h`<a href="${b.source.url}" target="_blank" rel="noopener noreferrer">${b.source.source}</a>` : b.source.source}, ${quand(b.source.date)}.` : ''}${D.taux ? ` Conversion du ${quand(D.taux.date)}.` : ''}</p>${controle?.(b) ?? ''}</section>`;
+    ${b.pp ? '' : h`<tr class="total"><th scope="row">${capital(aCombien(b.compte))}</th><td>${b.total[1] ? h`${total.mxn}<span>${total.cad}</span>` : zero(o)}</td></tr>`}</table>
+    <p class="mini">${b.type === 'repas' ? `Sans pourboire.${b.inconnus ? ' Les enfants ne sont pas comptés : ajoute une petite assiette chacun.' : ''} ` : b.inconnus && !b.pp ? 'Le billet enfant n’est pas compté, car son tarif n’a pas été trouvé. ' : ''}${b.note ? h`${b.note.t}${refs(b.note, s)} ` : ''}${b.source?.note ? `${b.source.note} ` : ''}${b.source?.source ? h`Source : ${b.source.url ? h`<a href="${b.source.url}" target="_blank" rel="noopener noreferrer">${b.source.source}</a>` : b.source.source}, ${quand(b.source.date)}.` : ''}${D.taux ? ` Conversion du ${quand(D.taux.date)}.` : ''}</p>${controle?.(b) ?? ''}</section>`;
+}
+
+/* ---------- Beach club ---------- */
+const INCLUS = { serviette: 'serviettes', stationnement: 'stationnement', douche: 'douches' };
+// Ce qu'on veut savoir avant de s'asseoir : combien on engage, ce qui revient, pour qui, et ce qui est compris.
+export function clubBref(o) {
+  const k = o.x.club; if (!k) return '';
+  const petit = toutPetit() || !profil().pret, m = miseClub(k, D.taux?.mxnParUsd), v = valeurClub(o.x, { usd: D.taux?.mxnParUsd, petit }), f = (n) => { const x = somme(n); return h`${x.mxn} par adulte${x.cad ? h`<span class="mini">${x.cad}</span>` : ''}`; }, l = (t, x) => (x ? h`<div><dt>${t}</dt><dd>${x}</dd></div>` : '');
+  return h`<section class="club"><h3>S’installer pour la journée</h3>${v ? h`<div class="cote" style="--n:${v.note}%"><strong>${v.note}</strong><p>Rapport qualité-prix sur 100${v.pour.length ? h`<span class="petit">${capital(v.pour.join(', '))}.</span>` : ''}</p></div>` : ''}
+    <dl class="savoir">${l('Ce que tu engages', m ? (m.haut ? (m.haut > m.mise ? h`${somme(m.mise, m.haut).mxn} par adulte<span class="mini">${somme(m.mise, m.haut).cad}</span>` : f(m.mise)) : 'Aucun minimum') : h`<em class="nv">Non vérifié</em>`)}
+    ${m?.mise ? l('Ce qui revient', m.rendu == null ? h`<em class="nv">Non vérifié : demande si le prix se consomme</em>` : m.perdu === 0 ? 'Tout, en nourriture et boissons' : m.rendu === 0 ? 'Rien : c’est une location' : h`${somme(m.rendu).mxn} en nourriture et boissons`) : ''}
+    ${k.libre && m?.mise ? l('Sans lit', 'On peut s’asseoir à une table sans ce minimum, au moins certains jours') : ''}
+    ${l('Ambiance', capital(ambianceClub(k) ?? ''))}${l('Piscine', k.piscine ? 'Oui' : 'Aucune mentionnée par les sources lues')}${l('Avec des enfants', { jeux: 'Bienvenus, avec une aire de jeux', oui: 'Bienvenus', non: 'Réservé aux adultes' }[k.enfants])}${l('Compris', k.inclus?.length ? capital(k.inclus.map((x) => INCLUS[x]).join(', ')) : null)}</dl>
+    ${v ? h`<p class="mini">Note calculée par le guide : prix engagé, part rendue, piscine, services compris et accueil des enfants. Elle ne vient d’aucun site d’avis.</p>` : ''}</section>`;
 }
 
 /* ---------- Bon à savoir ---------- */
@@ -168,7 +184,7 @@ export function bonASavoir(o) {
 const PT = { oui: 3, selon: 1.5, non: -9 };
 export function autour(o) {
   const km = (b) => { const p = Math.PI / 180, x = (b.lon - o.lon) * Math.cos(((b.lat + o.lat) / 2) * p), y = b.lat - o.lat; return Math.hypot(x, y) * 111.2; }, iles = /Cozumel|Isla Mujeres|Holbox/;
-  const l = [...tous().values()].filter((b) => b.type === o.type && b.cle !== o.cle && !(toutPetit() && b.x.enfant?.v === 'non') && !(b.type === 'plage' && b.x.auto) && !b.x.approx && (iles.test(b.region) || iles.test(o.region) ? b.region === o.region : true))
+  const l = [...tous().values()].filter((b) => b.type === o.type && b.cle !== o.cle && (o.type !== 'activite' || (service(o.x) || service(b.x) ? genre(b.x) === genre(o.x) : true)) && !(toutPetit() && b.x.enfant?.v === 'non') && !(b.type === 'plage' && b.x.auto) && !b.x.approx && (iles.test(b.region) || iles.test(o.region) ? b.region === o.region : true))
     .map((b) => ({ b, d: km(b), s: synthese(b) })).filter((x) => x.d < 25 && x.s?.v !== 'non').map((x) => ({ ...x, n: (PT[x.s?.v] ?? 0) + (photosDe(x.b).length ? 1 : 0) + (rangDe(x.b) ? 1 : 0) - x.d / 6 })).sort((a, b) => b.n - a.n).slice(0, 4);
   if (!l.length) return '';
   return h`<section><h3>Tout près, à considérer aussi</h3><div class="autour">${l.map(({ b, d, s }) => { const p = photosDe(b)[0]; return h`<button data-a="fiche" data-v="${b.cle}">${p ? h`<img src="${taille(p.url, 330)}" alt="" loading="lazy" data-cle="${b.cle}">` : vignetteDessin(b)}<b>${b.nom}</b><span class="mini">${fmtKm(d)}${s ? `. ${s.p}` : ''}</span></button>`; })}</div></section>`;

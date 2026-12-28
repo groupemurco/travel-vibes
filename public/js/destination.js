@@ -13,6 +13,8 @@ export const DESTINATION = {
   ],
   // Îles sans pont : nom, sud, nord, ouest, est. On n'y va qu'en bateau.
   iles: [['Cozumel', 20.25, 20.62, -87.04, -86.7], ['Isla Mujeres', 21.19, 21.275, -86.765, 0], ['Holbox', 21.47, 90, -87.46, -87.1]],
+  // Où l'on laisse l'auto avant de prendre le bateau (OpenStreetMap).
+  quais: { Cozumel: ['Playa del Carmen', 20.62093, -87.07497], Holbox: ['Chiquilá', 21.4278, -87.3393], 'Isla Mujeres': ['Puerto Juárez, à Cancún', 21.18374, -86.80695] },
   // Limite ouest du Quintana Roo (OpenStreetMap, simplifiée) : à l'est, l'heure de Cancún ; à l'ouest, une heure plus tôt.
   limite: { ouest: 'America/Merida', points: [[21.6, -87.54], [21, -87.53], [20.65, -87.74], [20.28, -88.14], [20.25, -88.41], [20.19, -88.52], [20.09, -88.69], [19.88, -88.83], [19.7, -89.05], [19.64, -89.19], [19.42, -89.15], [18.39, -89.12], [17.8, -89.15]] },
   // Jours de fermeture connus (0 = dimanche). Vérifiés le 26 décembre 2026.

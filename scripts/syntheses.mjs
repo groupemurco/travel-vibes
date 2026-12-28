@@ -3,6 +3,7 @@
 // Tout le reste est « rapporté » par des visiteurs, des guides ou des blogues. Aucun avis Google, Yelp ou TripAdvisor n'est copié.
 // Un conseil sans numéro est un conseil du guide (bon sens familial) : l'application l'affiche comme tel, jamais comme un fait.
 // Une rubrique sans source n'est pas écrite. Un prix sans source n'est pas écrit.
+import { SORTIES } from './sorties.mjs';
 export const LU = '2026-12-26';
 const V = {
   // t : [adulte min, adulte max, tout-petit de 2 ou 3 ans (null = inconnu)], r : [min, max] par adulte. dev : MXN par défaut. Tout montant a été relu dans la page citée par scripts/verifier-sources.mjs. x : frais [nom, min, max, p(ersonne) | g(roupe), obligatoire ?, source]
@@ -202,7 +203,7 @@ const V = {
 const fines = (t) => t.replace(/(\d) (?=h\b|\d{2,3}\b|pesos|minutes|heures|ans\b|m\b|km\b|\$|mois|%)/g, '$1\u00a0').replace(/(\d\u00a0h) (?=\d)/g, '$1\u00a0').replace(/ (?=[:;?!»])/g, '\u00a0').replace(/« /g, '«\u00a0').replace(/\$ US/g, '$\u00a0US');
 const phrase = (s) => { const [t, r = ''] = fines(s).split('|'), c = t.startsWith('c:'); return { t: c ? t.slice(2) : t, ...(c && { c: 1 }), ...(r && { s: r.split(',').map(Number) }) }; };
 const objet = (o = {}) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, phrase(v)]));
-export function compiler(v = V) {
+export function compiler(v = { ...V, ...Object.fromEntries(SORTIES.map((x) => [`activite:${x.fiche[0]}`, x.syn])) }) {
   const out = {};
   for (const [k, x] of Object.entries(v)) {
     if (x.ref) { out[k] = { ref: x.ref }; continue; }

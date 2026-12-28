@@ -1,12 +1,14 @@
 import { D } from './donnees.js';
 import { E, position, tous, passe, rangDe } from './etat.js';
 import { $, dire } from './ui.js';
+import { service } from './genres.js';
 export let carte = null; let moi = null, prete = false, suivre = true, voulu = null, chargement = null;
 // La bibliothèque de carte pèse plus que tout le reste : elle attend la première visite de l'onglet Carte.
 const moteur = () => (chargement ??= new Promise((ok, non) => { if (window.maplibregl) return ok(); document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'vendor/maplibre-gl.css' }), Object.assign(document.createElement('script'), { src: 'vendor/maplibre-gl.js', onload: ok, onerror: () => { chargement = null; non(new Error('carte')); } })); }));
 const COUL = { plage: '#077a80', activite: '#6b3fa0', resto: '#c2185b', soin: '#c62828', courses: '#2e7d32', autre: '#46646d' };
 export const GROUPES = {
-  essentiel: ['Mes choix', (o) => (o.type === 'decouverte' ? !!o.x.e : o.type !== 'lieu') || E.favoris.has(o.cle)], tresors: ['Trésors cachés', (o) => rangDe(o)?.e === 'tresor'], incontournables: ['Incontournables', (o) => rangDe(o)?.e === 'incontournable'], plage: ['Plages', (o) => o.type === 'plage' || o.c === 'plage'], activite: ['Activités', (o) => o.type === 'activite' || (o.type === 'decouverte' && ['voir', 'faire'].includes(o.g)) || ['cenote', 'attraction', 'eauparc', 'jeux'].includes(o.c)],
+  essentiel: ['Mes choix', (o) => (o.type === 'decouverte' ? !!o.x.e : o.type !== 'lieu') || E.favoris.has(o.cle)], tresors: ['Trésors cachés', (o) => rangDe(o)?.e === 'tresor'], incontournables: ['Incontournables', (o) => rangDe(o)?.e === 'incontournable'], plage: ['Plages', (o) => o.type === 'plage' || o.c === 'plage'], activite: ['Activités', (o) => (o.type === 'activite' && !service(o.x)) || (o.type === 'decouverte' && ['voir', 'faire'].includes(o.g)) || ['cenote', 'attraction', 'eauparc', 'jeux'].includes(o.c)],
+  detente: ['Bars, clubs et bien-être', (o) => (o.type === 'activite' && service(o.x)) || ['club', 'bar', 'jus', 'nuit', 'spectacle', 'yoga', 'gym', 'spa', 'padel', 'tennis', 'sport'].includes(o.c)],
   resto: ['Restaurants', (o) => o.type === 'resto' || ['resto', 'cafe', 'glace'].includes(o.c)], fruits: ['Fruits et marchés', (o) => ['fruiterie', 'marche', 'bio'].includes(o.c)], courses: ['Commerces', (o) => ['supermarche', 'depanneur', 'boucherie', 'poissonnerie', 'boulangerie', 'enfants', 'eau', 'buanderie'].includes(o.c)],
   soin: ['Santé', (o) => ['pharmacie', 'hopital', 'clinique'].includes(o.c)], auto: ['Essence et banques', (o) => ['essence', 'banque', 'transport'].includes(o.c)], favoris: ['Favoris', (o) => E.favoris.has(o.cle)], vus: ['Déjà visités', (o) => !!E.visites[o.cle]],
 };

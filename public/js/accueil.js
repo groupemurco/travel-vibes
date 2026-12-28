@@ -9,7 +9,8 @@ import { suggerer } from './assistant.js';
 import { local } from './heures.js';
 import { nb2, parMxn, photosDe, taille } from './decision.js';
 import { carteRubrique } from './images.js';
-import { chercher, chercherPlats } from './recherche.js';
+import { chercher, chercherPlats, raccourciDe } from './recherche.js';
+import { bientot, listeEvenements } from './agenda.js';
 import { chercherVilles } from './villes.js';
 import { AGES, GOUTS, RYTHMES, plusJeune, pourToi, profil, texteAge, toutPetit, groupe } from './profil.js';
 import { age, ligne, liste, rail, tuile } from './listes.js';
@@ -44,8 +45,8 @@ function idees(ctx) {
     <p class="petit">${p ? `${ciel(p.code)}, jusqu’à ${nb(p.tmax)} °C, risque de pluie de ${p.pluie} %. ${p.pluie < 60 ? '' : l.some((x) => x.abri) ? 'Les sorties à l’abri passent en premier.' : 'Aucune sortie à l’abri documentée dans ces limites : profite d’une accalmie.'}` : 'Météo non disponible : les suggestions n’en tiennent pas compte.'}</p>
     ${l.length ? rail(l.map((x) => tuile(trouver(x.type, x.id), null, `${fmtMin(x.total)} en tout avec la route, ${prix(x)}.`))) : h`<p class="vide">Rien ne tient dans ces limites près de ${ctx.pos.nom}. Ajoute du temps ou du budget.</p>`}</section>`;
 }
-const RUB = [['plage', 'Plages', 'plages|'], ['cenote', 'Cénotes', 'activites|type:cenote'], ['taco', 'Tacos', 'restos|style:tacos'], ['ruines', 'Ruines', 'activites|type:ruines'], ['sushi', 'Sushi', 'restos|style:sushi'], ['tortue', 'Animaux', 'activites|type:animaux'], ['fruits', 'Marchés', 'commerces|com:fruiterie,marche'], ['etoile', 'Michelin', 'restos|style:michelin'], ['pluie', 'S’il pleut', 'activites|type:pluie'], ['mer', 'Fruits de mer', 'restos|style:fruits de mer']];
-export const rubriques = (max = 10) => h`<div class="cartes" role="group" aria-label="Rubriques">${RUB.slice(0, max).map(([d, n, v]) => carteRubrique(d, n, 'raccourci', v))}</div>`;
+const RUB = [['palme', 'Plages', 'plages|'], ['cenote', 'Cénotes', 'activites|type:cenote'], ['taco', 'Tacos', 'restos|style:tacos'], ['plage', 'Beach clubs', 'activites|u:clubs'], ['fanion', 'Événements', 'activites|u:agenda'], ['cocktail', 'Un verre', 'activites|u:soir'], ['lotus', 'Bien-être', 'activites|u:forme'], ['balancoire', 'Petits plaisirs', 'activites|u:petits'], ['van', 'En chemin', '', 'cheminOu'], ['ruines', 'Ruines', 'activites|type:ruines'], ['sushi', 'Sushi', 'restos|style:sushi'], ['tortue', 'Animaux', 'activites|type:animaux'], ['fruits', 'Marchés', 'commerces|com:fruiterie,marche'], ['etoile', 'Michelin', 'restos|style:michelin'], ['pluie', 'S’il pleut', 'activites|type:pluie'], ['mer', 'Fruits de mer', 'restos|style:fruits de mer']];
+export const rubriques = (max = 16) => h`<div class="cartes" role="group" aria-label="Rubriques">${RUB.slice(0, max).map(([d, n, v, a]) => carteRubrique(d, n, a ?? 'raccourci', v))}</div>`;
 const invitation = () => (profil().pret ? '' : h`<section class="bloc"><div class="invite"><div><h2>Pour qui est ce voyage ?</h2><p>Quelques touches, et les prix, les conseils et les idées s’ajustent à vous. Ça reste sur ce téléphone.</p></div><button class="btn" data-a="profil">Personnaliser</button></div></section>`);
 function choisisPourToi() {
   const l = pourToi([...tous().values()], { favoris: E.favoris, notes: E.notes, visites: E.visites, trouver: (c) => tous().get(c) }, { qualite, distance, rare: (o) => rangDe(o)?.e === 'tresor' });
@@ -69,6 +70,7 @@ export function accueil() {
   ${suite.length ? h`<section class="bloc"><h2>Tes prochaines sorties</h2>${suite.map(sortie)}</section>` : ''}
   ${idees(ctx)}
   ${choisisPourToi()}
+  ${bientot().length ? h`<section class="bloc"><h2>Bientôt près d’ici</h2>${listeEvenements(bientot())}<button class="btn doux large" data-a="raccourci" data-v="activites|u:agenda">Tous les événements</button></section>` : ''}
   <section class="bloc"><h2>Où manger près d’ici</h2>${rest.length + osm.length ? rail([...rest, ...osm].map((o) => tuile(o))) : h`<p class="vide">Aucun restaurant trouvé près d’ici.</p>`}${osm.length ? h`<p class="mini">Complété avec OpenStreetMap, sans avis vérifié.</p>` : ''}<button class="btn doux large" data-a="aller" data-v="restos">Tous les restaurants</button></section>
   ${heures.length ? h`<section class="bloc"><h2>Les prochaines heures</h2><div class="heures">${heures.map((x) => h`<div><span>${+x.t.slice(11, 13)} h</span><b>${nb(x.temp)}°</b><span>${x.pluie} %</span><span class="mini">pluie</span></div>`)}</div><p class="mini">Open-Meteo, reçu ${age(D.heures.recu)}.</p></section>` : ''}
   <section class="bloc"><button class="btn doux large" data-a="aller" data-v="destination">Tout voir autour de ${pos.nom}</button></section>
@@ -77,10 +79,10 @@ export function accueil() {
 
 /* ---------- Recherche ---------- */
 export function resultats(q) {
-  if (q.trim().length < 2) return h`${rubriques()}<h2>Ou pose une question</h2><div class="pile questions">${['Quelle est la meilleure plage aujourd’hui ?', 'Que faire cet après-midi avec les enfants ?', 'Où manger des tacos à moins de 15 minutes ?', 'Où acheter des fruits frais près de moi ?', 'Organise ma journée de demain.', 'Organise-moi trois jours à Bacalar.'].map((x) => h`<button class="question" data-a="question" data-v="${x}">${x}</button>`)}</div>`;
-  const l = chercher([...tous().values()], q, { km: (o) => distance(o).km }), v = chercherVilles(D.villes ?? [], q, position()).slice(0, 2), phrase = q.trim().split(/\s+/).length > 2, plats = chercherPlats(D.cartes, [...tous().values()].filter((o) => o.type === 'resto' && !distance(o).traversier), q, { km: (o) => distance(o).km });
+  if (q.trim().length < 2) return h`${rubriques()}<h2>Ou pose une question</h2><div class="pile questions">${['Quelle est la meilleure plage aujourd’hui ?', 'Que faire les deux prochaines heures avec les enfants ?', 'Où prendre un verre au coucher du soleil ?', 'Quel beach club a le meilleur rapport qualité-prix aujourd’hui ?', 'Où faire du yoga demain matin ?', 'Où aller pour une soirée en couple ?', 'Quelles activités coûtent moins de 500 pesos ?', 'Où manger des tacos à moins de 15 minutes ?', 'Organise ma journée de demain.', 'Organise-moi trois jours à Bacalar.'].map((x) => h`<button class="question" data-a="question" data-v="${x}">${x.replace(' ?', '\u00a0?')}</button>`)}</div>`;
+  const l = chercher([...tous().values()], q, { km: (o) => distance(o).km }), v = chercherVilles(D.villes ?? [], q, position()).slice(0, 2), phrase = q.trim().split(/\s+/).length > 2, rac = raccourciDe(q), plats = chercherPlats(D.cartes, [...tous().values()].filter((o) => o.type === 'resto' && !distance(o).traversier), q, { km: (o) => distance(o).km });
   const demander = h`<button class="question forte" data-a="question" data-v="${q}">Demander au guide : « ${q} »</button>`;
-  return h`${phrase ? demander : ''}${v.length ? h`<ul class="liste">${v.map((x) => h`<li><button class="ligne sans" data-a="ville" data-v="${x.lat}|${x.lon}|${x.nom}"><span><h3>${x.nom}</h3><p class="petit">${x.genre}. Placer tout le guide ici</p></span></button></li>`)}</ul>` : ''}
+  return h`${phrase ? demander : ''}${rac ? h`<button class="btn doux large" data-a="raccourci" data-v="${rac.v}">Tout voir : ${rac.nom}</button>` : ''}${v.length ? h`<ul class="liste">${v.map((x) => h`<li><button class="ligne sans" data-a="ville" data-v="${x.lat}|${x.lon}|${x.nom}"><span><h3>${x.nom}</h3><p class="petit">${x.genre}. Placer tout le guide ici</p></span></button></li>`)}</ul>` : ''}
     ${plats.length ? h`<section><h2>Au menu</h2><ul class="liste compacte">${plats.map(({ o, x, n }) => h`<li><button class="ligne sans" data-a="fiche" data-v="${o.cle}"><span><h3>${x.n}${x.p.length ? `, ${nb2(x.p)} MXN${D.taux ? ` (${nb(Math.round(parMxn(x.p[0])))} $ CA)` : ''}` : ''}</h3><p class="mot">${o.nom}${x.r ? ', plat recommandé' : ''}${n > 1 ? `, ${n} plats de ce genre` : ''}</p><p class="petit">${o.region}. ${temps(o)}</p></span></button></li>`)}</ul></section>` : ''}
     ${l.length ? h`<ul class="liste compacte">${l.map((o) => ligneCourte(o))}</ul>` : plats.length ? '' : h`<p class="vide">Aucun lieu ne porte ce nom dans le guide. Vérifie l’orthographe, ou pose la question en entier.</p>`}${phrase ? '' : demander}`;
 }

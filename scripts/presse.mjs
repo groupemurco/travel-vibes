@@ -2,14 +2,14 @@
 // Les titres sont traduits en français par MyMemory. Un titre non traduit garde « fr: null » : le téléphone réessaie, et l'original reste affiché.
 export const RECHERCHES = ['sargazo Quintana Roo', 'sargazo Tulum', 'sargazo playas Yucatán', 'sargazo Cancún'];
 const JOURS = 10;
-export function lireFlux(xml, decoder, maintenant = Date.now()) {
+export function lireFlux(xml, decoder, maintenant = Date.now(), jours = JOURS) {
   return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, i]) => {
     const brut = (b) => decoder(i.match(new RegExp(`<${b}[^>]*>([\\s\\S]*?)</${b}>`))?.[1] ?? '').trim(), lien = brut('link'), direct = lien.match(/[?&]url=([^&]+)/)?.[1];
     let titre = brut('title'), media = brut('source') || null; const url = direct ? decodeURIComponent(direct) : lien, date = new Date(brut('pubDate') || 0);
     if (media && titre.endsWith(` - ${media}`)) titre = titre.slice(0, -media.length - 3);
     try { media ||= new URL(url).hostname.replace(/^www\./, ''); } catch { return null; }
     return { titre, media, url, date: +date ? date.toISOString() : null, direct: !!direct };
-  }).filter((a) => a?.titre && a.url.startsWith('https://') && a.date && maintenant - Date.parse(a.date) < JOURS * 864e5 && Date.parse(a.date) < maintenant + 36e5);
+  }).filter((a) => a?.titre && a.url.startsWith('https://') && a.date && maintenant - Date.parse(a.date) < jours * 864e5 && Date.parse(a.date) < maintenant + 36e5);
 }
 const cle = (t) => t.normalize('NFD').replace(/[^a-z0-9 ]/gi, '').toLowerCase().split(' ').filter((m) => m.length > 3);
 // Deux titres qui partagent la plupart de leurs mots racontent la même nouvelle : on garde de préférence l'adresse directe, sinon la plus récente.

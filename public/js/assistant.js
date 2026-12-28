@@ -6,6 +6,8 @@ import { detour } from './score.js';
 import { ouvert } from './heures.js';
 import { fuseau } from './geo.js';
 import { chercherPlats } from './recherche.js';
+import { envie } from './envies.js';
+import { service } from './genres.js';
 
 export const norm = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ').toLowerCase();
 const NOMBRES = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7 };
@@ -48,7 +50,7 @@ const FERME = DESTINATION.ferme;
 export const jourSemaine = (ctx, n) => new Date(+ctx.maintenant + n * 864e5 - 5 * 36e5).getUTCDay();
 
 export function choisirActivites(ctx, { pos, jour = 0, region = null, minutes = 90, pluie, n = 3, sauf = new Set() }) {
-  return ctx.activites.filter((a) => a.enfant.v !== 'non' && !FERME[a.id]?.includes(jourSemaine(ctx, jour)) && !sauf.has(a.id) && (!region || a.region === region))
+  return ctx.activites.filter((a) => a.enfant.v !== 'non' && !service(a) && !FERME[a.id]?.includes(jourSemaine(ctx, jour)) && !sauf.has(a.id) && (!region || a.region === region))
     .map((a) => ({ a, t: trajet(pos, a) }))
     .filter(({ a, t }) => region || (!t.traversier && t.auto <= (pluie && a.pluie ? Math.max(minutes, 90) : minutes)))
     .map((x) => ({ ...x, s: rang[x.a.enfant.v] * 30 + (pluie ? (x.a.pluie ? 45 : x.a.types.includes('culture') ? 5 : -20) : 0) - (region ? 0 : x.t.auto * 0.35) - (x.a.duree?.includes('journée') && !/demi/.test(x.a.duree) && ctx.heure >= 12 && jour === 0 ? 40 : 0) - (ctx.faits?.has(x.a.id) ? 15 : 0) }))
@@ -72,7 +74,7 @@ export function candidats(ctx, { pos, jour = 0, age = 2.5 }) {
   const p = ctx.prevision(jour, pos), pluie = p?.pluie >= 60, orage = p?.code >= 95, l = [];
   const ajouter = (type, id, x, place, cout, s, abri) => { const t = trajet(pos, x); if (!t.traversier) l.push({ type, id, x, route: t, place, cout, abri, s: s - t.auto * 0.35 + (BONUS[ctx.rang?.(type, id)] ?? 0) + (pluie ? (abri ? 40 : -20) : 0) }); };
   for (const a of ctx.activites) {
-    const v = convient(a, age); if (v === 'non' || FERME[a.id]?.includes(jourSemaine(ctx, jour))) continue;
+    const v = convient(a, age); if (v === 'non' || service(a) || FERME[a.id]?.includes(jourSemaine(ctx, jour))) continue;
     ajouter('activite', a.id, a, minutesDe(a.duree) ?? 120, ctx.cout?.(a) ?? null, rang[v] * 30 - (ctx.faits?.has(a.id) ? 25 : 0), !!a.pluie);
   }
   if (!pluie && !orage) for (const c of ctx.classement(jour)) if (c.note >= 45 && c.baignade !== 'deconseillee') ajouter('plage', c.plage.id, { ...c.plage, note: c.note, note2: c.plage.note }, 120, c.plage.prix ? c.plage.prix.mxn * 2 : /publique|gratuit/i.test(c.plage.acces ?? '') ? 0 : null, c.note * 0.7, false);
@@ -129,6 +131,8 @@ export function repondre(question, ctx) {
     const note = region === 'Bacalar' ? ' Le mercredi, les bateaux touristiques ne naviguent pas : l’itinéraire en tient compte.' : region === 'Holbox' ? ' L’auto reste à Chiquilá, prévois le traversier.' : '';
     return { texte: `Voici ${plan.length} jour${plan.length > 1 ? 's' : ''} à ${region}, avec une sortie le matin, la sieste, puis une sortie plus courte.${note}${manque}`, plan, region, cartes: [] };
   }
+  const exact = trouverNom(q, [['activite', ctx.activites], ['plage', ctx.plages], ['resto', ctx.restos]]);
+  const e = envie(q, c, { ...ctx, nomExact: exact?.s >= 100, suggerer: (o) => suggerer(ctx, o), trouverNom: (n) => { const x = trouverNom(n, [['activite', ctx.activites], ['plage', ctx.plages], ['resto', ctx.restos]]); return x && `${x.type}:${x.x.id}`; } }, { pos, ou, quand }); if (e) return e;
   const voulu = /tresors?|cache|insolite|hors des sentiers|peu connu|secret(s)?\b(?!.*rio)/.test(q) ? 'tresor' : /incontournable|immanquable|a ne pas manquer/.test(q) ? 'incontournable' : /populaire|connus?\b/.test(q) ? 'populaire' : null;
   if (voulu && ctx.tous && !/rio secreto/.test(q)) {
     const max = c.region ? 60 : 100, nomR = { tresor: ['trésors cachés', 'Chacun est décrit par une source comme calme, local ou authentique.'], incontournable: ['incontournables', 'Leur importance est mesurée : UNESCO, étoile Michelin ou présence dans de nombreuses encyclopédies.'], populaire: ['lieux populaires', 'Attends-toi à y voir du monde.'] }[voulu];
@@ -139,7 +143,7 @@ export function repondre(question, ctx) {
   const bud = +(q.match(/(\d[\d ]*)\s*(?:pesos|mxn)/)?.[1].replace(/ /g, '') ?? 0) || (ctx.taux ? Math.round(+(q.match(/(\d[\d ]*)\s*(?:\$|dollars?)/)?.[1].replace(/ /g, '') ?? 0) * ctx.taux.mxnParCad) : 0), hrs = q.match(/(\d+|une|deux|trois|quatre|cinq|six)\s*h(?:eures?)?\b/);
   if ((bud || hrs || /demi[- ]journee|toute la journee/.test(q)) && /faire|sortie|activite|idee|suggere|propose|occuper|visiter/.test(q)) {
     const temps = hrs ? (+hrs[1] || NOMBRES[hrs[1]]) * 60 : /demi[- ]journee/.test(q) ? 240 : 480, l = suggerer(ctx, { pos, jour: c.jour, temps, budget: bud, age: ctx.age ?? 2.5 });
-    return { texte: l.length ? `Voici ce qui tient ${hrs || /journee/.test(q) ? `en ${fmtMin(temps)}, route comprise,` : ''} ${ou}${bud ? `, pour ${bud.toLocaleString('fr-CA')} pesos ou moins` : ''}. ${l.some((x) => x.cout == null) ? 'Certains prix restent à vérifier dans la fiche.' : ''}` : `Rien ne tient dans ces limites ${ou}. Essaie avec plus de temps ou de budget.`, cartes: l.map(({ type, id }) => ({ type, id })) };
+    return { texte: l.length ? `Voici ce qui tient ${hrs || /journee/.test(q) ? `en ${fmtMin(temps)}, route comprise, ` : ''}${ou}${bud ? `, pour ${bud.toLocaleString('fr-CA')} pesos ou moins au total` : ''}. ${l.some((x) => x.cout == null) ? 'Certains prix restent à vérifier dans la fiche.' : ''}` : `Rien ne tient dans ces limites ${ou}. Essaie avec plus de temps ou de budget.`, cartes: l.map(({ type, id }) => ({ type, id })) };
   }
   if (/combien|convert|taux|dollar/.test(q) && /peso|dollar|\$|taux/.test(q)) {
     const t = ctx.taux; if (!t) return { texte: 'Le taux de change n’est pas disponible pour le moment.', cartes: [] };
@@ -149,7 +153,7 @@ export function repondre(question, ctx) {
     return { texte: n ? (versCad ? `${f(n)} pesos valent environ ${f(n / t.mxnParCad)} $ CA.` : `${f(n)} $ CA valent environ ${f(n * t.mxnParCad)} pesos.`) + ` Taux du ${t.date}.` : `1 $ CA vaut environ ${f(t.mxnParCad)} pesos, taux du ${t.date}.`, cartes: [] };
   }
   const demandeAvis = /convient|adapte|2 ans|deux ans|tout-petit|tout petit|age minimum|poussette|securitaire|bon pour/.test(q);
-  const nom = trouverNom(q, [['activite', ctx.activites], ['plage', ctx.plages], ['resto', ctx.restos]]);
+  const nom = exact;
   if (demandeAvis || (nom && nom.s >= 5 && !/meilleur|proche|pres de/.test(q))) {
     const cible = nom ?? (ctx.dernier ? { type: ctx.dernier.type, x: ctx.dernier.x } : null);
     if (!cible) return { texte: 'De quelle sortie parles-tu ? Écris son nom, ou ouvre sa fiche puis repose la question.', cartes: [] };
@@ -213,7 +217,7 @@ export function repondre(question, ctx) {
   const mots = q.split(/[^a-z0-9]+/).filter((w) => w.length > 3);
   const trouve = mots.length ? ctx.lieux.filter((x) => mots.some((w) => norm(x.n).includes(w))).map((x) => ({ x, t: trajet(pos, { lat: x.y, lon: x.x }) })).sort((a, b) => a.t.km - b.t.km).slice(0, 4) : [];
   if (trouve.length) return { texte: 'Je ne suis pas certain d’avoir compris, mais voici des lieux dont le nom correspond.', cartes: trouve.map(({ x }) => ({ type: 'lieu', id: x.i })) };
-  return { texte: 'Je peux t’aider pour les plages, les sorties, les repas, les commerces, la météo, les pesos et les itinéraires. Essaie : « Où manger des tacos à moins de 15 minutes ? »', cartes: [] };
+  return { texte: 'Je peux t’aider pour les plages, les sorties, les repas, les beach clubs, un verre, le yoga, les événements, les commerces, la météo, les pesos et les itinéraires. Essaie : « Où manger des tacos à moins de 15 minutes ? »', cartes: [] };
 }
 function proches(ctx, cats, pos, n, { minutes, pied }) {
   const i = ile(pos);

@@ -1,7 +1,7 @@
 // Fichier produit par scripts/version.mjs. Modifier scripts/sw.modele.js.
 const VERSION = '__VERSION__', COQUE = __FICHIERS__;
 const C = `coque-${VERSION}`, DONNEES = 'donnees', TUILES = 'tuiles', PHOTOS = 'photos';
-const DATA = ['plages', 'contenu', 'lieux', 'sargasses', 'avis', 'nouvelles', 'taux', 'statut', 'cyclones', 'meteo', 'liens', 'fiches', 'nouveautes', 'reperes', 'reservables', 'villes', 'decouvertes', 'traductions', 'michelin', 'syntheses', 'galeries', 'cartes', 'sources', 'journal', 'version'].map((n) => `data/${n}.json`);
+const DATA = ['plages', 'contenu', 'lieux', 'sargasses', 'avis', 'nouvelles', 'taux', 'statut', 'cyclones', 'meteo', 'liens', 'fiches', 'nouveautes', 'reperes', 'reservables', 'villes', 'decouvertes', 'traductions', 'michelin', 'syntheses', 'galeries', 'cartes', 'sources', 'journal', 'version', 'evenements', 'agenda'].map((n) => `data/${n}.json`);
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(Promise.all([caches.open(C).then((c) => c.addAll(COQUE.map((u) => new Request(u, { cache: 'reload' })))), caches.open(DONNEES).then((c) => Promise.allSettled(DATA.map((u) => c.add(u))))])); });
 self.addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('coque-') && k !== C) await caches.delete(k); await self.clients.claim(); })()));
 

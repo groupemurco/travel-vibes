@@ -63,6 +63,14 @@ Chaque fiche a un bloc « Mettre sur mon GPS » (`public/js/emplacement.js`) : G
 - **Partage** (`partage.js`) : le plan voyage dans le lien, après le dièse, donc sans compte ni serveur. Il contient des lieux, des dates et des heures. Jamais une note, un budget, un âge ou la maison. La personne qui reçoit le lien doit accepter avant tout ajout.
 - **Dépenses** (`depenses.js`) : en pesos ou en dollars canadiens, avec le taux du jour gardé pour chaque montant. Elles restent sur le téléphone et suivent dans la sauvegarde.
 
+## Sorties, comparateur, trajets et événements
+
+- **Genres de sorties** (`public/js/genres.js`) : visiter, beach clubs, boire un verre, bien-être et sport, petits plaisirs, événements. Les fiches vérifiées à la main sont dans `scripts/sorties.mjs` ; les autres adresses viennent d'OpenStreetMap et sont annoncées comme non vérifiées.
+- **Beach clubs** : la note de rapport qualité-prix est calculée par le guide avec le prix engagé, la part rendue en consommation, les services et l'accueil des enfants. Sans prix publié, il n'y a pas de note.
+- **Comparer** (`comparer.js`) : trois lieux au plus. **En chemin** (`chemin.js`) : arrêts classés par détour, calculé par le serveur public OSRM (départ arrondi à 100 m), estimé s'il ne répond pas. Ces deux modules se chargent au premier toucher.
+- **Événements** (`scripts/evenements.mjs`) : dates citées par une source, relues à chaque passage. Une date disparue de la page devient « à confirmer » ; une page en panne ne change rien.
+- **Questions** (`envies.js`) : coucher du soleil, rapport qualité-prix, yoga demain, deux prochaines heures, soirée à deux, budget. Tout se calcule sur le téléphone, sans service payant.
+
 ## Une autre destination
 
 `public/js/destination.js` réunit ce qui est propre à la région : villes, îles, fuseaux horaires, point de départ, jours de fermeture. Une autre destination commence par ce fichier et par ses propres données dans `public/data/`.

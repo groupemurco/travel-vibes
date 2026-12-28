@@ -7,6 +7,7 @@ import { detour } from './score.js';
 import { photosDe, prixCourt, synthese, taille, VCOURT } from './decision.js';
 import { vignetteDessin, couvertureDessin } from './images.js';
 import { profil, toutPetit } from './profil.js';
+import { genre, service } from './genres.js';
 
 export const MICH = { etoile: '1 étoile Michelin', bib: 'Bib Gourmand', selection: 'Sélection Michelin' };
 export const PRIX = ['Gratuit', 'Prix doux', 'Prix modéré', 'Prix élevé', 'Très cher'];
@@ -27,7 +28,9 @@ export function etiquettes(o, n = 2) {
   if (ou === false) l.push(etat('mal', 'Fermé maintenant'));
   if (o.type === 'resto' && o.x.michelin) l.push(etat('mich', MICH[o.x.michelin]));
   if (r && !(o.x.michelin === 'etoile')) l.push(badge(o));
-  if (o.type === 'activite' && (toutPetit() || !profil().pret)) l.push(etat(...ENF[o.x.enfant.v]));
+  if (o.type === 'activite' && service(o.x) && o.x.enfant.v === 'non') l.push(etat('', 'Entre adultes'));
+  else if (o.type === 'activite' && (toutPetit() || !profil().pret)) l.push(etat(...ENF[o.x.enfant.v]));
+  if (o.x.club?.piscine) l.push(etat('', 'Piscine'));
   if (o.type === 'resto' && o.x.enfant === 'non') l.push(etat('', 'Plutôt entre adultes'));
   if (o.type === 'plage') { const q = qualite(o); l.push(etat('', q == null ? 'Note non disponible' : `${q} sur 100 aujourd’hui`)); }
   if (ou === true) l.push(etat('bon', 'Ouvert maintenant'));
@@ -36,7 +39,7 @@ export function etiquettes(o, n = 2) {
   if (o.type === 'lieu') { const p = notePerso(o.cle); if (p) l.unshift(etat('bon', `Ta note : ${nb(p, 1)} sur 5`)); }
   return l.slice(0, n);
 }
-const sousTitre = (o) => (o.type === 'activite' || o.type === 'plage' ? o.region : o.type === 'resto' ? [capital(o.x.styles.slice(0, 2).join(', ')), PRIX[o.x.prixNiveau]?.toLowerCase()].filter(Boolean).join(', ') : o.type === 'decouverte' ? [o.cat, o.region].filter(Boolean).join(', ') : o.cat);
+const sousTitre = (o) => (o.type === 'activite' && genre(o.x) ? `${o.cat}, ${o.region}` : o.type === 'activite' || o.type === 'plage' ? o.region : o.type === 'resto' ? [capital(o.x.styles.slice(0, 2).join(', ')), PRIX[o.x.prixNiveau]?.toLowerCase()].filter(Boolean).join(', ') : o.type === 'decouverte' ? [o.cat, o.region].filter(Boolean).join(', ') : o.cat);
 // Le tampon ne sert qu'aux avis tranchés. « À certaines conditions » se lit dans la phrase.
 const tampon = (s) => (s && s.v !== 'selon' ? h`<span class="tampon ${s.v}">${VCOURT[s.v]}</span>` : '');
 const GUIDE = ['activite', 'resto', 'plage'];

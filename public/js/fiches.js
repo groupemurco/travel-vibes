@@ -1,16 +1,19 @@
 // La fiche d'un lieu : on décide en haut, on vérifie en descendant.
-import { D, meteoEnRoute, previsionDe, route } from './donnees.js';
+import { D, isoJour, meteoEnRoute, previsionDe, route } from './donnees.js';
 import { E, disparu, position, classement, distance, mxnVersCad, notePerso, suivi, RANGS, rangDe, texteDe, repere } from './etat.js';
 import { h, $, feuille, icone, tete, nb, quand, ext, capital, ciel } from './ui.js';
 import { fmtKm, fmtMin } from './geo.js';
 import { enFrancais } from './heures.js';
 import { detour, NIVEAUX } from './score.js';
 import { MICH, PRIX } from './listes.js';
-import { aTable, ambiance, autour, avis, bonASavoir, doutePrix, galerie, photosDe, provenance, reperes, suivreGalerie, synthese, tableBudget, toutPetitBloc, verdict } from './decision.js';
+import { aTable, ambiance, autour, avis, bonASavoir, clubBref, doutePrix, galerie, photosDe, provenance, reperes, suivreGalerie, synthese, tableBudget, toutPetitBloc, verdict } from './decision.js';
 import { blocGoogle, mapsDe, surveillerGoogle } from './google.js';
 import { emplacement } from './emplacement.js';
 import { APPAREIL } from './appareil.js';
 import { profil, toutPetit } from './profil.js';
+import { coucherSoleil } from './genres.js';
+import { listeEvenements, rendezVousDe } from './agenda.js';
+import { heureDe } from './concierge.js';
 
 const NV = h`<em class="nv">Non vérifié</em>`;
 const src = (d) => d?.source && h`<span class="mini">${d.url ? h`<a href="${d.url}" target="_blank" rel="noopener noreferrer">${d.source}</a>` : d.source}${d.date ? `, ${quand(d.date)}` : ''}${d.confiance ? `. Confiance ${d.confiance}.` : ''}</span>`;
@@ -50,7 +53,7 @@ const tel = (o) => o.x.tel ?? suivi(o)?.t ?? (o.type === 'lieu' || o.type === 'd
 function gestes(o) {
   const vu = !!E.visites[o.cle], t = tel(o), g = (a, n, x = '') => h`<button class="puce" data-a="${a}" data-v="${o.cle}" ${x}>${n}</button>`;
   return h`<div class="trajet"><p id="trajet" class="petit">${(() => { const d = distance(o); return d.traversier ? 'Il faut prendre un traversier. Regarde le trajet dans Google Maps.' : `${fmtKm(d.km)} à vol d’oiseau. Environ ${fmtMin(d.auto)} en auto${d.pied <= 90 ? `, ${fmtMin(d.pied)} à pied` : ''} (estimation).`; })()}</p>
-  <div class="puces">${t ? h`<a class="puce" href="tel:${numero(t).replace(/[^\d+]/g, '')}">Appeler</a>` : ''}${o.type === 'lieu' || o.type === 'decouverte' ? g('favori', 'Favori', h`aria-pressed="${E.favoris.has(o.cle) ? 'true' : 'false'}"`) : ''}${g('surcarte', 'Sur la carte')}${g('visite', vu ? 'Déjà visité' : 'Marquer visité', h`aria-pressed="${vu ? 'true' : 'false'}"`)}${g('partager', 'Partager')}</div>${placer(o)}</div>`;
+  <div class="puces">${t ? h`<a class="puce" href="tel:${numero(t).replace(/[^\d+]/g, '')}">Appeler</a>` : ''}${o.type === 'lieu' || o.type === 'decouverte' ? g('favori', 'Favori', h`aria-pressed="${E.favoris.has(o.cle) ? 'true' : 'false'}"`) : ''}${['activite', 'resto', 'plage'].includes(o.type) ? g('comparer', 'Comparer') : ''}${distance(o).km > 12 ? g('chemin', 'En chemin') : ''}${g('surcarte', 'Sur la carte')}${g('visite', vu ? 'Déjà visité' : 'Marquer visité', h`aria-pressed="${vu ? 'true' : 'false'}"`)}${g('partager', 'Partager')}</div>${placer(o)}</div>`;
 }
 const barre = (o) => h`<div class="barre"><a class="btn" href="${emplacement(o).trajet}" target="_blank" rel="noopener noreferrer">${icone('route')}Itinéraire</a><button class="btn doux" data-a="planifier" data-v="${o.cle}">${icone('plan')}Planifier</button></div>`;
 const sommaire = (l) => h`<nav class="sommaire" aria-label="Dans cette fiche"><div>${l.map(([v, n], i) => h`<button data-a="section" data-v="${v}" ${i ? '' : h`aria-current="true"`}>${n}</button>`)}</div><button class="fermer" data-a="fermer" aria-label="Fermer la fiche">×</button></nav>`;
@@ -74,7 +77,8 @@ function guidee(o, { apercu, milieu = '', avant = '', infos }) {
 }
 const sortie = (o) => guidee(o, {
   apercu: h`<p>${o.x.desc}</p>${famille() ? toutPetitBloc(o) : ''}`,
-  avant: grille([heures(o), ['Durée', o.x.duree], ['Âge minimum', o.x.ageMin?.v, o.x.ageMin]], o),
+  milieu: h`${clubBref(o)}${rendezVousDe(o.cle)}`,
+  avant: grille([heures(o), o.x.types.includes('coucher') && ['Coucher du soleil', `Vers ${heureDe(coucherSoleil(o, isoJour(0)))} aujourd’hui`], ['Durée', o.x.duree], ['Âge minimum', o.x.ageMin?.v, o.x.ageMin]], o),
   infos: grille([['Stationnement', o.x.stationnement?.v, o.x.stationnement], ['Site officiel', lien(o.x.lien, 'Réserver ou vérifier')]], o),
 });
 function table(o) {

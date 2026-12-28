@@ -14,6 +14,7 @@ import { compacterVilles } from './villes.mjs';
 import { juger as jugerSynthese, jugerCarte, jugerFichier, jugerMenu, lirePages, marqueDe } from './verifier-sources.mjs';
 import { collecter, DEVISE } from './amadeus.mjs';
 import { choisir, lireFlux, RECHERCHES, traduireTitres } from './presse.mjs';
+import { choisirAnnonces, EVENEMENTS, HEBDO, jugerEvenement, RECHERCHES as ANNONCES } from './evenements.mjs';
 import { consigner, noter } from './journal.mjs';
 import { citer, GUIDES, reperer } from './reperage.mjs';
 import { assembler, hache, lireEtoiles, lireListes, lireWikidata, propre, REQUETE_WIKIDATA } from './decouvertes.mjs';
@@ -57,6 +58,8 @@ export function decoder(t) {
   return une(une(String(t ?? '')));
 }
 
+const fluxPresse = (q) => get(`https://www.bing.com/news/search?${new URLSearchParams({ q, format: 'rss', 'setlang': 'es-mx', cc: 'mx', mkt: 'es-MX' })}`, {}, 25000).then((r) => r.text());
+
 // Les trois États de la péninsule, selon leurs limites officielles sur OpenStreetMap.
 const ZONE = 'area["ISO3166-2"~"^MX-(ROO|YUC|CAM)$"]->.a;';
 // Récifs, îlots et plages au bord de l'eau tombent hors des limites terrestres : une bande côtière mexicaine les rattrape.
@@ -74,6 +77,15 @@ const REQUETES = [
    nwr["tourism"~"^(attraction|museum|zoo|theme_park|aquarium)$"]["name"](${MER});
    nwr["leisure"~"^(water_park|playground|nature_reserve)$"]["name"](${MER});
    nwr["natural"="beach"]["name"](${MER});`,
+  // Bien-être, soirées et petites activités du quotidien.
+  `nwr["amenity"~"^(bar|pub|biergarten|nightclub|juice_bar|theatre|cinema|events_venue|arts_centre|cooking_school|dancing_school|dojo|bicycle_rental|spa|public_bath)$"]["name"](area.a);
+   nwr["leisure"~"^(beach_resort|fitness_centre|sports_centre|spa|sauna|dance|bowling_alley|park|garden|marina)$"]["name"](area.a);
+   nwr["leisure"="pitch"]["sport"~"tennis|padel"]["access"!~"private|customers"](area.a);
+   nwr["shop"~"^(massage|beauty|bicycle|gift|craft|art|pottery|chocolate|confectionery|coffee)$"]["name"](area.a);
+   nwr["craft"~"^(beauty|beekeeper|handicraft|pottery)$"]["name"](area.a);
+   nwr["tourism"~"^(viewpoint|gallery)$"]["name"](area.a);
+   nwr["leisure"="beach_resort"]["name"](${MER});
+   nwr["amenity"~"^(bar|pub)$"]["name"](${MER});`,
 ];
 async function overpass(corps) {
   let err;
@@ -133,7 +145,7 @@ const taches = {
     return f['friendly-date'];
   },
   async nouvelles() {
-    const flux = (q) => get(`https://www.bing.com/news/search?${new URLSearchParams({ q, format: 'rss', 'setlang': 'es-mx', cc: 'mx', mkt: 'es-MX' })}`, {}, 25000).then((r) => r.text());
+    const flux = fluxPresse;
     const q = 'sargazo (Tulum OR "Playa del Carmen" OR Cancún OR Mahahual OR "Quintana Roo" OR Yucatán) when:7d';
     const lus = await Promise.allSettled([...RECHERCHES.map(flux), get(`https://news.google.com/rss/search?${new URLSearchParams({ q, hl: 'es-419', gl: 'MX', ceid: 'MX:es-419' })}`, {}, 25000).then((r) => r.text())]);
     const articles = choisir(lus.filter((r) => r.status === 'fulfilled').flatMap((r) => lireFlux(r.value, decoder)));
@@ -141,6 +153,15 @@ const taches = {
     await traduireTitres(articles, (await lire('nouvelles.json'))?.articles, (t) => traduire(t, 'es|fr'));
     await ecrire('nouvelles.json', { maj: new Date().toISOString(), source: 'Presse locale, traduction automatique des titres', articles });
     return `${articles.length} titres, ${articles.filter((a) => a.fr).length} traduits`;
+  },
+  // Relit les pages qui annoncent chaque événement, puis cherche les annonces récentes de la presse. Rien n'est ajouté au calendrier sans relecture humaine.
+  async evenements() {
+    const avant = await lire('agenda.json'), maintenant = new Date().toISOString(), tous = [...EVENEMENTS, ...HEBDO], [pages, lus] = await Promise.all([lirePages(tous.map((e) => e.src[1])), Promise.allSettled(ANNONCES.map(fluxPresse))]);
+    const flux = lus.filter((r) => r.status === 'fulfilled').map((r) => r.value), lues = Object.values(pages).filter((p) => p.t).length; if (!lues && !flux.length) throw new Error('aucune source lisible');
+    const etats = Object.fromEntries(tous.map((e) => [e.id, jugerEvenement(e, pages[e.src[1]], avant?.etats?.[e.id], maintenant)])), n = (x) => Object.values(etats).filter((e) => e.etat === x).length;
+    const presse = flux.length ? await traduireTitres(choisirAnnonces(flux, decoder), avant?.presse, (t) => traduire(t, 'es|fr')) : avant?.presse ?? [];
+    await ecrire('agenda.json', { maj: maintenant, etats, presse });
+    return `${lues} pages relues sur ${Object.keys(pages).length}, ${n('vu')} événements confirmés sur ${tous.length}, ${n('doute')} en doute, ${presse.length} annonces`;
   },
   async cyclones() {
     const x = await (await get('https://www.nhc.noaa.gov/index-at.xml')).text();

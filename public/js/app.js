@@ -5,7 +5,7 @@ import { suivreVersion } from './version.js';
 import { ouvrirGoogle, regler, reglerCle, garderTrouvaille, trouvailles } from './google.js';
 import { chercherAutour, decouvrir, ouvrirTrouvaille, voirAutour, autourArrive } from './decouvrir.js';
 import { h, $, icone, feuille, fermer, preparerFeuille, tete, dire, nb, capital, jourLong } from './ui.js';
-import { ETATS, REGIONS, regionDe, fmtKm } from './geo.js';
+import { ETATS, REGIONS, regionDe, fmtKm, fuseau, distanceKm } from './geo.js';
 import { repondre, itineraire } from './assistant.js';
 import { chercherVilles } from './villes.js';
 import { versIcs } from './ics.js';
@@ -22,6 +22,7 @@ import { depense, POSTES, relireDepenses } from './depenses.js';
 import { allerSection, cartesArrivees, meteoArrivee, ouvrirFiche } from './fiches.js';
 import * as C from './carte.js';
 import { NIVEAUX } from './score.js';
+import { evenementDe, ouvrirEvenement } from './agenda.js';
 
 const VUES = { accueil, chercher: recherche, destination: V.destination, carte: V.surcarte, plages: V.plages, activites: V.activites, restos: V.restos, commerces: V.commerces, reservables: V.reservables, decouvrir: () => decouvrir(V.segments), plan: V.plan, pratique: V.pratique, assistant: V.assistant };
 const ONG = [['accueil', 'Aujourd’hui'], ['carte', 'Carte'], ['explorer', 'Explorer'], ['plan', 'Planifier'], ['pratique', 'Pratique']];
@@ -68,11 +69,15 @@ function apercu(cle) {
   choisie = cle; const o = cle && tous().get(cle), z = $('#apercu'); if (!z) return;
   z.innerHTML = o ? h`<ul class="liste">${ligneCourte(o)}</ul><button class="fermer" data-a="finApercu" aria-label="Fermer l’aperçu">×</button>` : '';
 }
+// Ces deux écrans se chargent au premier toucher : l'accueil reste rapide, et le mode hors ligne les garde aussi.
+const plusTard = (charger) => (f) => charger().then(f, () => dire('Cette page ne s’ouvre pas. Vérifie ta connexion, puis réessaie.')); // Seul le chargement est excusé : une vraie erreur reste visible.
+const comparaison = plusTard(() => import('./comparer.js')), chemin = plusTard(() => import('./chemin.js'));
 function demander(q) {
   q = q.trim().slice(0, 300); if (!q) return;
   E.conv.push({ q }, { r: repondre(q, contexte()) }); E.conv = E.conv.slice(-20);
   const c = E.conv.at(-1).r.cartes?.[0], o = c && E.conv.at(-1).r.cartes.length === 1 && trouver(c.type, c.id); if (o) E.dernier = { type: o.type, x: o.x };
   if (page() !== 'assistant') aller('assistant'); else dessiner();
+  const nv = E.conv.at(-1).r; if (nv.chemin || (nv.comparer && !nv.cartes.length)) setTimeout(() => (nv.chemin ? A.cheminNom(nv.chemin) : A.comparer(nv.comparer.join('|'))), 120);
   if (E.conv.at(-1).r.journee) setTimeout(() => ouvrirJournee(E.conv.at(-1).r.journee), 120);
   setTimeout(() => { const b = document.querySelectorAll('.bulle.moi2'); b[b.length - 1]?.scrollIntoView({ block: 'start' }); scrollBy(0, -90); }, 60);
 }
@@ -142,11 +147,11 @@ const enr = (msg, ...k) => { const ok = sauver(...k); if (k.some((x) => x === 'f
 const voirDestination = () => { if (page() === 'carte') dessiner(true); else aller('destination'); };
 const A = {
   rayon: (v) => { E.rayon = +v; sauver('rayon'); dessiner(); },
-  tout: (v) => { const [p] = v.split('|'); E.f.rang = ''; aller(p); },
+  tout: (v) => { E.f.rang = ''; A.raccourci(v); },
   traduireFiche: async (v, b) => { const o = tous().get(v), z = $('#desc'); b.disabled = true; b.textContent = 'Traduction…'; try { z.textContent = await traduire(o.x.d, 'en|fr'); z.removeAttribute('lang'); b.outerHTML = h`<p class="mini">Traduction automatique de l’anglais.</p>`; } catch { b.disabled = false; b.textContent = 'La traduction ne répond pas. Réessayer'; } },
   aller: aller, fermer, fiche: (v, b) => fiche(v, b.dataset.j), lieu: feuilleLieu, filtres: feuilleFiltres, itineraire: feuilleItineraire, question: demander,
   sos: () => feuille(h`<div class="fiche">${tete('Urgences', 'Touche un numéro pour appeler.')}<div>${V.tels(D.urgences.numeros)}</div><div><h3>Soins les plus proches</h3><ul class="liste">${V.procheDe(['hopital', 'clinique'], 4).map((o) => ligne(o))}</ul></div></div>`, 'Urgences'),
-  jour: (v) => { E.jour = +v; dessiner(); }, f: (v) => { const i = v.indexOf(':'), k = v.slice(0, i), x = v.slice(i + 1); E.f[k] = E.f[k] === x && k !== 'com' ? '' : x; dessiner(); }, // Toucher la carte active la retire.
+  jour: (v) => { E.jour = +v; dessiner(); }, f: (v) => { const i = v.indexOf(':'), k = v.slice(0, i), x = v.slice(i + 1); E.f[k] = E.f[k] === x && k !== 'com' ? '' : x; if (k === 'u') E.f.fu = ''; dessiner(); }, // Toucher la carte active la retire.
   groupe: (v) => { E.f.groupe = v; dessiner(); if (['tresors', 'incontournables'].includes(v) && C.carte?.getZoom() > 9) C.centrer(position(), 9); }, centrer: () => { if (!E.gps) demarrerGps(true); C.centrerMoi(); },
   sansfiltre: () => { E.filtres = { km: 0, prix: 0, qualite: 0, ouvert: false }; fermer(); dessiner(); },
   gps: () => { E.choix = null; sauver('choix'); demarrerGps(true); fermer(); dessiner(); },
@@ -155,7 +160,12 @@ const A = {
   maison: (v) => { if (v === 'gps') E.maison = { lat: E.gps.lat, lon: E.gps.lon }; else if (v === 'carte') { if (!C.carte) { fermer(); aller('carte'); dire('Place la maison au centre de la carte, puis reviens ici.'); return; } const c = C.carte.getCenter(); E.maison = { lat: c.lat, lon: c.lng }; } else E.maison = null; fermer(); enr(E.maison ? 'Maison enregistrée sur cet appareil.' : 'Maison effacée.', 'maison'); dessiner(); },
   favori: (v, b) => { const on = !E.favoris.has(v); if (on) E.favoris.add(v); else E.favoris.delete(v); enr(on ? 'Gardé. Tu le retrouves dans Planifier.' : 'Retiré de tes favoris.', 'favoris'); document.querySelectorAll('[data-a="favori"]').forEach((x) => { if (x.dataset.v === v) { x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); } }); if (on) b.classList.add('bat'); if (page() === 'plan') dessiner(); },
   section: allerSection, finApercu: () => { C.choisir(''); apercu(null); },
-  raccourci: (v) => { const [p, f = ''] = v.split('|'), i = f.indexOf(':'); if (i > 0) E.f[f.slice(0, i)] = f.slice(i + 1); aller(p); },
+  raccourci: (v) => { const [p, f = ''] = v.split('|'); if (p === 'activites') Object.assign(E.f, { u: '', fu: '', type: '' }); for (const x of f.split(';')) { const i = x.indexOf(':'); if (i > 0) E.f[x.slice(0, i)] = x.slice(i + 1); } aller(p); },
+  comparer: (v) => comparaison((m) => m.ajouterComparaison(v.split('|'))), compareRetirer: (v) => comparaison((m) => m.retirerComparaison(v)),
+  chemin: (v) => { const o = tous().get(v); chemin((R) => R.ouvrirChemin(o, o.nom)); }, cheminVers: (v) => { const [lat, lon, nom] = v.split('|'); chemin((R) => R.ouvrirChemin({ lat: +lat, lon: +lon }, nom)); }, cheminNom: (v) => { const r = REGIONS.find((x) => x.nom === v); chemin((R) => R.ouvrirChemin(r, r.nom)); },
+  cheminOu: () => { const p = E.gps && regionDe(E.gps) ? E.gps : position(); chemin((R) => R.choisirDestination(REGIONS.filter((r) => distanceKm(p, r) > 15))); }, cheminTheme: (v) => chemin((R) => R.regler('theme', v)), cheminMax: (v) => chemin((R) => R.regler('max', v)), cheminArret: (v) => chemin((R) => R.basculerArret(v)),
+  evenement: ouvrirEvenement,
+  planifierEvt: (v) => { const e = evenementDe(v), z = e.lat == null ? DESTINATION.fuseau : fuseau(e); brouillon = { id: uid(), titre: e.nom, date: e.date, heure: e.heure ?? '18:00', minutes: 120, lat: e.lat, lon: e.lon, lieu: e.region ? `${e.lieu}, ${e.region}` : e.lieu, budget: '', rappel: 120, reservation: '', note: e.sur ? '' : 'Date à confirmer', apporter: [], ...(z !== DESTINATION.fuseau && { fuseau: z }), nouveau: true }; formSortie(brouillon); },
   copierPosition: async (v) => { try { await navigator.clipboard.writeText(emplacement(tous().get(v)).copie); dire('Copié. Colle-le dans la recherche de ton GPS.'); } catch { dire('La copie n’est pas permise ici. Garde le doigt sur la position pour la sélectionner.'); } },
   partager: async (v) => { const o = tous().get(v), url = `${location.origin}${location.pathname}?lieu=${encodeURIComponent(v)}`; try { if (navigator.share) await navigator.share({ title: o.nom, text: `${o.nom}, ${o.region ?? ''}`, url }); else { await navigator.clipboard.writeText(url); dire('Lien copié.'); } } catch (e) { if (e.name !== 'AbortError') dire('Le partage n’est pas disponible ici.'); } },
   profil: () => feuille(formProfil, 'Profil'),
