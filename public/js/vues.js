@@ -7,6 +7,7 @@ import { choisirActivites } from './assistant.js';
 import { local } from './heures.js';
 import { GROUPES } from './carte.js';
 import { reglages } from './google.js';
+import { emplacement } from './emplacement.js';
 import { bilan, etatSource, NOMS } from './fraicheur.js';
 import { FRUITS, LIVRAISON, TRANSPORT, PHRASES, FAMILLE, LISTE_BASE } from './pratique.js';
 import { APPAREIL } from './appareil.js';
@@ -139,7 +140,7 @@ export const surcarte = () => h`<h1 class="cache">Carte</h1><div class="surcarte
 export function sortie(s) {
   const cad = s.budget ? mxnVersCad(s.budget) : null, reste = (s.apporter ?? []).filter((x) => !x.ok).length;
   const i = Math.round((Date.parse(s.date) - Date.parse(isoJour(0))) / 864e5), p = i >= 0 && i < 7 && s.lat ? previsionDe(idRegion(s), i) : null;
-  return h`<div class="sortie"><p class="petit">${capital(jourLong(s.date))}, ${s.heure}</p><h3>${s.titre}</h3><p class="petit">${s.budget ? `Budget de ${nb(s.budget)} MXN${cad ? `, environ ${nb(cad)} $ CA` : ''}. ` : ''}${reste ? `${reste} choses à préparer. ` : ''}${s.reservation ? `Réservation : ${s.reservation}. ` : ''}${p ? `Pluie ${p.pluie} %, ${nb(p.tmax)} °C.` : ''}</p><div class="rangee" style="margin-top:.5rem"><button class="puce" data-a="sortie" data-v="${s.id}">Modifier ou cocher</button>${s.ref && h`<button class="puce" data-a="fiche" data-v="${s.ref}">Voir la fiche</button>`}</div></div>`;
+  return h`<div class="sortie"><p class="petit">${capital(jourLong(s.date))}, ${s.heure}</p><h3>${s.titre}</h3><p class="petit">${s.budget ? `Budget de ${nb(s.budget)} MXN${cad ? `, environ ${nb(cad)} $ CA` : ''}. ` : ''}${reste ? `${reste} choses à préparer. ` : ''}${s.reservation ? `Réservation : ${s.reservation}. ` : ''}${p ? `Pluie ${p.pluie} %, ${nb(p.tmax)} °C.` : ''}</p><div class="rangee" style="margin-top:.5rem"><button class="puce" data-a="sortie" data-v="${s.id}">Modifier ou cocher</button>${s.ref && h`<button class="puce" data-a="fiche" data-v="${s.ref}">Voir la fiche</button>`}${s.ref && tous().get(s.ref) ? ext(emplacement(tous().get(s.ref)).gps, 'GPS', 'puce') : ''}</div></div>`;
 }
 export function plan() {
   const auj = isoJour(0), l = [...E.sorties].sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure)), v = l.filter((s) => s.date >= auj), pas = l.filter((s) => s.date < auj);

@@ -2,12 +2,13 @@
 import { D, meteoEnRoute, previsionDe, route } from './donnees.js';
 import { E, disparu, position, classement, distance, mxnVersCad, notePerso, suivi, RANGS, rangDe, texteDe, repere } from './etat.js';
 import { h, $, feuille, icone, tete, nb, quand, ext, capital, ciel } from './ui.js';
-import { etatDe, fmtKm, fmtMin, regionDe } from './geo.js';
+import { fmtKm, fmtMin } from './geo.js';
 import { enFrancais } from './heures.js';
 import { detour, NIVEAUX } from './score.js';
 import { MICH, PRIX } from './listes.js';
 import { aTable, ambiance, autour, avis, bonASavoir, doutePrix, galerie, photosDe, provenance, reperes, suivreGalerie, synthese, tableBudget, toutPetitBloc, verdict } from './decision.js';
 import { blocGoogle, mapsDe, surveillerGoogle } from './google.js';
+import { emplacement } from './emplacement.js';
 import { APPAREIL } from './appareil.js';
 import { profil, toutPetit } from './profil.js';
 
@@ -32,22 +33,26 @@ function controle(o) {
   const p = D.fiches?.prix?.[o.id];
   return p?.etat === 'confirme' ? h`<span class="mini">Toujours affiché par la source le ${quand(p.date)}.</span>` : p?.etat === 'change' ? h`<span class="alerte" style="display:block;margin-top:.35rem">La source n’affiche plus ce prix depuis le ${quand(p.date)}. Confirme avant d’y aller.</span>` : '';
 }
-const recherche = (o) => encodeURIComponent(`${o.nom} ${o.region ?? ''} ${etatDe(o.region ?? regionDe(o))}`);
 // Pourquoi ce lieu est classé ainsi, puis ce qui a changé depuis la rédaction.
 function entete(o) {
   const r = rangDe(o), f = o.type === 'activite' || o.type === 'resto' ? D.fiches?.fermes?.[o.id] : null, m = o.type === 'resto' && D.michelin?.absents?.includes(o.id);
   return h`${f ? h`<p class="alerte forte">Ce lieu a quitté la carte OpenStreetMap depuis le ${quand(f.vu)}. Il est peut-être fermé : appelle avant d’y aller.</p>` : ''}${m ? h`<p class="alerte">Ce restaurant n’apparaît plus dans la liste des étoiles Michelin vérifiée le ${quand(D.michelin.maj)}. Confirme avant de te déplacer.</p>` : ''}${r ? h`<div><span class="etat rang ${r.e}">${RANGS[r.e]}</span> <span class="petit">${r.r.join('. ')}.</span></div>` : ''}`;
 }
-const cap = (o) => { const ll = `${o.lat},${o.lon}`; return { dest: o.x.approx ? recherche(o) : ll, waze: o.x.approx ? `https://waze.com/ul?q=${recherche(o)}&navigate=yes` : `https://waze.com/ul?ll=${ll}&navigate=yes` }; };
+// De quoi mettre le lieu sur n'importe quel GPS : Google Maps, Waze, une autre application, ou la position à coller.
+function placer(o) {
+  const e = emplacement(o);
+  return h`<div class="placer"><h3>Mettre sur mon GPS</h3>${e.adresse ? h`<p>${e.adresse}. <span class="mini">Selon ${ext(e.source[1], e.source[0], '')}.</span></p>` : ''}${e.note ? h`<p class="petit">${e.note}</p>` : ''}${e.approx ? h`<p class="petit">Le point du guide est approximatif : le GPS part avec le nom${e.adresse ? ' et l’adresse' : ''}.</p>` : ''}
+    <a class="btn large" href="${e.gps}" target="_blank" rel="noopener noreferrer">${icone('route')}Lancer Google Maps</a>
+    <div class="puces-libres">${ext(e.waze, 'Waze', 'puce')}${APPAREIL === 'android' ? h`<a class="puce" href="${e.geo}">Autre GPS</a>` : ext(e.plans, 'Plans', 'puce')}<button class="puce" data-a="copierPosition" data-v="${o.cle}">${e.approx ? 'Copier l’adresse' : 'Copier la position'}</button></div>${e.approx ? '' : h`<p class="mini">Position : <span class="point">${e.copie}</span></p>`}</div>`;
+}
 const tel = (o) => o.x.tel ?? suivi(o)?.t ?? (o.type === 'lieu' || o.type === 'decouverte' ? o.x.t : null);
 // Une rangée de gestes secondaires, à faire glisser. Le geste principal reste dans la barre du bas.
 function gestes(o) {
-  const c = cap(o), vu = !!E.visites[o.cle], t = tel(o), g = (a, n, x = '') => h`<button class="puce" data-a="${a}" data-v="${o.cle}" ${x}>${n}</button>`;
+  const vu = !!E.visites[o.cle], t = tel(o), g = (a, n, x = '') => h`<button class="puce" data-a="${a}" data-v="${o.cle}" ${x}>${n}</button>`;
   return h`<div class="trajet"><p id="trajet" class="petit">${(() => { const d = distance(o); return d.traversier ? 'Il faut prendre un traversier. Regarde le trajet dans Google Maps.' : `${fmtKm(d.km)} à vol d’oiseau. Environ ${fmtMin(d.auto)} en auto${d.pied <= 90 ? `, ${fmtMin(d.pied)} à pied` : ''} (estimation).`; })()}</p>
-  ${o.x.approx ? h`<p class="alerte">Position approximative : l’itinéraire s’ouvre avec le nom du lieu.</p>` : ''}
-  <div class="puces">${t ? h`<a class="puce" href="tel:${numero(t).replace(/[^\d+]/g, '')}">Appeler</a>` : ''}${o.type === 'lieu' || o.type === 'decouverte' ? g('favori', 'Favori', h`aria-pressed="${E.favoris.has(o.cle) ? 'true' : 'false'}"`) : ''}${g('surcarte', 'Sur la carte')}${ext(c.waze, 'Waze', 'puce')}${APPAREIL === 'android' ? '' : ext(`https://maps.apple.com/?daddr=${c.dest}`, 'Plans', 'puce')}${g('visite', vu ? 'Déjà visité' : 'Marquer visité', h`aria-pressed="${vu ? 'true' : 'false'}"`)}${g('partager', 'Partager')}</div></div>`;
+  <div class="puces">${t ? h`<a class="puce" href="tel:${numero(t).replace(/[^\d+]/g, '')}">Appeler</a>` : ''}${o.type === 'lieu' || o.type === 'decouverte' ? g('favori', 'Favori', h`aria-pressed="${E.favoris.has(o.cle) ? 'true' : 'false'}"`) : ''}${g('surcarte', 'Sur la carte')}${g('visite', vu ? 'Déjà visité' : 'Marquer visité', h`aria-pressed="${vu ? 'true' : 'false'}"`)}${g('partager', 'Partager')}</div>${placer(o)}</div>`;
 }
-const barre = (o) => h`<div class="barre"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${cap(o).dest}" target="_blank" rel="noopener noreferrer">${icone('route')}Itinéraire</a><button class="btn doux" data-a="planifier" data-v="${o.cle}">${icone('plan')}Planifier</button></div>`;
+const barre = (o) => h`<div class="barre"><a class="btn" href="${emplacement(o).trajet}" target="_blank" rel="noopener noreferrer">${icone('route')}Itinéraire</a><button class="btn doux" data-a="planifier" data-v="${o.cle}">${icone('plan')}Planifier</button></div>`;
 const sommaire = (l) => h`<nav class="sommaire" aria-label="Dans cette fiche"><div>${l.map(([v, n], i) => h`<button data-a="section" data-v="${v}" ${i ? '' : h`aria-current="true"`}>${n}</button>`)}</div><button class="fermer" data-a="fermer" aria-label="Fermer la fiche">×</button></nav>`;
 function maNote(o) {
   const n = E.notes[o.cle] ?? {}, c = o.type === 'lieu' || o.type === 'resto' || (o.type === 'decouverte' && !['voir', 'faire'].includes(o.g)), q = c ? [['f', 'Fraîcheur'], ['p', 'Prix'], ['q', 'Qualité']] : [['q', 'Appréciation']];

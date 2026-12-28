@@ -14,6 +14,7 @@ import { ligne } from './listes.js';
 import { APPAREIL } from './appareil.js';
 import { propre as profilPropre, profil, reglerProfil, texteAge } from './profil.js';
 import { vignetteDessin } from './images.js';
+import { emplacement } from './emplacement.js';
 import { allerSection, cartesArrivees, meteoArrivee, ouvrirFiche } from './fiches.js';
 import * as C from './carte.js';
 import { NIVEAUX } from './score.js';
@@ -130,6 +131,7 @@ const A = {
   favori: (v, b) => { const on = !E.favoris.has(v); if (on) E.favoris.add(v); else E.favoris.delete(v); enr(on ? 'Gardé. Tu le retrouves dans Planifier.' : 'Retiré de tes favoris.', 'favoris'); document.querySelectorAll('[data-a="favori"]').forEach((x) => { if (x.dataset.v === v) { x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); } }); if (on) b.classList.add('bat'); if (page() === 'plan') dessiner(); },
   section: allerSection, finApercu: () => { C.choisir(''); apercu(null); },
   raccourci: (v) => { const [p, f = ''] = v.split('|'), i = f.indexOf(':'); if (i > 0) E.f[f.slice(0, i)] = f.slice(i + 1); aller(p); },
+  copierPosition: async (v) => { try { await navigator.clipboard.writeText(emplacement(tous().get(v)).copie); dire('Copié. Colle-le dans la recherche de ton GPS.'); } catch { dire('La copie n’est pas permise ici. Garde le doigt sur la position pour la sélectionner.'); } },
   partager: async (v) => { const o = tous().get(v), url = `${location.origin}${location.pathname}?lieu=${encodeURIComponent(v)}`; try { if (navigator.share) await navigator.share({ title: o.nom, text: `${o.nom}, ${o.region ?? ''}`, url }); else { await navigator.clipboard.writeText(url); dire('Lien copié.'); } } catch (e) { if (e.name !== 'AbortError') dire('Le partage n’est pas disponible ici.'); } },
   profil: () => feuille(formProfil, 'Profil'),
   pas: (v) => { const [k, n] = v.split('|'), p = profil(); reglerProfil(k === 'adultes' ? { adultes: p.adultes + +n } : { enfants: +n > 0 ? [...p.enfants, 2] : p.enfants.slice(0, -1) }); feuille(formProfil, 'Profil'); },

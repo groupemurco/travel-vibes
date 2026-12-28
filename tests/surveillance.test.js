@@ -40,7 +40,7 @@ test('presse : adresse directe, doublons écartés, vieilles nouvelles ignorées
 test('Google : aucun parcours payant, seulement des liens directs sans clé', async () => {
   const vus = []; for (const d of ['../public/js/', '../public/']) for (const f of fs.readdirSync(new URL(d, import.meta.url))) if (/\.(js|html)$/.test(f)) { const t = fs.readFileSync(new URL(d + f, import.meta.url), 'utf8'); if (/console\.cloud\.google|billing-and-pricing|\bAIza/.test(t)) vus.push(f); } assert.deepEqual(vus, []);
   const u = new URL(lienMaps('Arca Tulum', 'abc')); assert.deepEqual([u.host + u.pathname, u.searchParams.get('api'), u.searchParams.get('query_place_id')], ['www.google.com/maps/search/', '1', 'abc']); assert.equal(new URL(lienMaps('Arca Tulum')).searchParams.has('query_place_id'), false);
-  assert.equal(new URL(mapsDe({ cle: 'resto:x', nom: 'Kinich', region: 'Izamal', lat: 20.93, lon: -89.02 })).searchParams.get('query'), 'Kinich Izamal Yucatán');
+  assert.equal(new URL(mapsDe({ cle: 'resto:x', nom: 'Kinich', region: 'Izamal', lat: 20.93, lon: -89.02 })).searchParams.get('query'), 'Kinich, Izamal, Yucatán');
 });
 test('Google : la limite du jour reste sous celle de la clé de démonstration et bloque sans exception', () => {
   const m = new Map(), avant = globalThis.localStorage; globalThis.localStorage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };

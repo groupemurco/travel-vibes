@@ -3,7 +3,7 @@
 // La clé reste dans la mémoire de cet appareil, jamais dans le dépôt ni dans une sauvegarde.
 import { garder } from './donnees.js';
 import { h, ext, nb } from './ui.js';
-import { etatDe, regionDe } from './geo.js';
+import { emplacement, lienMaps } from './emplacement.js';
 // Google met la clé de démonstration en pause après 100 demandes par jour. Le guide s'arrête avant, et partage ce nombre entre les téléphones.
 export const PLAFOND_JOUR = 90, TELEPHONES = [1, 2, 3, 4];
 const pacifique = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -33,10 +33,9 @@ export const trouvailles = () => { const l = garder.lire('trouvailles', []); ret
 export const garderTrouvaille = (id, nom) => garder.ecrire('trouvailles', [...trouvailles().filter((x) => x.id !== id), { id, nom: nom.trim().slice(0, 60), date: jourGoogle() }].slice(-200));
 export const oterTrouvaille = (id) => garder.ecrire('trouvailles', trouvailles().filter((x) => x.id !== id));
 
-// Adresses « Maps URLs » de Google : gratuites, sans clé ni compte. L'identifiant, quand il est connu, ouvre le bon lieu à coup sûr.
-export const lienMaps = (recherche, id) => `https://www.google.com/maps/search/?${new URLSearchParams({ api: 1, query: recherche, ...(id && { query_place_id: id }) })}`;
-export const mapsDe = (o) => lienMaps(`${o.nom} ${o.region ?? ''} ${etatDe(o.region ?? regionDe(o))}`.replace(/ +/g, ' ').trim(), lireGoogle().lieux?.[o.cle]);
-const versMaps = (u, titre = 'Photos, note, avis et menu') => h`<a class="versgoogle" href="${u}" target="_blank" rel="noopener noreferrer"><b>${titre}</b><span>Ouvrir ce lieu dans Google Maps</span></a>`;
+export { lienMaps };
+export const mapsDe = (o) => emplacement(o).fiche;
+const versMaps = (u, titre = 'Emplacement, photos et avis') => h`<a class="versgoogle" href="${u}" target="_blank" rel="noopener noreferrer"><b>${titre}</b><span>Ouvrir ce lieu dans Google Maps</span></a>`;
 export function blocGoogle(o) {
   const g = lireGoogle(), u = mapsDe(o);
   if (!g.cle) return h`<div class="google">${versMaps(u)}</div>`;

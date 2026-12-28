@@ -53,6 +53,8 @@ Copier ou résumer les avis et les photos de Google est interdit ([conditions, a
 
 L'option vit dans `public/google.html`, une page isolée. Le guide s'arrête à 90 demandes par jour, à partager entre les téléphones. La clé reste sur l'appareil, hors du dépôt et des sauvegardes. Ne jamais ajouter de compte de facturation à son projet Google : elle deviendrait une clé payante. L'option n'a pas été essayée avec une vraie clé.
 
+Chaque fiche a un bloc « Mettre sur mon GPS » (`public/js/emplacement.js`) : Google Maps en navigation, Waze, autre GPS du téléphone, position à copier. `LIEUX_MAPS` donne le nom mexicain d'un lieu, une adresse publiée avec sa source, ou le quai de départ d'un traversier. Un commerce part avec son point exact, un lieu approximatif avec son nom.
+
 « Nouveaux lieux » fonctionne sans Google : fiches du guide, tables citées par plusieurs guides, découvertes et OpenStreetMap, triées par preuve puis par distance.
 
 ## Ce que le guide sait trouver seul
