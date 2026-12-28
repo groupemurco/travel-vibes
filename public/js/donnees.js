@@ -1,3 +1,4 @@
+import { DESTINATION } from './destination.js';
 import { distanceKm, REGIONS } from './geo.js';
 import { local } from './heures.js';
 import { adresseCiel, adresseMer, fusionner, pointsMeteo, rangerMeteo } from './meteo.js';
@@ -64,7 +65,7 @@ export async function majHeures(pos) {
   garder.ecrire('heures', D.heures); return true;
 }
 export async function majTaux() { const j = await json('https://api.frankfurter.dev/v1/latest?base=CAD&symbols=MXN,USD'); if (j.rates?.MXN > 1) D.taux = { maj: new Date().toISOString(), date: j.date, mxnParCad: j.rates.MXN, mxnParUsd: j.rates.USD > 0 ? +(j.rates.MXN / j.rates.USD).toFixed(4) : D.taux?.mxnParUsd, source: 'Banque centrale européenne, via Frankfurter' }; }
-export const isoJour = (n) => local(new Date(Date.now() + n * 864e5), 'America/Cancun').iso;
+export const isoJour = (n) => local(new Date(Date.now() + n * 864e5), DESTINATION.fuseau).iso;
 // Une prévision qui arrive n'est pas une donnée manquante : l'écran le dit autrement.
 export const meteoEnRoute = (id) => !D.meteo?.points?.[id] && !D.erreurs.meteo && navigator.onLine;
 export const previsionDe = (id, jour) => D.meteo?.points?.[id]?.jours?.[isoJour(jour)] ?? null;

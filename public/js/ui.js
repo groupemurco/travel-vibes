@@ -1,3 +1,4 @@
+import { DESTINATION } from './destination.js';
 export class Brut { constructor(s) { this.s = s; } toString() { return this.s; } }
 const ech = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const val = (v) => (v instanceof Brut ? v.s : Array.isArray(v) ? v.map(val).join('') : v == null || v === false || v === true ? '' : ech(v));
@@ -26,7 +27,7 @@ const I = {
 };
 export const icone = (n) => h`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n] ?? I.lieu}"/></svg>`;
 
-const TZ = 'America/Cancun';
+const TZ = DESTINATION.fuseau;
 export const nb = (x, d = 0) => Number(x).toLocaleString('fr-CA', { maximumFractionDigits: d });
 export const jourLong = (iso) => new Intl.DateTimeFormat('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
 export const jourCourt = (iso) => new Intl.DateTimeFormat('fr-CA', { weekday: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));

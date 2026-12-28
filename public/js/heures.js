@@ -4,6 +4,8 @@ export function local(date, tz) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(date).map((x) => [x.type, x.value]));
   return { jour: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday), min: +p.hour * 60 + +p.minute, iso: `${p.year}-${p.month}-${p.day}`, heure: +p.hour };
 }
+// Minutes à ajouter à l'heure de « a » pour obtenir celle de « b ». Le Yucatán a une heure de moins que Tulum.
+export function ecart(a, b, date = new Date()) { if (a === b) return 0; const d = local(date, b).min - local(date, a).min; return d > 720 ? d - 1440 : d < -720 ? d + 1440 : d; }
 function jours(txt) {
   const out = new Set();
   for (const m of txt.split(',')) {

@@ -1,32 +1,34 @@
+import { DESTINATION } from './destination.js';
 import { budget } from './decision.js';
 import { D, garder, previsionDe, isoJour } from './donnees.js';
 import { regionDe, REGIONS, trajet, fuseau, hache } from './geo.js';
 import { classer, detour } from './score.js';
-import { ouvert, local } from './heures.js';
+import { ouvert, local, ecart } from './heures.js';
 import { norm } from './assistant.js';
-import { plusJeune, profil } from './profil.js';
+import { affinites, plusJeune, profil, traits } from './profil.js';
+import { relireDepenses } from './depenses.js';
 import { depuisSouvenir, rattacher } from './souvenirs.js';
 
 export const E = {
   gps: null, gpsEtat: 'inconnu', choix: garder.lire('region', null), maison: garder.lire('maison', null),
   favoris: new Set(garder.lire('favoris', [])), visites: garder.lire('visites', {}), observations: garder.lire('observations', []),
-  sorties: garder.lire('sorties', []), notes: garder.lire('notes', {}), listes: garder.lire('listes', null),
+  sorties: garder.lire('sorties', []), depenses: relireDepenses(garder.lire('depenses', [])), notes: garder.lire('notes', {}), listes: garder.lire('listes', null),
   rayon: garder.lire('rayon', 25), q: '', idee: garder.lire('idee', { temps: 0, budget: 0 }),
   filtres: { km: 0, prix: 0, qualite: 0, ouvert: false }, jour: 0, f: {}, conv: [], titres: garder.lire('titres', {}), souvenirs: garder.lire('souvenirs', {}), invite: null,
 };
 export const sauver = (...k) => { for (const x of k) if (!garder.ecrire(x === 'choix' ? 'region' : x, E[x] instanceof Set ? [...E[x]] : E[x])) return false; return true; };
-const TULUM = { lat: 20.2114, lon: -87.4654 };
+const BASE = DESTINATION.depart;
 
-// Position utilisée partout : région choisie, sinon GPS s'il est dans la région, sinon maison, sinon Tulum.
+// Position utilisée partout : région choisie, sinon GPS s'il est dans la région, sinon maison, sinon le point de départ de la destination.
 export function position() {
   if (E.choix?.lat) return { lat: E.choix.lat, lon: E.choix.lon, nom: E.choix.nom, note: 'Endroit choisi' };
   if (E.choix) { const r = REGIONS.find((x) => x.nom === E.choix); if (r) return { lat: r.lat, lon: r.lon, nom: r.nom, note: 'Région choisie' }; }
   if (E.gps && regionDe(E.gps)) return { ...E.gps, nom: regionDe(E.gps), note: 'Position GPS', gps: true };
   if (E.maison) return { ...E.maison, nom: regionDe(E.maison) ?? 'Maison', note: 'Depuis la maison' };
-  return { ...TULUM, nom: 'Tulum', note: E.gps ? 'Hors région, depuis Tulum' : 'Distances depuis Tulum' };
+  return { ...BASE, note: E.gps ? `Hors région, depuis ${BASE.nom}` : `Distances depuis ${BASE.nom}` };
 }
-export const region = () => regionDe(position()) ?? 'Tulum';
-export const idRegion = (pos = position()) => `r:${regionDe(pos) ?? 'Tulum'}`;
+export const region = () => regionDe(position()) ?? BASE.nom;
+export const idRegion = (pos = position()) => `r:${regionDe(pos) ?? BASE.nom}`;
 
 const niveauPrix = (a) => { const p = a.prix; if (a.types.includes('gratuit')) return 0; if (p?.adulte == null) return null; return p.adulte === 0 ? 0 : p.adulte < 200 ? 1 : p.adulte < 600 ? 2 : p.adulte < 1500 ? 3 : 4; };
 export const CATS = {
@@ -121,7 +123,17 @@ export const nbFiltres = () => Object.values(E.filtres).filter(Boolean).length;
 export const mxnVersCad = (m) => (D.taux ? m / D.taux.mxnParCad : null);
 // Même calcul que la fiche. On retient le haut de la fourchette, pour ne pas dépasser un budget.
 export const coutFamille = (a) => { const b = budget({ cle: `activite:${a.id}`, type: 'activite', x: a }); return b ? Math.round(b.total[1]) : null; };
+export const coutRepas = (r) => { const b = budget({ cle: `resto:${r.id}`, type: 'resto', x: r }); return b ? Math.round(b.total[1]) : null; };
+// Ouvert à une heure future, comptée à l'heure du point de départ ? Horaire suivi chaque semaine, sinon inconnu.
+function ouvertA(o, jour, min) {
+  const x = o.h ?? D.fiches?.osm?.[o.id]?.h; if (!x) return null;
+  return ouvert(x, new Date(+new Date(`${isoJour(jour)}T00:00:00${DESTINATION.decalage}`) + (min - ecart(DESTINATION.fuseau, fuseau(position()))) * 6e4), fuseau(o));
+}
+function affinite() {
+  const { s } = affinites({ favoris: E.favoris, notes: E.notes, visites: E.visites, trouver: (c) => tous().get(c) });
+  return (type, id) => { const o = trouver(type, id); return o && type !== 'decouverte' ? Math.max(-20, Math.min(25, traits(o).reduce((a, t) => a + (s[t] ?? 0), 0) * 6)) : 0; };
+}
 export function contexte() {
   const pos = position();
-  return { pos, gps: !!pos.gps, age: plusJeune() ?? (profil().pret ? 99 : 2.5), maintenant: new Date(), heure: local(new Date(), 'America/Cancun').heure, plages: D.plages, activites: D.activites, restos: D.restos, cartes: D.cartes, lieux: D.lieux, taux: D.taux, villes: D.villes, cout: coutFamille, decouvertes: [...tous().values()].filter((o) => o.type === 'decouverte'), rang: (t, id) => rangDe(trouver(t, id))?.e, tous: [...tous().values()], rangDe, faits: new Set(Object.keys(E.visites).filter((k) => k.startsWith('activite:')).map((k) => k.slice(9))), dernier: E.dernier, prevision: (j, p) => previsionDe(idRegion(p), j), classement };
+  return { pos, gps: !!pos.gps, age: plusJeune() ?? (profil().pret ? 99 : 2.5), maintenant: new Date(), heure: local(new Date(), DESTINATION.fuseau).heure, plages: D.plages, activites: D.activites, restos: D.restos, cartes: D.cartes, lieux: D.lieux, taux: D.taux, villes: D.villes, cout: coutFamille, coutRepas, ouvertA, affin: affinite(), prevues: new Set(E.sorties.filter((s) => s.date >= isoJour(0) && s.ref).map((s) => s.ref)), decouvertes: [...tous().values()].filter((o) => o.type === 'decouverte'), rang: (t, id) => rangDe(trouver(t, id))?.e, tous: [...tous().values()], rangDe, faits: new Set(Object.keys(E.visites).filter((k) => k.startsWith('activite:')).map((k) => k.slice(9))), dernier: E.dernier, prevision: (j, p) => previsionDe(idRegion(p), j), classement };
 }

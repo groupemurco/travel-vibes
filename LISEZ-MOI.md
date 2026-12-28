@@ -57,6 +57,16 @@ Chaque fiche a un bloc « Mettre sur mon GPS » (`public/js/emplacement.js`) : G
 
 « Nouveaux lieux » fonctionne sans Google : fiches du guide, tables citées par plusieurs guides, découvertes et OpenStreetMap, triées par preuve puis par distance.
 
+## Organiser une journée, partager, noter ses dépenses
+
+- **Ma journée** (`public/js/concierge.js`, écran dans `journee.js`) : sorties, route, repas, sieste et retour, calculés sur le téléphone. Le calcul écarte les lieux fermés, les dernières entrées dépassées, les plages un jour d'orage et tout ce qui dépasse le budget. « Autre idée » remplace une seule étape. Un prix ou un horaire inconnu est écrit tel quel.
+- **Partage** (`partage.js`) : le plan voyage dans le lien, après le dièse, donc sans compte ni serveur. Il contient des lieux, des dates et des heures. Jamais une note, un budget, un âge ou la maison. La personne qui reçoit le lien doit accepter avant tout ajout.
+- **Dépenses** (`depenses.js`) : en pesos ou en dollars canadiens, avec le taux du jour gardé pour chaque montant. Elles restent sur le téléphone et suivent dans la sauvegarde.
+
+## Une autre destination
+
+`public/js/destination.js` réunit ce qui est propre à la région : villes, îles, fuseaux horaires, point de départ, jours de fermeture. Une autre destination commence par ce fichier et par ses propres données dans `public/data/`.
+
 ## Ce que le guide sait trouver seul
 
 - **Zone** : Quintana Roo, Yucatán et Campeche, selon leurs limites officielles.

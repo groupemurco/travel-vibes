@@ -1,3 +1,4 @@
+import { DESTINATION } from './destination.js';
 import { D, previsionDe, isoJour } from './donnees.js';
 import { E, position, region, idRegion, tous, trouver, passe, distance, classement, qualite, ouvertMaintenant, nbFiltres, mxnVersCad, contexte, TYPES, RANGS, rangDe, notePerso, recents, reperees } from './etat.js';
 import { h, icone, puce, nb, quand, jourLong, jourCourt, ciel, ext, capital } from './ui.js';
@@ -7,6 +8,7 @@ import { choisirActivites } from './assistant.js';
 import { local } from './heures.js';
 import { GROUPES } from './carte.js';
 import { reglages } from './google.js';
+import { bilanDepenses, POSTES } from './depenses.js';
 import { emplacement } from './emplacement.js';
 import { bilan, etatSource, NOMS } from './fraicheur.js';
 import { FRUITS, LIVRAISON, TRANSPORT, PHRASES, FAMILLE, LISTE_BASE } from './pratique.js';
@@ -95,7 +97,7 @@ export function restos() {
 }
 const COM = [['fruiterie,marche', 'Fruits et marchés'], ['supermarche', 'Supermarchés'], ['bio', 'Bio'], ['boucherie', 'Boucheries'], ['poissonnerie', 'Poissonneries'], ['boulangerie', 'Boulangeries'], ['pharmacie', 'Pharmacies'], ['enfants', 'Enfants'], ['eau', 'Eau potable'], ['buanderie', 'Buanderies'], ['depanneur', 'Dépanneurs'], ['essence', 'Essence'], ['banque', 'Banques'], ['glace', 'Crème glacée']];
 export function commerces() {
-  const c = E.f.com ?? COM[0][0], cats = c.split(','), now = local(new Date(), 'America/Cancun'), m = +now.iso.slice(5, 7), fr = FRUITS[m];
+  const c = E.f.com ?? COM[0][0], cats = c.split(','), now = local(new Date(), DESTINATION.fuseau), m = +now.iso.slice(5, 7), fr = FRUITS[m];
   const l = [...tous().values()].filter((o) => (o.type === 'lieu' || o.type === 'decouverte') && cats.includes(o.c) && passe(o) && !distance(o).traversier).map((o) => ({ o, d: distance(o).km, n: notePerso(o.cle) ?? 0, f: ouvertMaintenant(o) }))
     .sort((a, b) => (b.n >= 4) - (a.n >= 4) || a.d + (a.f === false ? 3 : 0) - (b.d + (b.f === false ? 3 : 0))).filter((x, i) => i < 6 || x.d < 25 || x.n >= 4).slice(0, 25).map((x) => x.o);
   return h`<div class="bloc">${segments('commerces')}<h1>Faire les courses</h1><p class="petit">Autour de ${position().nom}, les plus proches d’abord.</p></div>
@@ -142,17 +144,24 @@ export function sortie(s) {
   const i = Math.round((Date.parse(s.date) - Date.parse(isoJour(0))) / 864e5), p = i >= 0 && i < 7 && s.lat ? previsionDe(idRegion(s), i) : null;
   return h`<div class="sortie"><p class="petit">${capital(jourLong(s.date))}, ${s.heure}</p><h3>${s.titre}</h3><p class="petit">${s.budget ? `Budget de ${nb(s.budget)} MXN${cad ? `, environ ${nb(cad)} $ CA` : ''}. ` : ''}${reste ? `${reste} choses à préparer. ` : ''}${s.reservation ? `Réservation : ${s.reservation}. ` : ''}${p ? `Pluie ${p.pluie} %, ${nb(p.tmax)} °C.` : ''}</p><div class="rangee" style="margin-top:.5rem"><button class="puce" data-a="sortie" data-v="${s.id}">Modifier ou cocher</button>${s.ref && h`<button class="puce" data-a="fiche" data-v="${s.ref}">Voir la fiche</button>`}${s.ref && tous().get(s.ref) ? ext(emplacement(tous().get(s.ref)).gps, 'GPS', 'puce') : ''}</div></div>`;
 }
+function depensesVue() {
+  const l = [...E.depenses].sort((a, b) => b.date.localeCompare(a.date)), t = D.taux?.mxnParCad, b = bilanDepenses(l, t), max = b.postes[0]?.[1] ?? 1;
+  return h`<section class="bloc" id="depenses"><h2>Dépenses</h2>${l.length ? h`<p class="somme"><b>${nb(b.cad)} $ CA</b><span class="petit">${nb(b.mxn)} MXN, notés sur ${b.jours} jour${b.jours > 1 ? 's' : ''}${b.sans ? `. ${b.sans} sans taux de change, hors du total` : ''}</span></p>
+    <ul class="postes">${b.postes.map(([k, m]) => h`<li><span>${POSTES[k]}</span><meter min="0" max="${Math.round(max)}" value="${Math.round(m)}" aria-label="${POSTES[k]}"></meter><b>${nb(t ? m / t : m)} ${t ? '$ CA' : 'MXN'}</b></li>`)}</ul>
+    <details><summary>Voir les dépenses (${l.length})</summary><div><ul class="liste">${l.map((d) => h`<li><button class="ligne sans" data-a="depense" data-v="${d.id}"><span><h3>${nb(d.montant, 2)} ${d.devise === 'CAD' ? '$ CA' : 'MXN'}, ${POSTES[d.poste].toLowerCase()}</h3><p class="petit">${capital(jourLong(d.date))}${d.note ? `. ${d.note}` : ''}</p></span></button></li>`)}</ul></div></details>` : h`<p class="petit">Note ce que tu paies, en pesos ou en dollars. Le guide garde le taux du jour et fait le total.</p>`}<button class="btn doux large" data-a="depense" data-v="">Noter une dépense</button></section>`;
+}
 export function plan() {
   const auj = isoJour(0), l = [...E.sorties].sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure)), v = l.filter((s) => s.date >= auj), pas = l.filter((s) => s.date < auj);
   const tot = v.reduce((t, s) => t + (+s.budget || 0), 0), ctx = contexte(), p = previsionDe(idRegion(), 1), bp = classement(1).find((c) => c.note != null && !distance(c.plage).traversier && distance(c.plage).auto <= 60);
   const sug = p ? choisirActivites(ctx, { pos: ctx.pos, jour: 1, minutes: 60, pluie: p.pluie >= 60, n: 1 })[0] : null;
   E.listes ??= structuredClone(Object.fromEntries(Object.entries(LISTE_BASE).map(([k, x]) => [k, x.map((t) => ({ t, ok: false }))])));
-  return h`<div class="bloc pile"><h1>Planifier</h1><div class="rangee"><button class="btn" data-a="sortie" data-v="">Ajouter une sortie</button><button class="btn doux" data-a="itineraire">Créer un itinéraire</button></div></div>
+  return h`<div class="bloc pile"><h1>Planifier</h1><button class="btn" data-a="journee">Organiser une journée</button><div class="rangee"><button class="btn doux" data-a="itineraire">Plusieurs jours</button><button class="btn doux" data-a="sortie" data-v="">Ajouter une sortie</button></div></div>
   ${p ? h`<section class="bloc pile"><h2>Pour demain</h2><p>${ciel(p.code)}, ${nb(p.tmax)} °C, risque de pluie de ${p.pluie} %. ${p.pluie >= 60 ? 'Mieux vaut une sortie à l’abri.' : bp ? `Meilleure plage à moins d’une heure : ${bp.plage.nom}, ${bp.note} sur 100.` : ''}</p>
     <div class="rangee">${p.pluie < 60 && bp ? h`<button class="puce" data-a="planifier" data-v="plage:${bp.plage.id}">Prévoir ${bp.plage.nom}</button>` : ''}${sug ? h`<button class="puce" data-a="planifier" data-v="activite:${sug.a.id}">Prévoir ${sug.a.nom}</button>` : ''}</div></section>` : ''}
-  <section class="bloc"><h2>À venir</h2>${v.length ? h`${v.map(sortie)}<p><b>Budget prévu : ${nb(tot)} MXN</b>${mxnVersCad(tot) ? `, environ ${nb(mxnVersCad(tot))} $ CA` : ''}</p><button class="btn doux" style="margin-top:.75rem" data-a="ics">Envoyer à mon calendrier</button><p class="mini" style="margin-top:.5rem">Les rappels sonnent ensuite dans Calendrier, même sans réseau et application fermée.</p>` : h`<p class="petit">Ajoute une sortie, ou demande un itinéraire de quelques jours. Chaque fiche a aussi un bouton Planifier.</p>`}</section>
+  <section class="bloc"><h2>À venir</h2>${v.length ? h`${v.map(sortie)}<p><b>Budget prévu : ${nb(tot)} MXN</b>${mxnVersCad(tot) ? `, environ ${nb(mxnVersCad(tot))} $ CA` : ''}</p><div class="rangee" style="margin-top:.75rem"><button class="btn doux" data-a="ics">Envoyer à mon calendrier</button>${v.some((s) => s.ref) ? h`<button class="btn doux" data-a="partagerPlan">Partager le plan</button>` : ''}</div><p class="mini" style="margin-top:.5rem">Les rappels sonnent ensuite dans Calendrier, même sans réseau et application fermée.</p>` : h`<p class="petit">Ajoute une sortie, ou demande un itinéraire de quelques jours. Chaque fiche a aussi un bouton Planifier.</p>`}</section>
+  ${depensesVue()}
   <section class="bloc"><h2>À apporter</h2>${Object.entries(E.listes).map(([n, l2]) => h`<details><summary>${n} (${l2.filter((x) => x.ok).length} sur ${l2.length})</summary><div>${l2.map((x, i) => h`<label class="coche ${x.ok ? 'fait' : ''}"><input type="checkbox" data-c="liste" data-k="${n}" data-i="${i}" ${x.ok ? h`checked` : ''}><span>${x.t}</span></label>`)}<form class="demande" data-f="liste" data-k="${n}"><input name="t" aria-label="Ajouter à ${n}" placeholder="Ajouter un article"><button class="btn doux">Ajouter</button></form><button class="puce" data-a="decocher" data-v="${n}">Tout décocher</button></div></details>`)}</section>
-  ${E.favoris.size ? h`<section class="bloc"><h2>Favoris</h2>${liste([...E.favoris].map((c) => tous().get(c)).filter(Boolean), '')}</section>` : ''}
+  ${E.favoris.size ? h`<section class="bloc"><h2>Favoris</h2>${liste([...E.favoris].map((c) => tous().get(c)).filter(Boolean), '')}<button class="btn doux large" data-a="partagerFavoris">Partager mes favoris</button></section>` : ''}
   ${Object.keys(E.visites).length ? h`<section class="bloc"><h2>Déjà visités</h2>${liste(Object.keys(E.visites).map((c) => tous().get(c)).filter(Boolean), '')}</section>` : ''}
   ${pas.length ? h`<section class="bloc"><details><summary>Sorties passées (${pas.length})</summary><div>${pas.reverse().map(sortie)}</div></details></section>` : ''}`;
 }
@@ -209,7 +218,7 @@ export function pratique() {
 }
 export function assistant() {
   return h`<div class="bloc pile"><h1>Réponses du guide</h1>${E.conv.length ? '' : h`<p class="petit">Je réponds avec les données du guide, même hors ligne. Je te dis quand une information manque.</p>`}
-  <div id="conv">${E.conv.map((m, i) => (m.q ? h`<p class="bulle moi2">${m.q}</p>` : h`<div class="bulle guide">${m.r.texte}</div>${m.r.urgence ? tels(D.urgences.numeros.slice(0, 3)) : ''}${m.r.plan?.length ? planJours(m.r, i) : ''}${m.r.cartes?.length ? h`<ul class="liste">${m.r.cartes.map((c) => trouver(c.type, c.id)).filter(Boolean).map((o) => ligne(o))}</ul>` : ''}`))}</div>
+  <div id="conv">${E.conv.map((m, i) => (m.q ? h`<p class="bulle moi2">${m.q}</p>` : h`<div class="bulle guide">${m.r.texte}</div>${m.r.urgence ? tels(D.urgences.numeros.slice(0, 3)) : ''}${m.r.journee ? h`<button class="btn doux" data-a="journee" data-v="${JSON.stringify(m.r.journee)}">Ouvrir la journée</button>` : ''}${m.r.plan?.length ? planJours(m.r, i) : ''}${m.r.cartes?.length ? h`<ul class="liste">${m.r.cartes.map((c) => trouver(c.type, c.id)).filter(Boolean).map((o) => ligne(o))}</ul>` : ''}`))}</div>
   <form class="demande" data-f="demander"><input name="q" aria-label="Ta question" placeholder="Pose ta question" autocomplete="off" enterkeyhint="send"><button class="btn">Demander</button></form></div>`;
 }
 export const planJours = (r, i) => h`${r.plan.map((j) => h`<div class="sortie"><p class="petit">${capital(jourLong(isoJour(j.jour)))}${j.meteo ? `, ${ciel(j.meteo.code).toLowerCase()}, pluie ${j.meteo.pluie} %` : ', météo pas encore connue'}</p><ul class="liste">${[j.matin && trouver(j.matin.type ?? 'activite', j.matin.id), j.apresMidi && trouver(j.apresMidi.type ?? 'activite', j.apresMidi.id), j.repas && trouver('resto', j.repas.id)].filter(Boolean).map((o) => ligne(o))}</ul></div>`)}<button class="btn doux" data-a="ajouterPlan" data-v="${i}">Ajouter ces jours à mon calendrier</button>`;

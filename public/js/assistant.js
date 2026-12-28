@@ -1,5 +1,6 @@
 // Assistant local : il cherche dans les données de l'application, sans service payant et même hors ligne.
 // Il ne répond que ce que les données permettent, et dit quand une information manque.
+import { DESTINATION } from './destination.js';
 import { trajet, REGIONS, regionDe, fmtMin, ile } from './geo.js';
 import { detour } from './score.js';
 import { ouvert } from './heures.js';
@@ -43,9 +44,8 @@ export function trouverNom(q, listes) {
 const phraseTrajet = (t) => (t.traversier ? 'traversier nécessaire' : `environ ${fmtMin(t.auto)} en auto`);
 const rang = { oui: 2, prudence: 1, non: 0 };
 
-// Jours de fermeture connus (0 = dimanche). Vérifiés le 26 décembre 2026.
-const FERME = { 'bacalar-bateau': [3], chankanaab: [0], 'cozumel-puntasur': [0] };
-const jourSemaine = (ctx, n) => new Date(+ctx.maintenant + n * 864e5 - 5 * 36e5).getUTCDay();
+const FERME = DESTINATION.ferme;
+export const jourSemaine = (ctx, n) => new Date(+ctx.maintenant + n * 864e5 - 5 * 36e5).getUTCDay();
 
 export function choisirActivites(ctx, { pos, jour = 0, region = null, minutes = 90, pluie, n = 3, sauf = new Set() }) {
   return ctx.activites.filter((a) => a.enfant.v !== 'non' && !FERME[a.id]?.includes(jourSemaine(ctx, jour)) && !sauf.has(a.id) && (!region || a.region === region))
@@ -67,21 +67,23 @@ export function convient(a, age = 2.5) {
   return age < 5 ? a.enfant.v : a.enfant.v === 'non' ? 'prudence' : 'oui';
 }
 const BONUS = { incontournable: 15, tresor: 12, populaire: 5 };
-// Réunit plages, sorties évaluées et découvertes qui tiennent dans le temps (route comprise) et le budget.
-export function suggerer(ctx, { pos, jour = 0, temps = 240, budget = 0, age = 2.5, n = 4 }) {
+// Plages, sorties évaluées et découvertes possibles ce jour-là, chacune avec sa note. Sert aux suggestions et au concierge.
+export function candidats(ctx, { pos, jour = 0, age = 2.5 }) {
   const p = ctx.prevision(jour, pos), pluie = p?.pluie >= 60, orage = p?.code >= 95, l = [];
-  const ajouter = (type, id, t, place, cout, s, abri) => {
-    if (t.traversier) return; const total = place + 2 * t.auto; if (total > temps || (budget && cout > budget)) return;
-    l.push({ type, id, total, cout, abri, s: s - t.auto * 0.35 - (budget && cout == null ? 20 : 0) + (BONUS[ctx.rang?.(type, id)] ?? 0) + (pluie ? (abri ? 40 : -20) : 0) });
-  };
+  const ajouter = (type, id, x, place, cout, s, abri) => { const t = trajet(pos, x); if (!t.traversier) l.push({ type, id, x, route: t, place, cout, abri, s: s - t.auto * 0.35 + (BONUS[ctx.rang?.(type, id)] ?? 0) + (pluie ? (abri ? 40 : -20) : 0) }); };
   for (const a of ctx.activites) {
     const v = convient(a, age); if (v === 'non' || FERME[a.id]?.includes(jourSemaine(ctx, jour))) continue;
-    ajouter('activite', a.id, trajet(pos, a), minutesDe(a.duree) ?? 120, ctx.cout?.(a) ?? null, rang[v] * 30 - (ctx.faits?.has(a.id) ? 25 : 0), !!a.pluie);
+    ajouter('activite', a.id, a, minutesDe(a.duree) ?? 120, ctx.cout?.(a) ?? null, rang[v] * 30 - (ctx.faits?.has(a.id) ? 25 : 0), !!a.pluie);
   }
-  if (!pluie && !orage) for (const c of ctx.classement(jour)) if (c.note >= 45 && c.baignade !== 'deconseillee') ajouter('plage', c.plage.id, trajet(pos, c.plage), 120, c.plage.prix ? c.plage.prix.mxn * 2 : /publique|gratuit/i.test(c.plage.acces ?? '') ? 0 : null, c.note * 0.7, false);
-  for (const o of ctx.decouvertes ?? []) if (o.x.e && ['voir', 'faire'].includes(o.g)) ajouter('decouverte', o.id, trajet(pos, o), 90, null, age < 5 ? 25 : 40, /musée/i.test(o.x.cat ?? ''));
+  if (!pluie && !orage) for (const c of ctx.classement(jour)) if (c.note >= 45 && c.baignade !== 'deconseillee') ajouter('plage', c.plage.id, { ...c.plage, note: c.note, note2: c.plage.note }, 120, c.plage.prix ? c.plage.prix.mxn * 2 : /publique|gratuit/i.test(c.plage.acces ?? '') ? 0 : null, c.note * 0.7, false);
+  for (const o of ctx.decouvertes ?? []) if (o.x.e && ['voir', 'faire'].includes(o.g)) ajouter('decouverte', o.id, o, 90, null, age < 5 ? 25 : 40, /musée/i.test(o.x.cat ?? ''));
+  return l;
+}
+// Garde ce qui tient dans le temps (route comprise) et le budget.
+export function suggerer(ctx, { pos, jour = 0, temps = 240, budget = 0, age = 2.5, n = 4 }) {
   const max = { plage: 2, decouverte: 2, activite: 9 }, nb = {};
-  return l.sort((a, b) => b.s - a.s).filter((x) => (nb[x.type] = (nb[x.type] ?? 0) + 1) <= max[x.type]).slice(0, n);
+  return candidats(ctx, { pos, jour, age }).map(({ type, id, route, place, cout, abri, s }) => ({ type, id, total: place + 2 * route.auto, cout, abri, s: s - (budget && cout == null ? 20 : 0) }))
+    .filter((x) => x.total <= temps && !(budget && x.cout > budget)).sort((a, b) => b.s - a.s).filter((x) => (nb[x.type] = (nb[x.type] ?? 0) + 1) <= max[x.type]).slice(0, n);
 }
 
 export function itineraire(ctx, { region, jours, debut = 1 }) {
@@ -120,8 +122,9 @@ export function repondre(question, ctx) {
   if (/urgence|hopital|medecin|pediatre|fievre|blesse|ambulance|clinique/.test(q)) {
     return { texte: 'Pour une urgence, appelle le 911. Voici aussi les soins les plus proches trouvés sur la carte. Appelle avant de te déplacer : je ne peux pas confirmer qu’un pédiatre est sur place.', urgence: true, cartes: proches(ctx, ['hopital', 'clinique'], pos, 4, {}) };
   }
+  if (!c.nbJours && !c.region && !ailleurs && /organise|planifi|prepare|programme/.test(q) && /journee|aujourd|demain|apres[- ]midi/.test(q)) return { texte: `Voici ta journée ${c.jour ? `(${quand})` : ''} : sorties, repas et route, avec les heures. Touche « Autre idée » pour changer une étape.`.replace('  ', ' '), journee: { jour: c.jour, ...(/apres[- ]midi/.test(q) && { debut: 840 }) }, cartes: [] };
   if ((c.nbJours && /organise|planifi|itineraire|prevoi|prepare|que faire|programme/.test(q)) || (c.nbJours && c.region)) {
-    const region = c.region ?? regionDe(ctx.pos) ?? 'Tulum', plan = itineraire(ctx, { region, jours: c.nbJours });
+    const region = c.region ?? regionDe(ctx.pos) ?? DESTINATION.depart.nom, plan = itineraire(ctx, { region, jours: c.nbJours });
     const manque = plan.length < c.nbJours ? ` Je n’ai assez d’activités adaptées que pour ${plan.length} jour${plan.length > 1 ? 's' : ''}.` : '';
     const note = region === 'Bacalar' ? ' Le mercredi, les bateaux touristiques ne naviguent pas : l’itinéraire en tient compte.' : region === 'Holbox' ? ' L’auto reste à Chiquilá, prévois le traversier.' : '';
     return { texte: `Voici ${plan.length} jour${plan.length > 1 ? 's' : ''} à ${region}, avec une sortie le matin, la sieste, puis une sortie plus courte.${note}${manque}`, plan, region, cartes: [] };

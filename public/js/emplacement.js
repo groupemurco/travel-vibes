@@ -17,6 +17,11 @@ export const LIEUX_MAPS = {
 };
 const lien = (chemin, x) => `https://www.google.com/maps/${chemin}/?${new URLSearchParams({ api: 1, ...x })}`;
 export const lienMaps = (query, id) => lien('search', { query, ...(id && { query_place_id: id }) });
+// Toute la journée dans Google Maps, dans l'ordre. Depuis un navigateur mobile, Google garantit trois arrêts avant l'arrivée.
+export function parcours(l) {
+  const n = l.map((o) => { const e = emplacement(o); return e.parNom ? e.nom : e.point; });
+  return n.length > 1 && n.length <= 4 ? lien('dir', { destination: n.at(-1), waypoints: n.slice(0, -1).join('|'), travelmode: 'driving' }) : null;
+}
 const court = (n) => (+n).toFixed(5);
 // Le guide connaît assez ses propres fiches pour envoyer leur nom. Un commerce ou une découverte automatique part avec son point exact : un nom courant tomberait sur le voisin.
 export function emplacement(o) {

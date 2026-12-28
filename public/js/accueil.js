@@ -1,4 +1,5 @@
 // Premier écran, recherche et réglage du voyage.
+import { DESTINATION } from './destination.js';
 import { D, previsionDe } from './donnees.js';
 import { E, position, idRegion, tous, trouver, classement, contexte, distance, qualite, rangDe, notePerso, recents } from './etat.js';
 import { h, icone, puce, nb, jourLong, ciel, capital, tete } from './ui.js';
@@ -39,6 +40,7 @@ function idees(ctx) {
   const sel = (k, nom, opts, v) => h`<label class="mot-choix"><span class="cache">${nom}</span><select data-c="idee" data-k="${k}">${opts.map(([x, t]) => h`<option value="${x}" ${x === v ? h`selected` : ''}>${t}</option>`)}</select>${icone('fleche')}</label>`;
   const prix = (x) => (x.cout === 0 ? 'entrée gratuite' : x.cout ? `au plus ${nb(x.cout)} MXN d’entrées` : 'prix à vérifier');
   return h`<section class="bloc" id="idees"><h2>Que faire ?</h2><p class="phrase-choix">${sel('jour', 'Quand', [[0, 'Aujourd’hui'], [1, 'Demain']], jour)}, on a ${sel('temps', 'Temps libre', TEMPS, temps)} et un budget ${sel('budget', 'Budget', BUDGETS, i.budget)}.</p>
+    <button class="btn large organiser" data-a="journee">${icone('plan')}Organiser ma journée</button>
     <p class="petit">${p ? `${ciel(p.code)}, jusqu’à ${nb(p.tmax)} °C, risque de pluie de ${p.pluie} %. ${p.pluie < 60 ? '' : l.some((x) => x.abri) ? 'Les sorties à l’abri passent en premier.' : 'Aucune sortie à l’abri documentée dans ces limites : profite d’une accalmie.'}` : 'Météo non disponible : les suggestions n’en tiennent pas compte.'}</p>
     ${l.length ? rail(l.map((x) => tuile(trouver(x.type, x.id), null, `${fmtMin(x.total)} en tout avec la route, ${prix(x)}.`))) : h`<p class="vide">Rien ne tient dans ces limites près de ${ctx.pos.nom}. Ajoute du temps ou du budget.</p>`}</section>`;
 }
@@ -51,7 +53,7 @@ function choisisPourToi() {
 }
 export function accueil() {
   const ctx = contexte(), pos = ctx.pos, proches = classement(0).filter((c) => c.note != null).map((c) => ({ c, t: trajet(pos, c.plage) })).filter((x) => !x.t.traversier && x.t.auto <= 60).map((x) => x.c);
-  const b = proches[0], k = b?.composantes, now = local(new Date(), 'America/Cancun');
+  const b = proches[0], k = b?.composantes, now = local(new Date(), DESTINATION.fuseau);
   const heures = (D.heures?.h ?? []).filter((x) => x.t >= `${now.iso}T${String(now.heure).padStart(2, '0')}`).slice(0, 12);
   const rest = [...tous().values()].filter((o) => o.type === 'resto' && !(toutPetit() && o.x.enfant === 'non') && !distance(o).traversier && distance(o).auto <= 30).sort((x, y) => detour(y.x).note - detour(x.x).note).slice(0, 6), osm = rest.length < 3 ? procheDe(['resto'], 3 - rest.length) : [];
   const suite = E.sorties.filter((s) => s.date >= now.iso).sort((x, y) => (x.date + x.heure).localeCompare(y.date + y.heure)).slice(0, 2);
@@ -75,7 +77,7 @@ export function accueil() {
 
 /* ---------- Recherche ---------- */
 export function resultats(q) {
-  if (q.trim().length < 2) return h`${rubriques()}<h2>Ou pose une question</h2><div class="pile questions">${['Quelle est la meilleure plage aujourd’hui ?', 'Que faire cet après-midi avec les enfants ?', 'Où manger des tacos à moins de 15 minutes ?', 'Où acheter des fruits frais près de moi ?', 'Organise-moi trois jours à Bacalar.'].map((x) => h`<button class="question" data-a="question" data-v="${x}">${x}</button>`)}</div>`;
+  if (q.trim().length < 2) return h`${rubriques()}<h2>Ou pose une question</h2><div class="pile questions">${['Quelle est la meilleure plage aujourd’hui ?', 'Que faire cet après-midi avec les enfants ?', 'Où manger des tacos à moins de 15 minutes ?', 'Où acheter des fruits frais près de moi ?', 'Organise ma journée de demain.', 'Organise-moi trois jours à Bacalar.'].map((x) => h`<button class="question" data-a="question" data-v="${x}">${x}</button>`)}</div>`;
   const l = chercher([...tous().values()], q, { km: (o) => distance(o).km }), v = chercherVilles(D.villes ?? [], q, position()).slice(0, 2), phrase = q.trim().split(/\s+/).length > 2, plats = chercherPlats(D.cartes, [...tous().values()].filter((o) => o.type === 'resto' && !distance(o).traversier), q, { km: (o) => distance(o).km });
   const demander = h`<button class="question forte" data-a="question" data-v="${q}">Demander au guide : « ${q} »</button>`;
   return h`${phrase ? demander : ''}${v.length ? h`<ul class="liste">${v.map((x) => h`<li><button class="ligne sans" data-a="ville" data-v="${x.lat}|${x.lon}|${x.nom}"><span><h3>${x.nom}</h3><p class="petit">${x.genre}. Placer tout le guide ici</p></span></button></li>`)}</ul>` : ''}

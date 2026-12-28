@@ -34,7 +34,7 @@ export function total({ a: [bas, haut], e }, { groupe: fixe = [0, 0], tete = [0,
 }
 
 // Affinités : ce que tu as gardé, noté ou visité compte plus que ce que tu as coché.
-const traits = (o) => [...new Set([o.type === 'plage' ? 'plage' : null, ...(o.x.types ?? []), ...(o.x.styles ?? []).map((s) => (s === 'mexicain' ? 'tacos' : s))].filter((t) => GOUTS[t]))];
+export const traits = (o) => [...new Set([o.type === 'plage' ? 'plage' : null, ...(o.x.types ?? []), ...(o.x.styles ?? []).map((s) => (s === 'mexicain' ? 'tacos' : s))].filter((t) => GOUTS[t]))];
 export function affinites({ favoris = new Set(), notes = {}, visites = {}, trouver }) {
   const s = Object.fromEntries(P.gouts.map((g) => [g, 2])), pourquoi = {};
   const ajouter = (cle, n, mot) => { const o = trouver(cle); if (!o) return; for (const t of traits(o)) { s[t] = (s[t] ?? 0) + n; if (n > 0) pourquoi[t] ??= `${mot} ${o.nom}`; } };
