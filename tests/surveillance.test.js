@@ -3,7 +3,7 @@ import { bilan, DELAIS, etatSource } from '../public/js/fraicheur.js';
 import { consigner, noter, problemes } from '../scripts/journal.mjs';
 import { rapport, signaler, verifierSite } from '../scripts/surveillance.mjs';
 import { choisir, lireFlux, traduireTitres } from '../scripts/presse.mjs';
-import { coutMois, compter, compte, jourGoogle, limite, limiteJour, plein, regler, TARIFS } from '../public/js/google.js';
+import { compter, compte, compteJour, jourGoogle, lienMaps, limiteJour, mapsDe, plein, regler } from '../public/js/google.js';
 const T = Date.parse('2027-02-01T12:00:00Z'), il = (h) => new Date(T - h * 36e5).toISOString(), sain = () => Object.fromEntries(Object.keys(DELAIS).map((n) => [n, { ok: true, essai: il(2), reussite: il(2) }]));
 test('une panne garde la dernière réussite et compte les échecs', () => {
   let s = noter(undefined, il(9), { detail: 'bien' }); s = noter(s, il(6), { erreur: 'HTTP 500' }); s = noter(s, il(3), { erreur: 'HTTP 502' });
@@ -37,14 +37,18 @@ test('presse : adresse directe, doublons écartés, vieilles nouvelles ignorées
   assert.equal(l.length, 3); const c = choisir(l); assert.deepEqual(c.map((a) => [a.url, a.media, a.direct]), [['https://diario.mx/a', 'diario.mx', true]]);
   let n = 0; await traduireTitres(c, [{ titre: c[0].titre, fr: 'Déjà fait' }], async () => { n++; }); assert.deepEqual([c[0].fr, n], ['Déjà fait', 0]); const d = [{ titre: 'Hola' }]; await traduireTitres(d, [], async () => { throw new Error('limite'); }); assert.equal(d[0].fr, null);
 });
-test('Google : coûts mensuels calculés avec les tarifs publics', () => { assert.deepEqual(coutMois(600), { kit: 0, kitAvance: 0, api: 14 }); assert.deepEqual(coutMois(12000), { kit: 2, kitAvance: 35, api: 688 }); });
-test('Google : le plafond reste sous la part gratuite et bloque sans exception', () => {
+test('Google : aucun parcours payant, seulement des liens directs sans clé', async () => {
+  const vus = []; for (const d of ['../public/js/', '../public/']) for (const f of fs.readdirSync(new URL(d, import.meta.url))) if (/\.(js|html)$/.test(f)) { const t = fs.readFileSync(new URL(d + f, import.meta.url), 'utf8'); if (/console\.cloud\.google|billing-and-pricing|\bAIza/.test(t)) vus.push(f); } assert.deepEqual(vus, []);
+  const u = new URL(lienMaps('Arca Tulum', 'abc')); assert.deepEqual([u.host + u.pathname, u.searchParams.get('api'), u.searchParams.get('query_place_id')], ['www.google.com/maps/search/', '1', 'abc']); assert.equal(new URL(lienMaps('Arca Tulum')).searchParams.has('query_place_id'), false);
+  assert.equal(new URL(mapsDe({ cle: 'resto:x', nom: 'Kinich', region: 'Izamal', lat: 20.93, lon: -89.02 })).searchParams.get('query'), 'Kinich Izamal Yucatán');
+});
+test('Google : la limite du jour reste sous celle de la clé de démonstration et bloque sans exception', () => {
   const m = new Map(), avant = globalThis.localStorage; globalThis.localStorage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
   try {
-    for (const tel of [1, 2, 3, 4]) { regler({ tel }); assert.ok(limite() * tel < Math.min(TARIFS.kit.gratuit, TARIFS.kitAvance.gratuit)); assert.ok(limiteJour() * tel * 31 < TARIFS.kitAvance.gratuit); }
+    for (const tel of [1, 2, 3, 4]) { regler({ tel }); assert.ok(limiteJour() * tel < 100); }
     assert.equal(jourGoogle(new Date('2027-02-01T07:30:00Z')), '2027-01-31'); assert.equal(jourGoogle(new Date('2027-02-01T08:30:00Z')), '2027-02-01');
     regler({ tel: 2, mois: '2020-01', n: 900 }); assert.equal(compte(), 0); assert.equal(compter('r'), true); assert.deepEqual([compte(), JSON.parse(m.get('guide.google')).passe], [1, { '2020-01': 900 }]);
-    regler({ n: limite() }); assert.equal(plein(), true); assert.equal(compter('f'), false); assert.equal(compte(), limite());
+    regler({ nj: limiteJour() }); assert.equal(plein(), true); assert.equal(compter('f'), false); assert.equal(compteJour(), limiteJour());
     regler({ n: 5, nj: 1 }); globalThis.localStorage.setItem = () => { throw new Error('plein'); }; assert.equal(compter('f'), false);
   } finally { globalThis.localStorage = avant; }
 });

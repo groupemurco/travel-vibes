@@ -1,31 +1,64 @@
-// Nouveaux lieux autour de l'endroit choisi, cherchés chez Google seulement quand on touche une rubrique.
-import { E, position } from './etat.js';
-import { h, $, feuille, tete, puce } from './ui.js';
-import { cadreGoogle, compteur, finPlafond, lireGoogle, plein, trouvailles } from './google.js';
+// Nouveaux lieux autour de l'endroit choisi. Tout vient des données libres déjà dans l'appareil : guide, guides de voyage et OpenStreetMap.
+// Google n'est qu'un lien, sauf si une clé de démonstration a été ajoutée.
+import { D } from './donnees.js';
+import { E, distance, ouvertMaintenant, position, recents, reperees, tous } from './etat.js';
+import { h, $, feuille, puce, tete } from './ui.js';
+import { distanceKm } from './geo.js';
+import { cadreGoogle, compteur, lienMaps, lireGoogle, plein, trouvailles } from './google.js';
 import { carteRubrique } from './images.js';
-// Le mot espagnol trouve mieux les petites adresses du coin.
-const MANGER = [['taco', 'Tacos', 'tacos'], ['nopal', 'Cuisine locale', 'comida mexicana tradicional'], ['mer', 'Fruits de mer', 'mariscos'], ['sushi', 'Sushi', 'sushi'], ['table', 'Restaurants', 'restaurantes'], ['cafe', 'Déjeuner', 'desayunos'], ['feu', 'Grillades', 'parrilla'], ['paleta', 'Glaces', 'helados y paletas']];
-const SORTIR = [['cenote', 'Cénotes', 'cenote'], ['palme', 'Plages', 'playa'], ['fleur', 'À voir', 'atracciones turísticas'], ['tortue', 'Pour enfants', 'actividades para niños'], ['fruits', 'Fruiteries', 'frutería'], ['eglise', 'Marchés', 'mercado de comida'], ['feuille', 'Parcs', 'parque']];
-const RAYONS = [1, 3, 10, 25], NOTES = [['', 'Toutes les notes'], ['4', '4 et plus'], ['4.5', '4,5 et plus']];
-const choix = () => ({ km: +(E.f.gkm || 3), note: E.f.gnote ?? '4', ouvert: !!E.f.gouvert, proche: !!E.f.gproche });
-export function decouvrir(segments) {
-  const c = choix(), pos = position(), t = trouvailles(), groupe = (n, l, t) => h`<h2>${n}</h2><div class="cartes" role="group" aria-label="${n}">${l.map(([d, nom, q]) => carteRubrique(d, nom, 'googleAutour', `${q}|${nom}|${q === 'playa' ? 'plage' : t}`))}</div>`;
-  const gardes = t.length ? h`<section class="bloc"><h2>Tes trouvailles</h2><ul class="liste">${t.toReversed().map((x) => h`<li><button class="ligne sans" data-a="googleLieu" data-v="${x.id}"><span><h3>${x.nom}</h3><p class="petit">Photos, avis et itinéraire</p></span></button></li>`)}</ul></section>` : '';
-  const entete = h`<div class="bloc">${segments('decouvrir')}<h1>Nouveaux lieux</h1><p class="petit">Autour de ${pos.nom}, avec les notes, les photos et les avis de Google. Le guide ne les a pas vérifiés.</p></div>`;
-  if (!lireGoogle().cle) return h`${entete}<div class="bloc pile"><p>Il manque ta clé Google sur ce téléphone. Une fois ajoutée, tu cherches ici des tacos, une plage ou un cénote, tu lis les derniers avis et tu gardes le lieu, sans quitter Travel Vibes.</p><button class="btn" data-a="googleActiver">Ajouter ma clé</button></div>`;
-  return h`${entete}${plein() ? h`<div class="bloc"><p class="alerte">Limite de sécurité atteinte ${finPlafond()}. La recherche reprendra seule, sans frais.</p></div>` : h`
-  <div class="bloc pile"><div class="puces" role="group" aria-label="Rayon">${RAYONS.map((r) => puce('googleRayon', r, `${r} km`, c.km === r))}</div><label class="champ">Note Google<select data-c="f" data-k="gnote">${NOTES.map(([v, n]) => h`<option value="${v}" ${v === c.note ? h`selected` : ''}>${n}</option>`)}</select></label>
-  <label class="coche"><input type="checkbox" data-c="f" data-k="gouvert" ${c.ouvert ? h`checked` : ''}><span>Ouvert maintenant</span></label><label class="coche"><input type="checkbox" data-c="f" data-k="gproche" ${c.proche ? h`checked` : ''}><span>Les plus proches d’abord</span></label></div>
-  <div class="bloc">${groupe('Manger', MANGER, 'resto')}</div><div class="bloc">${groupe('Sortir et faire les courses', SORTIR, 'activite')}</div>
-  <div class="bloc"><form class="pile" data-f="googleAutour"><label class="champ">Autre chose<input name="q" type="search" required maxlength="80" placeholder="ramen, garderie, pain au levain" autocomplete="off" enterkeyhint="search"></label><button class="btn">Chercher autour de moi</button></form></div>`}
-  ${gardes}<section class="bloc"><h2>Consommation Google</h2>${compteur()}</section>`;
+import { liste } from './listes.js';
+import { chercher } from './recherche.js';
+const cuisine = (style, mots) => (o) => (o.type === 'resto' ? o.x.styles.includes(style) : o.c === 'resto' && mots.test(`${o.x.k ?? ''} ${o.nom}`)), sortie = (type, c) => (o) => o.x.types?.includes(type) || o.c === c, cat = (...c) => (o) => c.includes(o.c);
+// Dessin, nom, mots espagnols pour Google Maps, puis ce qui en fait partie dans les données du guide.
+export const RUBRIQUES = {
+  tacos: ['taco', 'Tacos', 'tacos', cuisine('tacos', /taco|taquer|birria|carnitas/i)], local: ['nopal', 'Cuisine locale', 'comida mexicana tradicional', cuisine('mexicain', /mexican|regional|yucat|local\b/i)],
+  mer: ['mer', 'Fruits de mer', 'mariscos', cuisine('fruits de mer', /seafood|fish|marisc|ceviche|pescad/i)], sushi: ['sushi', 'Sushi', 'sushi', cuisine('sushi', /sushi|japanese/i)],
+  tables: ['table', 'Restaurants', 'restaurantes', (o) => o.type === 'resto' || o.c === 'resto'], matin: ['cafe', 'Déjeuner', 'desayunos', (o) => cuisine('déjeuner', /breakfast|brunch|desayun/i)(o) || o.c === 'cafe'],
+  feu: ['feu', 'Grillades', 'parrilla', cuisine('steakhouse', /steak|argentin|grill|parrill|barbecue|asador/i)], glaces: ['paleta', 'Glaces', 'helados y paletas', (o) => o.c === 'glace' || /ice_cream|helad|palet/i.test(o.x.k ?? '')],
+  cenotes: ['cenote', 'Cénotes', 'cenote', sortie('cenote', 'cenote')], plages: ['palme', 'Plages', 'playa', (o) => o.type === 'plage' || o.c === 'plage'],
+  voir: ['fleur', 'À voir', 'atracciones turísticas', (o) => (o.type === 'activite' && !o.x.types.includes('cenote')) || ['voir', 'faire'].includes(o.g) || o.c === 'attraction'],
+  enfants: ['tortue', 'Pour enfants', 'actividades para niños', (o) => (o.type === 'activite' && o.x.enfant.v === 'oui') || ['jeux', 'eauparc'].includes(o.c)],
+  fruits: ['fruits', 'Fruiteries', 'frutería', cat('fruiterie')], marches: ['eglise', 'Marchés', 'mercado', cat('marche')], parcs: ['feuille', 'Aires de jeux', 'parque infantil', cat('jeux')],
+};
+const MANGER = ['tacos', 'local', 'mer', 'sushi', 'tables', 'matin', 'feu', 'glaces'], SORTIR = ['cenotes', 'plages', 'voir', 'enfants', 'fruits', 'marches', 'parcs'], RAYONS = [1, 3, 10, 25], MAX = 20;
+const choix = () => ({ km: +(E.f.gkm || 3), ouvert: !!E.f.gouvert });
+// Ce que le guide connaît le mieux passe devant, puis le plus proche. Une île accessible par bateau n'est pas « autour ».
+const PREUVE = { resto: 0, activite: 0, plage: 0, decouverte: 1, lieu: 2 };
+export function autour(test, { km, ouvert } = choix()) {
+  const p = position(), cites = new Set(reperees().map((o) => o.cle)), rang = (o) => (cites.has(o.cle) ? 1 : PREUVE[o.type]);
+  return [...tous().values()].filter((o) => test(o) && distanceKm(p, o) <= km && !distance(o).traversier && (!ouvert || ouvertMaintenant(o) === true)).sort((a, b) => rang(a) - rang(b) || distanceKm(p, a) - distanceKm(p, b));
 }
-const poser = (d, titre, params) => { const z = $('[data-cadre]', d); z.replaceChildren(cadreGoogle(titre, params)); };
-export function chercherAutour(q, nom = q, genre = 'autre') {
-  const c = choix(), p = position(), sous = `À moins de ${c.km} km de ${p.nom}${c.note ? `, note de ${c.note.replace('.', ',')} et plus` : ''}${c.ouvert ? ', ouverts maintenant' : ''}`;
-  feuille(() => h`<div class="fiche">${tete(nom, sous)}<div class="google" data-cadre></div></div>`, nom, { cle: `google:${q}`, apres: (d) => poser(d, `Résultats Google : ${nom}`, { m: 'liste', q, t: genre, lat: p.lat.toFixed(5), lon: p.lon.toFixed(5), km: c.km, ...(c.note && { note: c.note }), ...(c.ouvert && { ouvert: 1 }), ...(c.proche && { proche: 1 }) }) });
+const versMaps = (q, nom) => h`<a class="versgoogle" href="${lienMaps(`${q} ${position().nom}`)}" target="_blank" rel="noopener noreferrer"><b>${nom} dans Google Maps</b><span>Photos, notes et avis récents</span></a>`;
+export function decouvrir(segments) {
+  const c = choix(), pos = position(), t = trouvailles(), g = lireGoogle(), groupe = (n, l) => h`<div class="bloc"><h2>${n}</h2><div class="cartes" role="group" aria-label="${n}">${l.map((k) => carteRubrique(RUBRIQUES[k][0], RUBRIQUES[k][1], 'autour', k))}</div></div>`;
+  const cites = reperees().filter((o) => !distance(o).traversier && distance(o).km <= 60).sort((a, b) => distance(a).km - distance(b).km).slice(0, 6), neufs = recents().slice(0, 6), gardes = t.toReversed().map((x) => h`<li><button class="ligne sans" data-a="googleLieu" data-v="${x.id}"><span><h3>${x.nom}</h3><p class="petit">${g.cle ? 'Note, heures et itinéraire' : 'Ouvrir dans Google Maps'}</p></span></button></li>`);
+  return h`<div class="bloc">${segments('decouvrir')}<h1>Nouveaux lieux</h1><p class="petit">Autour de ${pos.nom}. Les adresses des guides d’abord, puis tout ce que les cartes libres connaissent.</p></div>
+  <div class="bloc pile"><div class="puces" role="group" aria-label="Rayon">${RAYONS.map((r) => puce('googleRayon', r, `${r} km`, c.km === r))}</div><label class="coche"><input type="checkbox" data-c="f" data-k="gouvert" ${c.ouvert ? h`checked` : ''}><span>Ouvert maintenant</span></label></div>
+  ${D.complet ? '' : h`<p class="petit bloc" role="status">Chargement des commerces et des découvertes…</p>`}${groupe('Manger', MANGER)}${groupe('Sortir et faire les courses', SORTIR)}
+  <div class="bloc"><form class="pile" data-f="autour"><label class="champ">Autre chose<input name="q" type="search" required maxlength="80" placeholder="ramen, pizza, pharmacie" autocomplete="off" enterkeyhint="search"></label><button class="btn">Chercher autour de moi</button></form></div>
+  ${cites.length ? h`<section class="bloc"><h2>Repérées par plusieurs guides</h2><p class="petit">Pas encore de fiche complète, mais au moins deux guides de voyage en parlent.</p>${liste(cites)}</section>` : ''}
+  ${neufs.length ? h`<section class="bloc"><h2>Nouveau dans le coin</h2><p class="petit">Ajoutés récemment à OpenStreetMap. Confirme avant d’y aller.</p>${liste(neufs)}</section>` : ''}
+  ${gardes.length ? h`<section class="bloc"><h2>Tes trouvailles</h2><ul class="liste">${gardes}</ul></section>` : ''}${g.cle ? h`<section class="bloc"><h2>Consommation Google</h2>${compteur()}</section>` : ''}`;
+}
+// Ouverte avant l'arrivée des commerces, la liste se complète toute seule ensuite.
+let attente = null;
+export function autourArrive() { const d = $('#feuille'), a = attente; attente = null; if (a && d.open && d.getAttribute('aria-label') === a.nom) voirAutour(a.k, a.texte); }
+export function voirAutour(k, texte) {
+  const c = choix(), p = position(), [, nom, q, test] = RUBRIQUES[k] ?? [, texte, texte], g = lireGoogle();
+  const trouves = test ? autour(test) : chercher([...tous().values()].filter((o) => distanceKm(p, o) <= c.km && !distance(o).traversier && (!c.ouvert || ouvertMaintenant(o) === true)), texte, { km: (o) => distanceKm(p, o), max: 60 });
+  const vide = `Rien trouvé dans les données libres à moins de ${c.km} km${c.ouvert ? ', avec un horaire qui le confirme ouvert' : ''}. Élargis le rayon ou regarde dans Google Maps.`;
+  attente = D.complet ? null : { k, texte, nom };
+  feuille(() => h`<div class="fiche">${tete(nom, `À moins de ${c.km} km de ${p.nom}${c.ouvert ? ', ouverts maintenant' : ''}`)}${versMaps(q, nom)}
+    ${g.cle && !plein() ? h`<button class="btn doux large" data-a="googleAutour" data-v="${q}|${nom}">Chercher avec Google ici même</button>` : ''}
+    ${trouves.length > MAX ? h`<p class="petit">Les ${MAX} premiers sur ${trouves.length}. Réduis le rayon pour voir plus près.</p>` : ''}${D.complet ? '' : h`<p class="petit" role="status">Chargement des autres adresses…</p>`}${trouves.length || D.complet ? liste(trouves.slice(0, MAX), vide) : ''}</div>`, nom, { cle: `autour:${k ?? texte}` });
+}
+const poser = (d, titre, params) => $('[data-cadre]', d).replaceChildren(cadreGoogle(titre, params));
+export function chercherAutour(q, nom = q) {
+  const c = choix(), p = position();
+  feuille(() => h`<div class="fiche">${tete(nom, `Résultats de Google, à moins de ${c.km} km de ${p.nom}`)}<div class="google" data-cadre></div></div>`, nom, { cle: `google:${q}`, apres: (d) => poser(d, `Résultats Google : ${nom}`, { m: 'liste', q, lat: p.lat.toFixed(5), lon: p.lon.toFixed(5), km: c.km, ...(c.ouvert && { ouvert: 1 }) }) });
 }
 export function ouvrirTrouvaille(id) {
   const x = trouvailles().find((t) => t.id === id); if (!x) return;
+  if (!lireGoogle().cle || plein()) { window.open(lienMaps(x.nom, id), '_blank', 'noopener'); return; }
   feuille(() => h`<div class="fiche">${tete(x.nom, 'Ta trouvaille, en direct de Google')}<div class="google" data-cadre></div></div>`, x.nom, { cle: `google:${id}`, apres: (d) => poser(d, `Fiche Google : ${x.nom}`, { m: 'lieu', id }) });
 }

@@ -13,7 +13,7 @@ But : montrer le vrai lieu. Une belle photo d'un autre endroit est une fausse in
 2. Flickr, photo sous licence libre repérée puis vérifiée sur sa page. Son moteur de recherche refuse les robots.
 3. Photos fournies par la famille ou par l'établissement, avec accord écrit.
 
-Interdites : Google Images, Instagram, TripAdvisor, site du restaurant sans accord, banque d'images présentée comme le lieu, image générée. Les photos Google ne passent que par le composant officiel, à la demande.
+Interdites : Google Images, Instagram, TripAdvisor, site du restaurant sans accord, banque d'images présentée comme le lieu, image générée. Les photos Google se voient seulement dans Google Maps, par un lien direct.
 
 ## Méthode
 
@@ -40,7 +40,7 @@ Interdites : Google Images, Instagram, TripAdvisor, site du restaurant sans acco
 
 ## Photos Google
 
-Seul le composant officiel les montre, en direct, dans `google.html`. Aucune adresse, aucun fichier et aucune description tirée d'une photo Google n'entre dans le dépôt.
+Le projet reste sans carte de crédit : les photos des clients s'ouvrent dans Google Maps, par un lien sur chaque fiche. Aucune adresse, aucun fichier et aucune description tirée d'une photo Google n'entre dans le dépôt.
 
 ## Règles contre l'invention
 

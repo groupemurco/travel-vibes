@@ -39,30 +39,21 @@ Les prix, horaires et textes des fiches sont rédigés dans `scripts/contenu.mjs
 - **Personnalisation** : `public/js/profil.js`. Groupe, âges, goûts et rythme restent dans le téléphone. Aucune valeur de départ ne décrit une personne réelle.
 - **Photos** : `node scripts/photos-commons.mjs` réunit des candidates libres de Wikimedia Commons, puis le choix et les légendes vont dans `scripts/galeries-choix.json` (lancer ensuite `galeries-choisies.mjs`, `contenu.mjs` et `version.mjs`). Auteur, licence et lien sont affichés sous chaque photo. Sans photo libre du lieu, la fiche garde une couverture en couleur et le dit.
 
-## Photos et avis Google (facultatif, désactivé)
+## Google, sans carte de crédit
 
-Évaluation faite le 26 décembre 2026 dans la documentation officielle.
+Règle du projet : ni abonnement, ni carte de crédit, ni risque de facturation. Vérifié dans la documentation officielle le 27 décembre 2026.
 
-| Question | Réponse |
-|---|---|
-| Copier ou résumer les avis et photos Google ? | Interdit : pas d'extraction, pas de conservation, pas de contenu dérivé ([conditions, article 3.2.3](https://cloud.google.com/maps-platform/terms)). Seul l'identifiant du lieu peut être gardé. |
-| Places API avec notre carte ? | Interdit avec une carte qui n'est pas de Google ([conditions propres aux services](https://cloud.google.com/maps-platform/terms/maps-service-terms)). |
-| Solution permise | Places UI Kit, le composant officiel, utilisable avec ou sans carte Google. Il montre photos, note, prix, horaires, affluence, avis et résumé d'avis de Google. |
-| Coût du composant | 10 000 demandes gratuites par mois, puis 1 $ US par 1 000 ([tarifs](https://developers.google.com/maps/billing-and-pricing/pricing)). Une carte de crédit est exigée. |
-| Coût avec avis du plus récent au plus ancien | [Composant avancé](https://developers.google.com/maps/documentation/javascript/places-ui-kit/advanced-place-details) : 5 000 gratuites par mois, puis 5 $ US par 1 000. Le seul utilisé pour les fiches. Une recherche de nouveaux lieux emploie le composant simple. |
-| Essai sans carte de crédit | [Clé de démonstration](https://developers.google.com/maps/demo-key) : 100 demandes par jour, pour essayer seulement. Photos et avis des visiteurs peuvent manquer. |
-| Coût de l'API brute | 25 $ US par 1 000 fiches avec avis et 7 $ US par 1 000 photos, après 1 000 gratuites de chaque. Écartée. |
-| Statut | Produit encore expérimental chez Google : il peut changer. |
+| Fonction | Sans carte ? | Usage dans le guide |
+|---|---|---|
+| [Liens Google Maps](https://developers.google.com/maps/documentation/urls/get-started) | Oui, sans clé ni compte | Partout : fiche, menu, prix, avis, heures ou photos manquants, recherche autour de soi |
+| [Clé de démonstration](https://developers.google.com/maps/demo-key) | Oui, 100 demandes par jour puis pause | En option, dans Pratique. Google la réserve aux essais. Photos et avis des clients exclus |
+| Places API, Maps Embed API, Places UI Kit avec une clé ordinaire | Non, un compte de facturation est exigé | Écartés |
 
-Le composant est prêt dans `public/google.html`, une page isolée. Sans clé, rien n'est envoyé à Google. Avec une clé, il se charge quand son bloc devient visible dans une fiche. L'écran « Nouveaux lieux » cherche autour de l'endroit choisi, une demande par recherche, et ne garde que l'identifiant et un nom écrit à la main. La clé reste sur l'appareil, hors du dépôt et des sauvegardes.
+Copier ou résumer les avis et les photos de Google est interdit ([conditions, article 3.2.3](https://cloud.google.com/maps-platform/terms)). Seul l'identifiant d'un lieu peut être gardé.
 
-Trois freins contre les frais :
+L'option vit dans `public/google.html`, une page isolée. Le guide s'arrête à 90 demandes par jour, à partager entre les téléphones. La clé reste sur l'appareil, hors du dépôt et des sauvegardes. Ne jamais ajouter de compte de facturation à son projet Google : elle deviendrait une clé payante. L'option n'a pas été essayée avec une vraie clé.
 
-1. L'application s'arrête à 4 600 demandes par mois et 150 par jour, à partager entre les téléphones qui utilisent la clé (réglage dans Pratique, deux par défaut). Le plafond compte toutes les demandes ensemble, sous la plus petite part gratuite. Aucun bouton ne permet de le dépasser. Les jours suivent l'heure du Pacifique, comme chez Google.
-2. Dans Google Cloud, une limite de 150 par jour est le seul vrai plafond. La documentation ne confirme pas qu'elle existe pour Places UI Kit : à vérifier dans la page Quotas avant de créer la clé. Le compte d'essai gratuit de 90 jours n'est jamais facturé sans passage volontaire au compte payant. Une alerte ne suffit pas : une [alerte de budget](https://developers.google.com/maps/billing-and-pricing/manage-costs) prévient mais ne coupe rien.
-3. La clé est [restreinte](https://developers.google.com/maps/api-security-best-practices) à l'adresse du site et aux seules API utilisées.
-
-Les étapes sont écrites dans Pratique, « Photos et avis Google ». Google exige une page publique de conditions et de confidentialité : `public/confidentialite.html`. L'ensemble n'a pas été essayé avec une vraie clé.
+« Nouveaux lieux » fonctionne sans Google : fiches du guide, tables citées par plusieurs guides, découvertes et OpenStreetMap, triées par preuve puis par distance.
 
 ## Ce que le guide sait trouver seul
 
@@ -70,6 +61,8 @@ Les étapes sont écrites dans Pratique, « Photos et avis Google ». Google exi
 - **Découvertes** : pages Wikivoyage des trois États et Wikidata. Un lieu est gardé s'il est décrit ou touristique, écarté s'il est vide, fermé, hors sujet, ou si c'est un commerce décrit il y a plus de trois ans et introuvable sur la carte.
 - **Incontournable** : UNESCO, étoile Michelin ou présence dans au moins 20 éditions de Wikipédia et projets liés. **Populaire** : de 6 à 19. **Trésor caché** : décrit par une source comme calme, local, familial ou peu connu. Sans preuve, aucune étiquette.
 - **Fermetures** : un lieu qui quitte OpenStreetMap ou la liste des étoiles déclenche un avertissement « à confirmer », jamais une suppression silencieuse.
+- **Menus officiels** : chaque lundi, les pages des menus sont relues. Un plat retiré disparaît de la fiche, un prix que le restaurant se met à publier y apparaît avec sa date, un fichier PDF remplacé est signalé.
+- **Guides qui citent une table** : 39 pages de guides relues chaque lundi, avec un lien vers chacune. Deux guides indépendants et un repère sur la carte suffisent pour proposer une nouvelle table.
 - **Guide Michelin** : son site interdit la lecture automatique. Les étoiles sont comparées à la liste publique de Wikipédia ; les autres distinctions viennent de la presse et se mettent à jour à la main.
 - **Non automatique** : qualité de l'eau (communiqués de Cofepris), évaluation avec un tout-petit, prix des lieux découverts.
 
@@ -83,7 +76,7 @@ La clé reste dans GitHub et n'est jamais envoyée au téléphone. Vingt-six app
 
 ## Vie privée
 
-Profil, favoris, notes, sorties et adresse de la maison restent sur le téléphone. La position arrondie (environ 100 m) est envoyée à OSRM pour le temps de route et, arrondie à 1 km, à Open-Meteo pour la météo. Le code et les données publiques ne contiennent ni nom, ni adresse. Si l'option Google est activée, le nom du lieu consulté est envoyé à Google quand le bloc Google s'affiche.
+Profil, favoris, notes, sorties et adresse de la maison restent sur le téléphone. La position arrondie (environ 100 m) est envoyée à OSRM pour le temps de route et, arrondie à 1 km, à Open-Meteo pour la météo. Le code et les données publiques ne contiennent ni nom, ni adresse. Un lien Google Maps n'envoie rien avant d'être touché. Si l'option Google est activée, le nom du lieu consulté est envoyé à Google quand son bloc est chargé.
 
 Pour vérifier avant un envoi, écrire les mots à ne jamais publier dans `prive.txt` (un par ligne, ignoré par Git) : `npm test` échoue si l'un d'eux apparaît dans un fichier public.
 

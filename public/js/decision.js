@@ -6,6 +6,7 @@ import { capital, h, nb, quand, icone } from './ui.js';
 import { aCombien, libelleAge, profil, toutPetit, total } from './profil.js';
 import { couvertureDessin, vignetteDessin } from './images.js';
 import { fmtKm, fmtMin } from './geo.js';
+import { mapsDe } from './google.js';
 
 export const synthese = (o) => { const s = D.syntheses?.[o.cle]; return s?.ref ? D.syntheses[s.ref] : s ?? null; };
 const cleSynthese = (o) => D.syntheses?.[o.cle]?.ref ?? o.cle;
@@ -111,16 +112,23 @@ export function carte(o) {
     <p class="mini">Prix en pesos. ${c.tiers ? h`Relevés par ${page(c.pages[0], c.tiers)} sur le menu, pas publiés par le restaurant` : 'Lus sur le menu du restaurant'}${c.date ? `, daté ${c.date.length > 7 ? 'du' : 'de'} ${c.date.length > 7 ? quand(c.date) : new Date(`${c.date}-15`).toLocaleDateString('fr-CA', { month: 'long', year: 'numeric' })}` : ''}, le ${quand(c.lu)}. ${c.n ?? ''} ${e ?? ''}</p></div>`;
 }
 const page = (u, n) => h`<a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>`;
+// Des plats du menu officiel, sans prix. Le contrôle du lundi retire ceux qui n'y sont plus et ajoute le prix quand le restaurant le publie.
+function extraits(o) {
+  const t = o.x.table, k = D.sources?.menus?.[o.id], l = (t?.plats ?? []).filter(([n]) => !k?.partis?.includes(n)), prix = k?.etat === 'vu' ? k.prix ?? {} : {}; if (!l.length) return '';
+  return h`<div class="carte-resto"><h4>Au menu</h4><ul>${l.map(([n, f]) => (prix[n] ? plat({ n, f, p: [prix[n]] }) : h`<li><span><b lang="es">${n}</b><span>${f}</span></span></li>`))}</ul><p class="mini">Extraits du menu officiel${Object.keys(prix).length ? `. Prix relevés automatiquement sur sa page le ${quand(k.date)}` : h`, qui n’affiche pas ses prix. ${page(mapsDe(o), 'Voir les prix sur Google Maps')}`}. ${k?.etat === 'vu' && !k.prix ? `Plats toujours au menu le ${quand(k.date)}.` : ''}${k?.etat === 'doute' ? `Le menu a beaucoup changé depuis le ${quand(k.date)} : fie-toi à la page du restaurant.` : ''}${k?.etat === 'change' ? `Le fichier du menu a été remplacé depuis le ${quand(k.date)}.` : ''}</p></div>`;
+}
+const cites = (o) => D.reperes?.cites?.[o.id] ?? [];
 export function aTable(o) {
-  const s = synthese(o), t = o.x.table ?? {}, web = `https://www.google.com/search?q=${encodeURIComponent(`${o.nom} ${o.region} menú`)}`, menus = t.menus ?? [];
+  const s = synthese(o), t = o.x.table ?? {}, menus = t.menus ?? [];
   return h`<section id="s-table"><h3>À table</h3><p class="cuisine">${capital(o.x.styles.join(', '))}</p>
     ${s?.th.plats ? h`<div class="plats"><h4>Ce que les clients recommandent</h4><p>${s.th.plats.t}${refs(s.th.plats, s)}</p></div>` : h`<p class="petit">Aucun plat ne revient assez souvent dans les sources lues pour être recommandé.</p>`}
-    ${carte(o)}${menus.length ? h`<div class="rangee">${menus.map((m, i) => h`<a class="btn ${i ? 'doux' : ''}" href="${m.u}" target="_blank" rel="noopener noreferrer">${m.n}</a>`)}</div><p class="mini">${t.tiers ? `Menu relevé par ${t.tiers}, pas par le restaurant.` : 'Menu publié par le restaurant.'} Lien vérifié le ${quand(t.lu)}.${t.note ? ` ${t.note}` : ''}</p>`
-    : h`<p class="petit">${t.note ? `${t.note} ` : ''}Aucun menu officiel en ligne trouvé. ${page(web, 'Chercher le menu')}</p>`}</section>`;
+    ${cites(o).length ? h`<p class="petit">Nommé par ${cites(o).length > 1 ? `${cites(o).length} guides` : 'un guide'} : ${cites(o).map(([n, u], i) => h`${i ? ', ' : ''}${page(u, n)}`)}. Contrôlé chaque lundi.</p>` : ''}
+    ${carte(o)}${extraits(o)}${menus.length ? h`<div class="rangee">${menus.map((m, i) => h`<a class="btn ${i ? 'doux' : ''}" href="${m.u}" target="_blank" rel="noopener noreferrer">${m.n}</a>`)}</div><p class="mini">${t.tiers ? `Menu relevé par ${t.tiers}, pas par le restaurant.` : 'Menu publié par le restaurant.'} Lien vérifié le ${quand(t.lu)}.${t.note ? ` ${t.note}` : ''}</p>`
+    : h`<p class="petit">${t.note ? `${t.note} ` : ''}Aucun menu officiel en ligne trouvé. ${page(mapsDe(o), 'Voir le menu et les plats sur Google Maps')}</p>`}</section>`;
 }
 export function ambiance(o) {
   const a = o.x.table?.ambiance;
-  return h`<div class="ambiance"><h4>Ambiance</h4>${a ? h`<p>${a.t}</p><p class="mini">Selon ${page(a.u, a.n)}.</p>` : h`<p class="nv">Non vérifiée. Les photos récentes sur Google en donnent une idée.</p>`}</div>`;
+  return h`<div class="ambiance"><h4>Ambiance</h4>${a ? h`<p>${a.t}</p><p class="mini">Selon ${page(a.u, a.n)}.</p>` : h`<p class="nv">Non vérifiée. ${page(mapsDe(o), 'Voir les photos récentes sur Google Maps')}</p>`}</div>`;
 }
 const CHAISE = { true: 'Chaise haute sur place.', false: 'Pas de chaise haute.' };
 export function toutPetitBloc(o, chaise) {
@@ -134,7 +142,7 @@ export function toutPetitBloc(o, chaise) {
 
 /* ---------- Budget ---------- */
 export function tableBudget(o, controle) {
-  const s = synthese(o), b = budget(o); if (!b) return h`<section id="s-prix"><h3>Budget</h3><p class="nv">Non vérifié. Aucun prix assez fiable n’a été trouvé, donc aucun n’est affiché.</p>${s?.rn ? h`<p class="mini">${s.rn.t}${refs(s.rn, s)}</p>` : ''}</section>`;
+  const s = synthese(o), b = budget(o); if (!b) return h`<section id="s-prix"><h3>Budget</h3><p class="nv">Non vérifié. Aucun prix assez fiable n’a été trouvé, donc aucun n’est affiché. ${page(mapsDe(o), 'Voir les prix sur Google Maps')}</p>${s?.rn ? h`<p class="mini">${s.rn.t}${refs(s.rn, s)}</p>` : ''}</section>`;
   const li = (t, v, n) => h`<tr><th scope="row">${t}${n ? h`<span class="mini">${n}</span>` : ''}</th><td>${v}</td></tr>`;
   const m = (a, c) => { if (!c) return 'Gratuit'; const x = somme(a, c); return h`${x.mxn}<span class="mini">${x.cad}</span>`; };
   const ex = (x) => { const q = [x.a, x.b].map((n) => enMxn(n, x.dev)); return q[0] == null ? `${plage2(x.a, x.b)} $ US` : m(...q); };

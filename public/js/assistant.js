@@ -175,7 +175,7 @@ export function repondre(question, ctx) {
   if (ctx.cartes && /mang|trouver|gouter|envie|plat|menu/.test(q) && !CUISINES.some(([re]) => re.test(q))) {
     const ici = ctx.restos.filter((r) => (c.region ? r.region === c.region : !trajet(pos, r).traversier && trajet(pos, r).auto <= (c.minutes ?? 75)));
     const l = chercherPlats(ctx.cartes, ici, c.region ? q.replace(norm(c.region), ' ') : q, { km: (r) => trajet(pos, r).km, max: 3 });
-    if (l.length) return { texte: `D’après les menus que j’ai lus ${ou} : ${l.map(({ o, x }) => `${x.n} chez ${o.nom}, ${x.p[0]}${x.p[1] && x.p[1] !== x.p[0] ? ` à ${x.p[1]}` : ''} MXN${x.r ? ' (plat recommandé)' : ''}`).join(' ; ')}. Les prix peuvent avoir changé depuis.`, cartes: l.map(({ o }) => ({ type: 'resto', id: o.id })) };
+    if (l.length) return { texte: `D’après les menus que j’ai lus ${ou} : ${l.map(({ o, x }) => `${x.n} chez ${o.nom}, ${x.p.length ? `${x.p[0]}${x.p[1] && x.p[1] !== x.p[0] ? ` à ${x.p[1]}` : ''} MXN` : 'prix non publié'}${x.r ? ' (plat recommandé)' : ''}`).join(' ; ')}. Les prix peuvent avoir changé depuis.`, cartes: l.map(({ o }) => ({ type: 'resto', id: o.id })) };
   }
   if (/manger|resto|restaurant|souper|diner|dejeuner|brunch|taco|sushi|steak|michelin|ceviche|fruits de mer/.test(q)) {
     const cui = CUISINES.find(([re]) => re.test(q)), max = c.minutes ?? 30;

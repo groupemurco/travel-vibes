@@ -11,11 +11,11 @@ import { adresseCiel, adresseMer, pointsMeteo, rangerMeteo } from '../public/js/
 import { compacterLieux } from './lieux.mjs';
 import { associer, aVerifier, disparus, juger, nouveaux, texte } from './enrichir.mjs';
 import { compacterVilles } from './villes.mjs';
-import { juger as jugerSynthese, jugerCarte, jugerFichier, lirePages, marqueDe } from './verifier-sources.mjs';
+import { juger as jugerSynthese, jugerCarte, jugerFichier, jugerMenu, lirePages, marqueDe } from './verifier-sources.mjs';
 import { collecter, DEVISE } from './amadeus.mjs';
 import { choisir, lireFlux, RECHERCHES, traduireTitres } from './presse.mjs';
 import { consigner, noter } from './journal.mjs';
-import { GUIDES, reperer } from './reperage.mjs';
+import { citer, GUIDES, reperer } from './reperage.mjs';
 import { assembler, hache, lireEtoiles, lireListes, lireWikidata, propre, REQUETE_WIKIDATA } from './decouvertes.mjs';
 
 const DATA = new URL('../public/data/', import.meta.url);
@@ -167,20 +167,23 @@ const taches = {
   // Cherche de bonnes tables absentes du guide : nommées par au moins deux guides indépendants et présentes sur la carte libre.
   async reperage() {
     const l = await lire('lieux.json'), c = await lire('contenu.json'), avant = await lire('reperes.json'), maintenant = new Date().toISOString(); if (!l || !c) throw new Error('données de base absentes');
-    const r = reperer({ pages: await lirePages(GUIDES.map((g) => g.u)), lieux: l.lieux, restos: c.restos, avant, maintenant });
+    const pages = await lirePages(GUIDES.map((g) => g.u)), r = reperer({ pages, lieux: l.lieux, restos: c.restos, avant, maintenant });
     if (r.lus < GUIDES.length / 3 || r.liste.length < (avant?.liste?.length ?? 0) * 0.5) throw new Error(`réponse incomplète (${r.lus} guides lus)`);
-    await ecrire('reperes.json', { maj: maintenant, guides: GUIDES.length, lus: r.lus, liste: r.liste });
-    return `${r.lus} guides lus sur ${GUIDES.length}, ${r.liste.length} tables repérées, ${r.liste.filter((x) => x.vu === maintenant).length} nouvelles`;
+    const cites = citer({ pages, restos: c.restos, avant: avant?.cites });
+    await ecrire('reperes.json', { maj: maintenant, guides: GUIDES.length, lus: r.lus, liste: r.liste, cites });
+    return `${r.lus} guides lus sur ${GUIDES.length}, ${r.liste.length} tables repérées, ${r.liste.filter((x) => x.vu === maintenant).length} nouvelles, ${Object.keys(cites).length} tables du guide citées`;
   },
   // Relit chaque page citée par les synthèses d'avis. Les textes ne changent jamais ici : seul leur état de preuve change.
   async syntheses() {
     const s = await lire('syntheses.json'), ancien = await lire('sources.json'), maintenant = new Date().toISOString(); if (!s) throw new Error('synthèses absentes');
-    const cs = Object.entries(await lire('cartes.json') ?? {}), xs = Object.entries(s).filter(([, x]) => !x.ref), pages = await lirePages([...xs.flatMap(([, x]) => x.src.map((y) => y.u)), ...cs.filter(([, c]) => !c.pdf).flatMap(([, c]) => c.pages)]), lues = Object.values(pages).filter((p) => p.t).length;
+    const ms = ((await lire('contenu.json'))?.restos ?? []).filter((r) => r.table?.plats && r.table.menus?.length).map((r) => [r.id, r.table.plats, r.table.menus.map((m) => m.u)]), pdf = (u) => /\.pdf$/i.test(u);
+    const cs = Object.entries(await lire('cartes.json') ?? {}), xs = Object.entries(s).filter(([, x]) => !x.ref), pages = await lirePages([...xs.flatMap(([, x]) => x.src.map((y) => y.u)), ...cs.filter(([, c]) => !c.pdf).flatMap(([, c]) => c.pages), ...ms.flatMap(([, , us]) => us.filter((u) => !pdf(u)))]), lues = Object.values(pages).filter((p) => p.t).length;
     if (!lues) throw new Error('réseau indisponible');
     const lieux = Object.fromEntries(xs.map(([k, x]) => [k, jugerSynthese(x, pages, ancien?.lieux?.[k], maintenant)])), n = (e) => Object.values(lieux).filter((l) => l.etat === e).length;
     const cartes = Object.fromEntries(await Promise.all(cs.map(async ([k, c]) => { const a = ancien?.cartes?.[k], f = c.pdf && c.pages.find((u) => /\.(pdf|png|jpe?g)$/i.test(u)); return [k, c.pdf ? (f ? jugerFichier(await marqueDe(f), a, maintenant) : { etat: 'main', date: null }) : jugerCarte(c, pages, a, maintenant)]; })));
-    await ecrire('sources.json', { maj: maintenant, pages: Object.keys(pages).length, lues, lieux, cartes });
-    return `${lues} pages relues sur ${Object.keys(pages).length}, ${n('vu')} lieux aux prix confirmés, ${n('doute')} à revoir, ${Object.values(cartes).filter((c) => ['vu', 'inchange'].includes(c.etat)).length} cartes sur ${cs.length} contrôlées`;
+    const menus = Object.fromEntries(await Promise.all(ms.map(async ([k, plats, us]) => { const a = ancien?.menus?.[k], f = us.find(pdf); return [k, f ? jugerFichier(await marqueDe(f), a, maintenant) : jugerMenu(plats, { t: us.map((u) => pages[u]?.t ?? '').join(' ') }, a, maintenant)]; })));
+    await ecrire('sources.json', { maj: maintenant, pages: Object.keys(pages).length, lues, lieux, cartes, menus });
+    return `${lues} pages relues sur ${Object.keys(pages).length}, ${n('vu')} lieux aux prix confirmés, ${n('doute')} à revoir, ${Object.values(cartes).filter((c) => ['vu', 'inchange'].includes(c.etat)).length} cartes sur ${cs.length} et ${Object.values(menus).filter((c) => ['vu', 'inchange'].includes(c.etat)).length} menus sans prix sur ${ms.length} contrôlés`;
   },
   // Repère les liens officiels disparus. Un refus du robot (403, 429) ne compte pas comme une panne.
   async liens() {

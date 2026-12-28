@@ -2,7 +2,7 @@ import { D, chargerBase, chargerReste, majMeteo, majHeures, majTaux, meteoEnVol,
 import { E, sauver, position, region, tous, trouver, contexte, consolider, coutFamille, reindexer } from './etat.js';
 import { suivreVersion } from './version.js';
 import { ouvrirGoogle, regler, reglerCle, garderTrouvaille, trouvailles } from './google.js';
-import { chercherAutour, decouvrir, ouvrirTrouvaille } from './decouvrir.js';
+import { chercherAutour, decouvrir, ouvrirTrouvaille, voirAutour, autourArrive } from './decouvrir.js';
 import { h, $, icone, feuille, fermer, preparerFeuille, tete, dire, nb } from './ui.js';
 import { ETATS, REGIONS, regionDe, fmtKm } from './geo.js';
 import { repondre, itineraire } from './assistant.js';
@@ -151,9 +151,7 @@ const A = {
   installer: async () => { const i = E.invite; if (!i) return; E.invite = null; i.prompt(); await i.userChoice.catch(() => {}); dessiner(); },
   cadrer: (v, b) => b.classList.toggle('entier'),
   google: (v, b) => ouvrirGoogle(tous().get(v), b),
-  googleTout: (v, b) => { b.closest('.google').classList.remove('court'); b.remove(); },
-  googleAutour: (v) => chercherAutour(...v.split('|')), googleLieu: ouvrirTrouvaille, googleRayon: (v) => { E.f.gkm = v; dessiner(); },
-  googleActiver: () => { cible = '#google'; aller('pratique'); },
+  autour: (v) => voirAutour(v), googleAutour: (v) => chercherAutour(...v.split('|')), googleLieu: ouvrirTrouvaille, googleRayon: (v) => { E.f.gkm = v; dessiner(); },
   googleRetirer: () => { reglerCle(null); dire('Clé retirée de cet appareil.'); dessiner(); },
   exporter: () => partager(JSON.stringify({ guide: 1, profil: profil(), date: new Date().toISOString(), favoris: [...E.favoris], visites: E.visites, observations: E.observations, sorties: E.sorties, notes: E.notes, souvenirs: E.souvenirs, listes: E.listes, maison: E.maison, trouvailles: trouvailles() }), `travel-vibes-${isoJour(0)}.json`, 'application/json', 'Copie enregistrée dans tes téléchargements.'),
 };
@@ -189,8 +187,8 @@ document.addEventListener('change', async (e) => {
 document.addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f, e.submitter)), n = f.dataset.f;
   if (n === 'demander') { document.activeElement?.blur(); demander(d.q); f.reset(); }
-  else if (n === 'google') { reglerCle(d.cle.trim()); f.reset(); dire('Activé. Les photos et avis Google s’affichent maintenant dans les fiches.'); dessiner(); }
-  else if (n === 'googleAutour') { document.activeElement?.blur(); if (d.q.trim()) chercherAutour(d.q.trim().replaceAll('|', ' ')); }
+  else if (n === 'google') { reglerCle(d.cle.trim()); f.reset(); dire('Activé. La note et les heures de Google s’ouvrent maintenant dans les fiches.'); dessiner(); }
+  else if (n === 'autour') { document.activeElement?.blur(); if (d.q.trim()) voirAutour(null, d.q.trim().replaceAll('|', ' ')); }
   else if (n === 'liste') { if (d.t.trim()) { E.listes[f.dataset.k].push({ t: d.t.trim(), ok: false }); sauver('listes'); document.activeElement?.blur(); dessiner(); } }
   else if (n === 'note') { E.notes[f.dataset.k] = { ...(d.f && { f: +d.f }), ...(d.p && { p: +d.p }), ...(d.q && { q: +d.q }), t: d.t, date: isoJour(0) }; enr('Ta note est enregistrée.', 'notes'); fermer(); dessiner(); }
   else if (n === 'sortie') {
@@ -242,7 +240,7 @@ async function demarrer() {
   // Les vignettes plus bas laissent d'abord passer la grande photo.
   const vignettes = () => { D.images = true; document.querySelectorAll('img[data-plus]').forEach((i) => { i.src = i.dataset.plus; }); };
   const pret = partage || page() !== 'accueil' ? Promise.resolve() : Promise.race([direct.then(meteoEnVol).then(photo), new Promise((r) => setTimeout(r, 2500))]);
-  pret.then(vignettes); pret.then(chargerReste).then(() => { reindexer(); consolider(); rafraichir(); cartesArrivees(); if (partage && !$('#feuille').open) fiche(partage); }).catch(() => {});
+  pret.then(vignettes); pret.then(chargerReste).then(() => { reindexer(); consolider(); rafraichir(); cartesArrivees(); autourArrive(); if (partage && !$('#feuille').open) fiche(partage); }).catch(() => {});
   if (partage && tous().has(partage)) fiche(partage);
   const perm = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
   if (perm?.state === 'granted') demarrerGps();

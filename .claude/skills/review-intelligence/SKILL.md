@@ -10,7 +10,7 @@ But : expliquer pourquoi un lieu plaît ou déçoit. Une moyenne de 4,7 ne dit n
 ## Sources permises
 
 - Blogues, guides, presse, site officiel, recueils publics ouverts à la lecture.
-- **Jamais** les avis Google, TripAdvisor ou Yelp. Les conditions de Google (article 3.2.3) interdisent de les copier, de les conserver et d'en tirer un nouveau contenu. Leur affichage passe seulement par le composant officiel (`public/google.html`).
+- **Jamais** les avis Google, TripAdvisor ou Yelp. Les conditions de Google (article 3.2.3) interdisent de les copier, de les conserver et d'en tirer un nouveau contenu. On y mène par un lien direct vers Google Maps.
 
 ## Méthode
 

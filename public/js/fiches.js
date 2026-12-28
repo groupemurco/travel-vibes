@@ -7,7 +7,7 @@ import { enFrancais } from './heures.js';
 import { detour, NIVEAUX } from './score.js';
 import { MICH, PRIX } from './listes.js';
 import { aTable, ambiance, autour, avis, bonASavoir, doutePrix, galerie, photosDe, provenance, reperes, suivreGalerie, synthese, tableBudget, toutPetitBloc, verdict } from './decision.js';
-import { blocGoogle, surveillerGoogle } from './google.js';
+import { blocGoogle, mapsDe, surveillerGoogle } from './google.js';
 import { APPAREIL } from './appareil.js';
 import { profil, toutPetit } from './profil.js';
 
@@ -15,9 +15,9 @@ const NV = h`<em class="nv">Non vérifié</em>`;
 const src = (d) => d?.source && h`<span class="mini">${d.url ? h`<a href="${d.url}" target="_blank" rel="noopener noreferrer">${d.source}</a>` : d.source}${d.date ? `, ${quand(d.date)}` : ''}${d.confiance ? `. Confiance ${d.confiance}.` : ''}</span>`;
 const rang = (t, v, s) => h`<div><dt>${t}</dt><dd>${v ?? NV}${src(s)}</dd></div>`;
 // Ce qui est connu d'abord. Ce qui manque tient dans une phrase, au lieu d'une colonne de « Non vérifié ».
-function grille(l) {
+function grille(l, o) {
   const x = l.filter(Boolean), oui = x.filter((r) => r[1] != null && r[1] !== ''), non = x.filter((r) => r[1] == null || r[1] === '');
-  return h`${oui.length ? h`<dl>${oui.map((r) => rang(...r))}</dl>` : ''}${non.length ? h`<p class="inconnus">Non vérifié : ${non.map((r) => r[0].toLowerCase()).join(', ')}.</p>` : ''}`;
+  return h`${oui.length ? h`<dl>${oui.map((r) => rang(...r))}</dl>` : ''}${non.length ? h`<p class="inconnus">Non vérifié : ${non.map((r) => r[0].toLowerCase()).join(', ')}.${o ? h` <a href="${mapsDe(o)}" target="_blank" rel="noopener noreferrer">Voir sur Google Maps</a>` : ''}</p>` : ''}`;
 }
 const ouiNon = (v) => (v === true ? 'Oui' : v === false ? 'Non' : null);
 const numero = (t) => t.split(/[;,]/)[0].trim(), appel = (t) => h`<a href="tel:${numero(t).replace(/[^\d+]/g, '')}">${numero(t)}</a>`;
@@ -59,26 +59,26 @@ const lien = (u, t) => u && (D.liens?.morts?.includes(u) ? h`Le site officiel ne
 const chaise = (o) => (o.x.chaiseHaute ?? { yes: true, no: false }[suivi(o)?.b]);
 const famille = () => toutPetit() || !profil().pret;
 function guidee(o, { apercu, milieu = '', avant = '', infos }) {
-  const resto = o.type === 'resto', sansPhoto = !photosDe(o).length, g = blocGoogle(o, recherche(o), sansPhoto), av = avis(o);
+  const resto = o.type === 'resto', sansPhoto = !photosDe(o).length, g = blocGoogle(o), av = avis(o);
   const l = [['s-apercu', 'Aperçu'], [resto ? 's-table' : 's-prix', resto ? 'À table' : 'Prix'], ['s-avis', 'Avis'], ['s-avant', 'Avant d’y aller'], ['s-infos', 'Infos']];
   return h`${verdict(o)}${reperes(o)}${entete(o)}${sansPhoto ? g : ''}${gestes(o)}${sommaire(l)}
     <section id="s-apercu"><h3 class="cache">Aperçu</h3>${apercu}</section>${milieu}${tableBudget(o, (b) => (b.source ? controle(o) : doutePrix(o)))}
-    <section id="s-avis">${av || h`<h3>Ce qu’en disent les visiteurs</h3><p class="petit">Pas assez de sources libres pour en faire une synthèse honnête.</p>`}${sansPhoto ? '' : g}</section>
+    <section id="s-avis">${av || h`<h3>Ce qu’en disent les visiteurs</h3><p class="petit">Pas assez de sources libres pour en faire une synthèse honnête. <a href="${mapsDe(o)}" target="_blank" rel="noopener noreferrer">Lire les avis sur Google Maps</a></p>`}${sansPhoto ? '' : g}</section>
     <section id="s-avant"><h3>Avant d’y aller</h3>${avant}${bonASavoir(o)}</section>
     <section id="s-infos"><h3>Renseignements</h3>${infos}</section>${autour(o)}${provenance(o)}${maNote(o)}`;
 }
 const sortie = (o) => guidee(o, {
   apercu: h`<p>${o.x.desc}</p>${famille() ? toutPetitBloc(o) : ''}`,
-  avant: grille([heures(o), ['Durée', o.x.duree], ['Âge minimum', o.x.ageMin?.v, o.x.ageMin]]),
-  infos: grille([['Stationnement', o.x.stationnement?.v, o.x.stationnement], ['Site officiel', lien(o.x.lien, 'Réserver ou vérifier')]]),
+  avant: grille([heures(o), ['Durée', o.x.duree], ['Âge minimum', o.x.ageMin?.v, o.x.ageMin]], o),
+  infos: grille([['Stationnement', o.x.stationnement?.v, o.x.stationnement], ['Site officiel', lien(o.x.lien, 'Réserver ou vérifier')]], o),
 });
 function table(o) {
   const x = o.x, d = detour(x), w = x.table?.site ?? suivi(o)?.w, t = tel(o);
   return guidee(o, {
     apercu: h`<p>${x.desc}</p>${ambiance(o)}${toutPetitBloc(o, chaise(o))}`,
     milieu: aTable(o),
-    avant: grille([heures(o), ['Réserver', t ? appel(t) : w ? h`<a href="${w}" target="_blank" rel="noopener noreferrer">Sur le site du restaurant</a>` : null]]),
-    infos: grille([!synthese(o)?.r && x.prixNiveau && ['Niveau de prix', h`${PRIX[x.prixNiveau]} ${x.prixNote}<span class="mini">Fourchette indicative, montant exact non vérifié.</span>`], w && ['Site', lien(w, 'Site du restaurant')], x.lien && (x.michelin || !w) && [x.michelin ? 'Guide Michelin' : 'Site', lien(x.lien, x.michelin ? 'Voir la sélection' : 'Ouvrir le site')], x.guides.length && ['Cité par', x.guides.map((g) => h`<a style="display:block" href="${g.url}" target="_blank" rel="noopener noreferrer">${g.nom}</a>`)], ['Note du guide', h`${d.note} sur 100<span class="mini">${d.preuves.length ? `Tient compte de : ${d.preuves.map(([, p]) => p.replace(/^Recommandé par /, '')).join(', ')}.` : 'Pas encore de preuve indépendante.'} Les étoiles Google n’y entrent pas.</span>`]]),
+    avant: grille([heures(o), ['Réserver', t ? appel(t) : w ? h`<a href="${w}" target="_blank" rel="noopener noreferrer">Sur le site du restaurant</a>` : null]], o),
+    infos: grille([!synthese(o)?.r && x.prixNiveau && ['Niveau de prix', h`${PRIX[x.prixNiveau]} ${x.prixNote}<span class="mini">Fourchette indicative, montant exact non vérifié.</span>`], w && ['Site', lien(w, 'Site du restaurant')], x.lien && (x.michelin || !w) && [x.michelin ? 'Guide Michelin' : 'Site', lien(x.lien, x.michelin ? 'Voir la sélection' : 'Ouvrir le site')], x.guides.length && ['Cité par', x.guides.map((g) => h`<a style="display:block" href="${g.url}" target="_blank" rel="noopener noreferrer">${g.nom}</a>`)], ['Note du guide', h`${d.note} sur 100<span class="mini">${d.preuves.length ? `Tient compte de : ${d.preuves.map(([, p]) => p.replace(/^Recommandé par /, '')).join(', ')}.` : 'Pas encore de preuve indépendante.'} Les étoiles Google n’y entrent pas.</span>`]], o),
   });
 }
 const NOMC = { vagues: 'Vagues', sargasses: 'Sargasses', enfant: 'Facilité avec un tout-petit', meteo: 'Météo', services: 'Services' };
@@ -91,18 +91,18 @@ function plage(o, j) {
   <p class="petit">Prévision, pas un état en direct. Le drapeau et le sauveteur ont toujours raison.</p>
   ${p.eau === 'mer' ? h`<div class="pile"><h4>Tu y es ? Note les sargasses</h4><div class="rangee">${NIVEAUX.map((n, i) => h`<button class="puce" data-a="observer" data-v="${p.id}" data-n="${i}">${n}</button>`)}</div></div>` : ''}`;
   return guidee(o, { apercu: jour,
-    avant: grille([['Accès', p.acces], ['Stationnement', p.stationnement?.v ?? p.stationnement], ['Sauveteurs', ouiNon(p.sauveteurs?.v), p.sauveteurs]]),
-    infos: grille([['Vent', v ? `${nb(v.vent)} km/h, rafales ${nb(v.rafales)} km/h` : null, v && recu], ['Météo', v ? `${ciel(v.code)}, ${nb(v.tmin)} à ${nb(v.tmax)} °C, pluie ${v.pluie} %` : null, v && recu], [p.eau === 'lagune' ? 'Température de la lagune' : 'Température de l’eau', eau != null ? `${nb(eau, 1)} °C` : null, eau != null && { ...recu, source: 'Open-Meteo Marine, température de surface au large' }], ['Qualité de l’eau', p.eauQualite ? h`${p.eauQualite.v ? 'Conforme au dernier contrôle connu' : h`<b>Non conforme</b> au dernier contrôle connu`}` : null, p.eauQualite], ['Toilettes', ouiNon(p.toilettes)], ['Restaurants', ouiNon(p.restaurants)], ['Chaises', ouiNon(p.chaises)], p.sources?.length && ['Décrit par', p.sources.map((s) => h`<a style="display:block" href="${s.url}" target="_blank" rel="noopener noreferrer">${s.nom}</a>`)]]) });
+    avant: grille([['Accès', p.acces], ['Stationnement', p.stationnement?.v ?? p.stationnement], ['Sauveteurs', ouiNon(p.sauveteurs?.v), p.sauveteurs]], o),
+    infos: grille([['Vent', v ? `${nb(v.vent)} km/h, rafales ${nb(v.rafales)} km/h` : null, v && recu], ['Météo', v ? `${ciel(v.code)}, ${nb(v.tmin)} à ${nb(v.tmax)} °C, pluie ${v.pluie} %` : null, v && recu], [p.eau === 'lagune' ? 'Température de la lagune' : 'Température de l’eau', eau != null ? `${nb(eau, 1)} °C` : null, eau != null && { ...recu, source: 'Open-Meteo Marine, température de surface au large' }], ['Qualité de l’eau', p.eauQualite ? h`${p.eauQualite.v ? 'Conforme au dernier contrôle connu' : h`<b>Non conforme</b> au dernier contrôle connu`}` : null, p.eauQualite], ['Toilettes', ouiNon(p.toilettes)], ['Restaurants', ouiNon(p.restaurants)], ['Chaises', ouiNon(p.chaises)], p.sources?.length && ['Décrit par', p.sources.map((s) => h`<a style="display:block" href="${s.url}" target="_blank" rel="noopener noreferrer">${s.nom}</a>`)]], o) });
 }
 /* ---------- Fiches trouvées automatiquement ---------- */
 function decouverte(o) {
   const x = o.x, t = texteDe(x), visite = ['voir', 'faire'].includes(o.g);
-  return h`${entete(o)}${t ? h`<div><p id="desc" ${t.en ? h`lang="en"` : ''}>${t.t}</p>${t.en ? h`<button class="puce" style="margin-top:.5rem" data-a="traduireFiche" data-v="${o.cle}">Traduire en français</button>` : t.auto ? h`<p class="mini">Traduction automatique de l’anglais.</p>` : ''}</div>` : ''}${gestes(o)}${blocGoogle(o, recherche(o))}
+  return h`${entete(o)}${t ? h`<div><p id="desc" ${t.en ? h`lang="en"` : ''}>${t.t}</p>${t.en ? h`<button class="puce" style="margin-top:.5rem" data-a="traduireFiche" data-v="${o.cle}">Traduire en français</button>` : t.auto ? h`<p class="mini">Traduction automatique de l’anglais.</p>` : ''}</div>` : ''}${gestes(o)}${blocGoogle(o)}
     <dl>${visite ? rang('Avec un tout-petit', null, { source: 'Le guide n’a pas évalué ce lieu. Vérifie l’accès et la sécurité avant d’y aller.' }) : ''}${x.ho ? rang('Heures', enFrancais(x.ho), { source: 'OpenStreetMap', url: osmUrl(x.i), confiance: 'moyenne' }) : rang('Heures', x.h ? h`<span lang="en">${x.h}</span>` : null, x.h && { source: 'Wikivoyage, en anglais', confiance: 'faible' })}${rang('Prix', x.p ? h`<span lang="en">${x.p}</span>` : null, x.p && { source: `Wikivoyage, en anglais${x.an ? `, fiche de ${x.an}` : ''}`, confiance: 'faible' })}${rang('Téléphone', x.t ? appel(x.t) : null)}${x.u ? rang('Site', lien(x.u, 'Ouvrir le site')) : ''}${rang('Sources', x.src.map((s) => h`<a style="display:block" href="${s.u}" target="_blank" rel="noopener noreferrer">${s.n}</a>`))}</dl>${maNote(o)}`;
 }
 function lieu(o) {
   const x = o.x;
-  return h`${disparu(o) ? h`<p class="alerte">Ce lieu n’est plus dans les données du guide. Tu l’avais gardé, alors il reste ici. Vérifie qu’il existe encore avant d’y aller.</p>` : ''}${gestes(o)}${repere(o) ? h`<section class="bloc"><h3>Repérée par ${repere(o).g.length} guides</h3><p>${repere(o).g.map(([n, u], i) => h`${i ? ', ' : ''}<a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>`)}.</p><p class="mini">Trouvée automatiquement le ${quand(repere(o).vu.slice(0, 10))}. Aucune fiche complète encore : confirme l’horaire avant d’y aller.</p></section>` : ''}${blocGoogle(o, recherche(o))}<dl>${rang('Heures', x.h ? enFrancais(x.h) : null)}${rang('Téléphone', x.t ? appel(x.t) : null)}${x.w ? rang('Site', h`<a href="${x.w}" target="_blank" rel="noopener noreferrer">Ouvrir le site</a>`) : ''}${x.a ? rang('Adresse', x.a) : ''}${x.k ? rang('Cuisine', capital(x.k.replace(/[;_]/g, ' '))) : ''}${o.c === 'resto' ? rang('Chaise haute', x.b ? { yes: 'Oui', no: 'Non' }[x.b] ?? null : null) : ''}${x.r ? rang('Accès roulant', { yes: 'Oui', no: 'Non', limited: 'En partie' }[x.r] ?? null) : ''}${rang('Source', h`OpenStreetMap<span class="mini">${x.d ? `Fiche modifiée le ${quand(x.d)}. ` : ''}Confiance moyenne : appelle avant un long trajet.</span>`)}</dl>${maNote(o)}`;
+  return h`${disparu(o) ? h`<p class="alerte">Ce lieu n’est plus dans les données du guide. Tu l’avais gardé, alors il reste ici. Vérifie qu’il existe encore avant d’y aller.</p>` : ''}${gestes(o)}${repere(o) ? h`<section class="bloc"><h3>Repérée par ${repere(o).g.length} guides</h3><p>${repere(o).g.map(([n, u], i) => h`${i ? ', ' : ''}<a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>`)}.</p><p class="mini">Trouvée automatiquement le ${quand(repere(o).vu.slice(0, 10))}. Aucune fiche complète encore : confirme l’horaire avant d’y aller.</p></section>` : ''}${blocGoogle(o)}<dl>${rang('Heures', x.h ? enFrancais(x.h) : null)}${rang('Téléphone', x.t ? appel(x.t) : null)}${x.w ? rang('Site', h`<a href="${x.w}" target="_blank" rel="noopener noreferrer">Ouvrir le site</a>`) : ''}${x.a ? rang('Adresse', x.a) : ''}${x.k ? rang('Cuisine', capital(x.k.replace(/[;_]/g, ' '))) : ''}${o.c === 'resto' ? rang('Chaise haute', x.b ? { yes: 'Oui', no: 'Non' }[x.b] ?? null : null) : ''}${x.r ? rang('Accès roulant', { yes: 'Oui', no: 'Non', limited: 'En partie' }[x.r] ?? null) : ''}${rang('Source', h`OpenStreetMap<span class="mini">${x.d ? `Fiche modifiée le ${quand(x.d)}. ` : ''}Confiance moyenne : appelle avant un long trajet.</span>`)}</dl>${maNote(o)}`;
 }
 
 // Une fiche de restaurant ouverte avant la carte des plats se complète quand elle arrive.

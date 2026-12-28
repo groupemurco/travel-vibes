@@ -30,13 +30,28 @@ export function jugerCarte(c, pages, ancien, maintenant) {
   const repere = ancien?.liste ?? null, perdus = (repere ?? prix).filter((n) => !vus.includes(n)).length, ok = repere ? perdus <= Math.max(1, repere.length * 0.1) : vus.length >= prix.length * 0.6;
   return ok ? { etat: 'vu', date: maintenant, liste: vus, sur: prix.length } : { etat: 'doute', date: ancien?.etat === 'doute' ? ancien.date : maintenant, ...(repere && { liste: repere }), sur: prix.length };
 }
+// Un menu officiel sans prix : le robot retient les plats qu'il sait lire sur la page, retire ceux qui disparaissent et relève les prix si le restaurant se met à les afficher.
+const lisse = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&#8217;|&rsquo;|[’‘`´]/g, "'").replace(/&nbsp;|&amp;/g, ' ').replace(/\s+/g, ' ').toLowerCase();
+export function prixDuMenu(t, noms) {
+  if (/\busd\b|us\$/.test(t)) return {};
+  const ou = noms.map((n) => [n, t.indexOf(lisse(n))]).filter(([, i]) => i >= 0), r = {};
+  for (const [n, i] of ou) { const d = i + lisse(n).length, fin = Math.min(d + 140, ...ou.map(([, j]) => j).filter((j) => j >= d)), m = t.slice(d, fin).match(/\$\s?(\d{1,2}[ ,]?\d{3}|\d{2,3})(?!\d)|(?<!\d)(\d{2,4})\s?(?:mxn|pesos)/), p = m && +(m[1] ?? m[2]).replace(/\D/g, ''); if (p >= 20 && p <= 3000) r[n] = p; }
+  return Object.keys(r).length >= Math.max(2, ou.length / 2) ? r : {};
+}
+export function jugerMenu(plats, page, ancien, maintenant) {
+  const noms = plats.map(([n]) => n), t = page?.t && lisse(page.t), la = t ? noms.filter((n) => t.includes(lisse(n))) : [], base = [...new Set([...(ancien?.base ?? []).filter((n) => noms.includes(n)), ...la])];
+  if (!t || !base.length) return { etat: 'illisible', date: null, ...ancien, essai: maintenant };
+  const partis = base.filter((n) => !la.includes(n)); if (partis.length > base.length / 2) return { etat: 'doute', date: ancien?.etat === 'doute' ? ancien.date : maintenant, base };
+  const prix = prixDuMenu(t, la); return { etat: 'vu', date: maintenant, base, ...(partis.length && { partis }), ...(Object.keys(prix).length && { prix }) };
+}
 // Un menu en PDF ne se lit pas ici, mais on sait s'il a été remplacé.
 export function jugerFichier(marque, ancien, maintenant) {
   if (!marque) return { etat: 'illisible', date: null, ...ancien, essai: maintenant };
-  if (ancien?.marque && ancien.marque !== marque) return { etat: 'change', date: ancien.etat === 'change' ? ancien.date : maintenant, marque: ancien.marque };
+  // La marque réunit la date et le poids du fichier. Certains sites redatent tout à chaque publication : un seul des deux identique suffit.
+  if (ancien?.marque && !ancien.marque.split('|').some((m) => marque.split('|').includes(m))) return { etat: 'change', date: ancien.etat === 'change' ? ancien.date : maintenant, marque: ancien.marque };
   return { etat: 'inchange', date: maintenant, marque };
 }
-export const marqueDe = (u) => fetch(u, { method: 'HEAD', headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? r.headers.get('last-modified') ?? r.headers.get('content-length') : null)).catch(() => null);
+export const marqueDe = (u) => fetch(u, { method: 'HEAD', headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? [r.headers.get('last-modified'), r.headers.get('content-length')].filter(Boolean).join('|') || null : null)).catch(() => null);
 const autorise = (robots, chemin) => {
   let moi = false, regles = [];
   for (const l of robots.split(/\r?\n/)) { const [k, ...r] = l.split('#')[0].split(':'), v = r.join(':').trim(); if (/^user-agent$/i.test(k.trim())) moi = v === '*' ? true : regles.length && !moi ? moi : false; else if (moi && /^disallow$/i.test(k.trim()) && v) regles.push(v); }

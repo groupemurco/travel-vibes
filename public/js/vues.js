@@ -89,7 +89,7 @@ export function restos() {
   <h2 class="cache">Résultats</h2>${liste(l, 'Aucun restaurant du guide ne correspond ici.')}</div>
   ${rep.length ? h`<section class="bloc"><h2>Repérées pour toi</h2><p class="petit">Absentes du guide, mais nommées par au moins deux guides indépendants. La recherche recommence chaque lundi.</p>${liste(rep, '')}</section>` : ''}
   ${dec.length ? h`<section class="bloc"><h2>Décrits par des voyageurs</h2><p class="petit">Trouvés automatiquement sur Wikivoyage. Un trésor caché y est décrit comme local, familial ou peu connu.</p>${liste(dec, '')}</section>` : ''}
-  <section class="bloc"><h2>Encore plus de choix</h2><p class="petit">Cherche d’autres tables autour de toi, avec les notes et les avis récents de Google.</p><button class="btn doux large" data-a="aller" data-v="decouvrir">Trouver de nouveaux lieux</button></section>
+  <section class="bloc"><h2>Encore plus de choix</h2><p class="petit">Cherche d’autres tables autour de toi, sans compte ni frais.</p><button class="btn doux large" data-a="aller" data-v="decouvrir">Trouver de nouveaux lieux</button></section>
   ${osm.length ? h`<section class="bloc"><h2>Aussi dans le coin</h2><p class="petit">Tirés d’OpenStreetMap, du plus proche au plus loin. Aucun avis vérifié.</p>${liste(osm, '')}</section>` : ''}`;
 }
 const COM = [['fruiterie,marche', 'Fruits et marchés'], ['supermarche', 'Supermarchés'], ['bio', 'Bio'], ['boucherie', 'Boucheries'], ['poissonnerie', 'Poissonneries'], ['boulangerie', 'Boulangeries'], ['pharmacie', 'Pharmacies'], ['enfants', 'Enfants'], ['eau', 'Eau potable'], ['buanderie', 'Buanderies'], ['depanneur', 'Dépanneurs'], ['essence', 'Essence'], ['banque', 'Banques'], ['glace', 'Crème glacée']];

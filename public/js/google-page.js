@@ -5,8 +5,8 @@ import { distanceKm } from './geo.js';
 const q = new URLSearchParams(location.hash.slice(1)), mode = q.get('m') ?? 'fiche', cle = q.get('c'), genre = q.get('t') ?? '', $ = (s) => document.querySelector(s), etat = $('#etat'), zone = $('#fiche'), liste = $('#liste'), g = lireGoogle();
 const ici = q.has('lat') && Number.isFinite(+q.get('lat')) ? { lat: +q.get('lat'), lon: +q.get('lon') } : null;
 const dire = (t) => { etat.hidden = !t; etat.textContent = t; };
-const LIMITE = 'Limite de sécurité atteinte sur cet appareil. Rien de plus n’est demandé à Google.', INTROUVABLE = 'Google n’a pas trouvé ce lieu.';
-let refus = false; const echec = () => dire('Google a refusé la demande. Vérifie la clé, ses restrictions et la facturation dans Google Cloud.');
+const LIMITE = 'Limite atteinte pour aujourd’hui sur cet appareil. Rien de plus n’est demandé à Google.', INTROUVABLE = 'Google n’a pas trouvé ce lieu.';
+let refus = false; const echec = () => dire('Google a refusé la demande. Vérifie la clé, ou réessaie demain si sa limite du jour est atteinte.');
 window.gm_authFailure = () => { refus = true; echec(); };
 const parent_ = (x) => { if (window.parent !== window) window.parent.postMessage({ guideGoogle: x }, location.origin); };
 // Le cadre suit la hauteur du contenu, jusqu'à celle de l'écran : au-delà, une photo agrandie s'ouvrirait hors de vue.
@@ -15,20 +15,14 @@ const el = (n, a = {}, ...e) => { const x = document.createElement(n); for (cons
 const bouton = (t, f, a = {}) => { const b = el('button', { type: 'button', ...a }, t); b.addEventListener('click', () => f(b)); return b; };
 const deg = (p) => { const l = p?.location, v = (x) => (typeof x === 'function' ? x.call(l) : x), lat = v(l?.lat), lon = v(l?.lng); return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null; };
 
-// Photos et avis filtrés par sujet, avec les mots que les clients écrivent sur place.
-const SUJETS = genre === 'plage' ? [['', 'Tout'], ['sargazo', 'Sargasses'], ['niños', 'Enfants'], ['estacionamiento', 'Stationnement']] : genre !== 'resto' ? [['', 'Tout'], ['niños', 'Enfants'], ['precio', 'Prix'], ['espera', 'Attente']] : [['', 'Tout'], ['menú', 'Menu'], ['niños', 'Enfants'], ['precio', 'Prix'], ['espera', 'Attente']];
-function fiche(id, { sujet = '', verifier = false, garde = false } = {}) {
+// La clé de démonstration exclut les photos et les avis des clients : ils ne sont pas demandés, la fiche du guide mène à Google Maps.
+function fiche(id, { garde = false } = {}) {
   if (!compter('f')) { zone.replaceChildren(); return dire(LIMITE); }
   dire('Chargement depuis Google…');
-  const lieu = el('gmp-place-details-place-request', { place: id }), mot = sujet ? { query: sujet } : {};
-  // La version avancée classe les avis du plus récent au plus ancien et les filtre. Google choisit l'ordre des blocs.
-  const d = el('gmp-advanced-place-details', {}, lieu, el('gmp-place-media', { 'lightbox-preferred': true, ...mot }), ...['name', 'address', 'rating', 'price', 'type', 'accessible-entrance-icon', 'opening-hours', 'popular-times', 'summary', 'type-specific-highlights', 'review-summary'].map((n) => el(`gmp-place-${n}`)), el('gmp-place-reviews', { 'rank-preference': 'newest', ...mot }), ...['feature-list', 'phone-number', 'website'].map((n) => el(`gmp-place-${n}`)), el('gmp-place-attribution'));
-  const sujets = el('div', { class: 'sujets', role: 'group', 'aria-label': 'Photos et avis sur' }, ...SUJETS.map(([v, t]) => bouton(t, () => { if (v !== sujet) fiche(id, { sujet: v }); }, { 'aria-pressed': String(v === sujet) })));
+  const lieu = el('gmp-place-details-place-request', { place: id });
+  const d = el('gmp-advanced-place-details', {}, lieu, ...['name', 'address', 'rating', 'price', 'type', 'accessible-entrance-icon', 'opening-hours', 'popular-times', 'feature-list', 'phone-number', 'website', 'attribution'].map((n) => el(`gmp-place-${n}`)));
   d.addEventListener('gmp-load', () => {
     if (refus) return; dire('');
-    // Un sujet sans résultat se dit : une fiche vide laisserait croire à une panne.
-    const avis = d.querySelector('gmp-place-reviews')?.searchReviewsCount, photos = d.querySelector('gmp-place-media')?.searchMediaCount;
-    if (sujet && avis === 0 && !photos) dire('Aucune photo ni aucun avis sur ce sujet.');
     if (mode === 'lieu') situer(id, d.place);
   });
   d.addEventListener('gmp-error', () => {
@@ -36,7 +30,7 @@ function fiche(id, { sujet = '', verifier = false, garde = false } = {}) {
     // Un identifiant gardé peut expirer : on le cherche une seule fois de nouveau.
     if (garde && q.get('q')) { retenir(cle, null); zone.replaceChildren(); chercher(); } else echec();
   });
-  zone.replaceChildren(sujets, d);
+  zone.replaceChildren(d);
 }
 function chercher() {
   if (!compter('r')) return dire(LIMITE);
@@ -55,7 +49,7 @@ let haut = 0;
 function chercherAutour() {
   if (!compter('r')) return dire(LIMITE);
   const km = Math.min(50, Math.max(0.5, +q.get('km') || 3)), dy = km / 111.32, dx = km / (111.32 * Math.cos((ici.lat * Math.PI) / 180)), f = (n) => n.toFixed(5);
-  const r = el('gmp-place-text-search-request', { 'text-query': q.get('q'), 'max-result-count': '20', 'is-open-now': q.has('ouvert'), 'min-rating': q.get('note') || null, 'rank-preference': q.has('proche') ? 'distance' : null, 'location-restriction': `${f(ici.lat - dy)},${f(ici.lon - dx)}|${f(ici.lat + dy)},${f(ici.lon + dx)}` });
+  const r = el('gmp-place-text-search-request', { 'text-query': q.get('q'), 'max-result-count': '20', 'is-open-now': q.has('ouvert'), 'location-restriction': `${f(ici.lat - dy)},${f(ici.lon - dx)}|${f(ici.lat + dy)},${f(ici.lon + dx)}` });
   const s = el('gmp-place-search', { selectable: true }, r, el('gmp-place-all-content'));
   s.addEventListener('gmp-load', () => { if (!refus) dire(s.places?.length ? '' : 'Google n’a rien trouvé avec ces critères. Élargis le rayon ou retire un filtre.'); });
   s.addEventListener('gmp-error', () => { if (!refus) echec(); });

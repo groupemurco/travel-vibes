@@ -32,7 +32,7 @@ But : répondre à « est-ce qu'on y mange bien, pour combien, et est-ce le bon 
 
 Permises : site et réseaux du restaurant, Guide Michelin pour sa seule distinction, presse, guides et blogues datés, OpenStreetMap pour heures et téléphone.
 
-Google : note, nombre d'avis, photos et commentaires s'affichent en direct dans le composant officiel. Les copier, les résumer ou en tirer des plats recommandés est interdit par ses conditions. Yelp et TripAdvisor : lien seulement.
+Google : lien direct vers Google Maps pour la note, les photos, les avis et tout ce qui manque. Aucune solution avec carte de crédit. Les copier, les résumer ou en tirer des plats recommandés est interdit par ses conditions. Yelp et TripAdvisor : lien seulement.
 
 ## Contre l'invention
 

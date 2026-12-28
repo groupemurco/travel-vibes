@@ -32,6 +32,16 @@ export function nomme(page, nom) {
   }
   return false;
 }
+// Les tables déjà dans le guide : quels guides indépendants les nomment, dans leur ville. Un guide illisible cette semaine garde sa preuve.
+export function citer({ pages, restos, avant }) {
+  const lus = GUIDES.filter((g) => pages[g.u]?.t).map((g) => ({ ...g, t: plat(pages[g.u].t) })), centres = Object.fromEntries(REGIONS.map((r) => [r.nom, r])), out = {};
+  for (const o of restos) {
+    const l = new Map(lus.filter((g) => g.r.some((r) => centres[r] && distanceKm(centres[r], o) < 20) && nomme(g.t, o.nom)).map((g) => [g.n, g.u]));
+    for (const [n, u] of avant?.[o.id] ?? []) if (!pages[u]?.t && !l.has(n) && GUIDES.some((g) => g.u === u)) l.set(n, u);
+    if (l.size) out[o.id] = [...l];
+  }
+  return out;
+}
 export function reperer({ pages, lieux, restos, avant, maintenant }) {
   const lus = GUIDES.filter((g) => pages[g.u]?.t).map((g) => ({ ...g, t: plat(pages[g.u].t) })), centres = Object.fromEntries(REGIONS.map((r) => [r.nom, r]));
   const cle = (n) => [plat(n), ...variantes(n)].map((v) => v.toLowerCase()), deja = new Map((avant?.liste ?? []).map((x) => [x.i, x])), parNom = new Map(), dansGuide = (l) => restos.some((r) => { const d = distanceKm(r, { lat: l.y, lon: l.x }); return d < 20 && cle(r.nom).some((v) => cle(l.n).some((w) => v === w || (d < 0.6 && (v.startsWith(w) || w.startsWith(v))))); });
