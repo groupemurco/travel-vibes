@@ -49,17 +49,17 @@ Les prix, horaires et textes des fiches sont rédigés dans `scripts/contenu.mjs
 | Places API avec notre carte ? | Interdit avec une carte qui n'est pas de Google ([conditions propres aux services](https://cloud.google.com/maps-platform/terms/maps-service-terms)). |
 | Solution permise | Places UI Kit, le composant officiel, utilisable avec ou sans carte Google. Il montre photos, note, prix, horaires, affluence, avis et résumé d'avis de Google. |
 | Coût du composant | 10 000 demandes gratuites par mois, puis 1 $ US par 1 000 ([tarifs](https://developers.google.com/maps/billing-and-pricing/pricing)). Une carte de crédit est exigée. |
-| Coût avec avis du plus récent au plus ancien | [Composant avancé](https://developers.google.com/maps/documentation/javascript/places-ui-kit/advanced-place-details) : 5 000 gratuites par mois, puis 5 $ US par 1 000. Choisi par défaut quand une clé est saisie ; la case se décoche dans Pratique. |
+| Coût avec avis du plus récent au plus ancien | [Composant avancé](https://developers.google.com/maps/documentation/javascript/places-ui-kit/advanced-place-details) : 5 000 gratuites par mois, puis 5 $ US par 1 000. Le seul utilisé pour les fiches. Une recherche de nouveaux lieux emploie le composant simple. |
 | Essai sans carte de crédit | [Clé de démonstration](https://developers.google.com/maps/demo-key) : 100 demandes par jour, pour essayer seulement. Photos et avis des visiteurs peuvent manquer. |
 | Coût de l'API brute | 25 $ US par 1 000 fiches avec avis et 7 $ US par 1 000 photos, après 1 000 gratuites de chaque. Écartée. |
 | Statut | Produit encore expérimental chez Google : il peut changer. |
 
-Le composant est prêt dans `public/google.html`, une page isolée. Sans clé, rien n'est envoyé à Google. Avec une clé, il se charge quand son bloc devient visible dans une fiche. La clé reste sur l'appareil, hors du dépôt et des sauvegardes.
+Le composant est prêt dans `public/google.html`, une page isolée. Sans clé, rien n'est envoyé à Google. Avec une clé, il se charge quand son bloc devient visible dans une fiche. L'écran « Nouveaux lieux » cherche autour de l'endroit choisi, une demande par recherche, et ne garde que l'identifiant et un nom écrit à la main. La clé reste sur l'appareil, hors du dépôt et des sauvegardes.
 
 Trois freins contre les frais :
 
-1. L'application s'arrête à 75 demandes par jour et 2 300 par mois et par appareil (4 000 avec le composant simple).
-2. Dans Google Cloud, le quota quotidien réglé à 150 est le seul vrai plafond : une [alerte de budget](https://developers.google.com/maps/billing-and-pricing/manage-costs) prévient mais ne coupe rien.
+1. L'application s'arrête à 4 600 demandes par mois et 150 par jour, à partager entre les téléphones qui utilisent la clé (réglage dans Pratique, deux par défaut). Le plafond compte toutes les demandes ensemble, sous la plus petite part gratuite. Aucun bouton ne permet de le dépasser. Les jours suivent l'heure du Pacifique, comme chez Google.
+2. Dans Google Cloud, une limite de 150 par jour est le seul vrai plafond. La documentation ne confirme pas qu'elle existe pour Places UI Kit : à vérifier dans la page Quotas avant de créer la clé. Le compte d'essai gratuit de 90 jours n'est jamais facturé sans passage volontaire au compte payant. Une alerte ne suffit pas : une [alerte de budget](https://developers.google.com/maps/billing-and-pricing/manage-costs) prévient mais ne coupe rien.
 3. La clé est [restreinte](https://developers.google.com/maps/api-security-best-practices) à l'adresse du site et aux seules API utilisées.
 
 Les étapes sont écrites dans Pratique, « Photos et avis Google ». Google exige une page publique de conditions et de confidentialité : `public/confidentialite.html`. L'ensemble n'a pas été essayé avec une vraie clé.

@@ -18,10 +18,11 @@ test('presse : titres en français, lien vers l’article, traduction de secours
 test('installation : les étapes correspondent au téléphone', async ({ page }, info) => {
   await ouvrir(page, '#pratique'); await expect(page.locator('#installer')).toContainText(info.project.name === 'iphone' ? 'Partager' : 'trois points');
 });
-test('Google : coûts visibles sans clé, avis récents seulement si on les demande', async ({ page }) => {
-  await ouvrir(page, '#pratique'); await expect(page.locator('#google')).toContainText('Désactivé'); await page.locator('#google summary').first().click(); await expect(page.locator('.tarifs tbody tr')).toHaveCount(3); await propre(page, '#google');
-  await page.evaluate(() => localStorage.setItem('guide.google', JSON.stringify({ cle: 'cle-factice-pour-essai-seulement-000' }))); await page.reload(); await expect(page.locator('#google')).toContainText(/2.300/); await expect(page.locator('[data-c="googleAvance"]')).toBeChecked(); await page.locator('[data-c="googleAvance"]').uncheck();
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('guide.google')).avance)).toBe(false); await expect(page.locator('#google')).toContainText(/4.000/);
+test('Google : coûts visibles sans clé, compteur et plafond partagé avec une clé', async ({ page }) => {
+  await ouvrir(page, '#pratique'); await expect(page.locator('#google')).toContainText('Désactivé'); for (const x of await page.locator('#google summary').all()) await x.click(); await expect(page.locator('.tarifs tbody tr')).toHaveCount(3); await propre(page, '#google');
+  await page.evaluate(() => { const j = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Los_Angeles' }).format(new Date()); localStorage.setItem('guide.google', JSON.stringify({ cle: 'cle-factice-pour-essai-seulement-000', mois: j.slice(0, 7), n: 1900, f: 1700, r: 200, jour: j, nj: 12, passe: { '2026-11': 840 } })); });
+  await page.reload(); const g = page.locator('#google'); await expect(g.locator('.conso')).toContainText(/1.900.*2.300/s); await expect(g).toContainText('Rien ne devient payant'); await expect(g.locator('.total b')).toHaveText('0 $'); await expect(g).toContainText('12 sur 75'); await g.locator('.conso summary').click(); await propre(page, '#google'); expect((await g.locator('.conso .petit').boundingBox()).width).toBeGreaterThan(250);
+  await page.locator('[data-c="googleTel"]').selectOption('4'); await expect(g).toContainText('Plafond atteint'); await fiche(page, 'resto:arca'); await expect(page.locator('dialog .google')).toContainText('Limite de sécurité atteinte'); await expect(page.locator('dialog .google button')).toHaveCount(0);
 });
 test('fiche enrichie : prix, sources et avertissement de fermeture', async ({ page }) => {
   await ouvrir(page); await fiche(page, 'resto:le-chique'); await expect(page.locator('dialog[open]')).toContainText(/3.900/); await propre(page, 'dialog');

@@ -1,7 +1,8 @@
 import { D, chargerBase, chargerReste, majMeteo, majHeures, majTaux, meteoEnVol, isoJour, relire, traduire } from './donnees.js';
 import { E, sauver, position, region, tous, trouver, contexte, consolider, coutFamille, reindexer } from './etat.js';
 import { suivreVersion } from './version.js';
-import { lireGoogle, modeGoogle, ouvrirGoogle, regler, reglerCle } from './google.js';
+import { ouvrirGoogle, regler, reglerCle, garderTrouvaille, trouvailles } from './google.js';
+import { chercherAutour, decouvrir, ouvrirTrouvaille } from './decouvrir.js';
 import { h, $, icone, feuille, fermer, preparerFeuille, tete, dire, nb } from './ui.js';
 import { ETATS, REGIONS, regionDe, fmtKm } from './geo.js';
 import { repondre, itineraire } from './assistant.js';
@@ -17,10 +18,10 @@ import { allerSection, cartesArrivees, meteoArrivee, ouvrirFiche } from './fiche
 import * as C from './carte.js';
 import { NIVEAUX } from './score.js';
 
-const VUES = { accueil, chercher: recherche, destination: V.destination, carte: V.surcarte, plages: V.plages, activites: V.activites, restos: V.restos, commerces: V.commerces, reservables: V.reservables, plan: V.plan, pratique: V.pratique, assistant: V.assistant };
+const VUES = { accueil, chercher: recherche, destination: V.destination, carte: V.surcarte, plages: V.plages, activites: V.activites, restos: V.restos, commerces: V.commerces, reservables: V.reservables, decouvrir: () => decouvrir(V.segments), plan: V.plan, pratique: V.pratique, assistant: V.assistant };
 const ONG = [['accueil', 'Aujourd’hui'], ['carte', 'Carte'], ['explorer', 'Explorer'], ['plan', 'Planifier'], ['pratique', 'Pratique']];
-const EXP = ['destination', 'plages', 'activites', 'restos', 'commerces', 'reservables'];
-const ALIAS = { planifier: 'plan', restaurants: 'restos', aujourdhui: 'accueil' };
+const EXP = ['destination', 'plages', 'activites', 'restos', 'commerces', 'reservables', 'decouvrir'];
+const ALIAS = { planifier: 'plan', restaurants: 'restos', nouveaux: 'decouvrir', aujourdhui: 'accueil' };
 const page = () => { const p = location.hash.slice(1); return VUES[p] ? p : ALIAS[p] ?? 'accueil'; };
 let derniereExp = 'destination', courante = null, cible = null; // cible : section à garder à l'écran pendant que sa page se remplit, jusqu'au premier geste.
 const fiche = (cle, j = 0) => { const o = tous().get(cle); if (o) ouvrirFiche(o, +j); else dire('Ce lieu n’est plus dans les données.'); };
@@ -150,8 +151,11 @@ const A = {
   installer: async () => { const i = E.invite; if (!i) return; E.invite = null; i.prompt(); await i.userChoice.catch(() => {}); dessiner(); },
   cadrer: (v, b) => b.classList.toggle('entier'),
   google: (v, b) => ouvrirGoogle(tous().get(v), b),
+  googleTout: (v, b) => { b.closest('.google').classList.remove('court'); b.remove(); },
+  googleAutour: (v) => chercherAutour(...v.split('|')), googleLieu: ouvrirTrouvaille, googleRayon: (v) => { E.f.gkm = v; dessiner(); },
+  googleActiver: () => { cible = '#google'; aller('pratique'); },
   googleRetirer: () => { reglerCle(null); dire('Clé retirée de cet appareil.'); dessiner(); },
-  exporter: () => partager(JSON.stringify({ guide: 1, profil: profil(), date: new Date().toISOString(), favoris: [...E.favoris], visites: E.visites, observations: E.observations, sorties: E.sorties, notes: E.notes, souvenirs: E.souvenirs, listes: E.listes, maison: E.maison }), `travel-vibes-${isoJour(0)}.json`, 'application/json', 'Copie enregistrée dans tes téléchargements.'),
+  exporter: () => partager(JSON.stringify({ guide: 1, profil: profil(), date: new Date().toISOString(), favoris: [...E.favoris], visites: E.visites, observations: E.observations, sorties: E.sorties, notes: E.notes, souvenirs: E.souvenirs, listes: E.listes, maison: E.maison, trouvailles: trouvailles() }), `travel-vibes-${isoJour(0)}.json`, 'application/json', 'Copie enregistrée dans tes téléchargements.'),
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a]?.(b.dataset.v, b); else if (e.target.id === 'feuille') fermer(); });
 document.addEventListener('toggle', (e) => { if (e.target.dataset?.garder) E.f[e.target.dataset.garder] = e.target.open; }, true);
@@ -166,7 +170,7 @@ let attente = 0;
 document.addEventListener('input', (e) => { const c = e.target.dataset.c; if (c === 'ville') { montrerVilles(e.target.value); return; } if (c === 'chercher') { E.q = e.target.value; clearTimeout(attente); attente = setTimeout(() => { const z = $('#resultats'); if (z) z.innerHTML = resultats(E.q); }, 90); return; } if (c !== 'mxn' && c !== 'cad') return; const n = nombre(e.target.value), t = D.taux.mxnParCad; $(c === 'mxn' ? '#cad' : '#mxn').value = Number.isFinite(n) ? nb(c === 'mxn' ? n / t : n * t, 2) : ''; });
 document.addEventListener('change', async (e) => {
   const { c, k, i } = e.target.dataset, v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
-  if (c === 'googleAvance') { regler({ avance: v }); dessiner(); } else if (c === 'googleAuto') { regler({ auto: v }); dessiner(); } else if (c === 'age') { reglerProfil({ enfants: profil().enfants.map((a, n) => (n === +i ? +v : a)) }); dire(`Noté : ${texteAge(+v)}.`); } else if (c === 'rythme') reglerProfil({ rythme: v });
+  if (c === 'googleTel') { regler({ tel: +v }); dessiner(); } else if (c === 'googleAuto') { regler({ auto: v }); dessiner(); } else if (c === 'age') { reglerProfil({ enfants: profil().enfants.map((a, n) => (n === +i ? +v : a)) }); dire(`Noté : ${texteAge(+v)}.`); } else if (c === 'rythme') reglerProfil({ rythme: v });
   else if (c === 'f') { E.f[k] = v; dessiner(); } else if (c === 'filtre') { E.filtres[k] = typeof v === 'boolean' ? v : +v; dessiner(); }
   else if (c === 'idee') { E.idee = { ...E.idee, [k]: +v }; if (k !== 'jour') { const { jour, ...g } = E.idee; E.idee = g; sauver('idee'); if (jour != null) E.idee.jour = jour; } dessiner(); }
   else if (c === 'liste') { E.listes[k][i].ok = v; sauver('listes'); dessiner(); }
@@ -177,7 +181,7 @@ document.addEventListener('change', async (e) => {
       const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
       j.favoris.forEach((x) => E.favoris.add(String(x))); Object.assign(E.visites, obj(j.visites)); Object.assign(E.notes, obj(j.notes)); for (const [c, s] of Object.entries(obj(j.souvenirs))) if (s && typeof s.n === 'string' && Number.isFinite(s.y) && Number.isFinite(s.x)) E.souvenirs[c] ??= s; reindexer();
       const ids = new Set(E.sorties.map((s) => s.id)); E.sorties.push(...j.sorties.filter((s) => s?.id && !ids.has(s.id) && /^\d{4}-\d{2}-\d{2}$/.test(s.date)));
-      E.observations = Array.isArray(j.observations) ? j.observations : E.observations; E.listes = j.listes ?? E.listes; E.maison = E.maison ?? j.maison ?? null; if (j.profil) reglerProfil(profilPropre(j.profil));
+      E.observations = Array.isArray(j.observations) ? j.observations : E.observations; E.listes = j.listes ?? E.listes; E.maison = E.maison ?? j.maison ?? null; for (const x of Array.isArray(j.trouvailles) ? j.trouvailles : []) if (typeof x?.id === 'string' && typeof x.nom === 'string' && !trouvailles().some((y) => y.id === x.id)) garderTrouvaille(x.id, x.nom); if (j.profil) reglerProfil(profilPropre(j.profil));
       enr('Données restaurées.', 'favoris', 'visites', 'notes', 'sorties', 'observations', 'listes', 'maison'); dessiner();
     } catch { dire('Ce fichier n’est pas une sauvegarde du guide.'); }
   }
@@ -186,6 +190,7 @@ document.addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f, e.submitter)), n = f.dataset.f;
   if (n === 'demander') { document.activeElement?.blur(); demander(d.q); f.reset(); }
   else if (n === 'google') { reglerCle(d.cle.trim()); f.reset(); dire('Activé. Les photos et avis Google s’affichent maintenant dans les fiches.'); dessiner(); }
+  else if (n === 'googleAutour') { document.activeElement?.blur(); if (d.q.trim()) chercherAutour(d.q.trim().replaceAll('|', ' ')); }
   else if (n === 'liste') { if (d.t.trim()) { E.listes[f.dataset.k].push({ t: d.t.trim(), ok: false }); sauver('listes'); document.activeElement?.blur(); dessiner(); } }
   else if (n === 'note') { E.notes[f.dataset.k] = { ...(d.f && { f: +d.f }), ...(d.p && { p: +d.p }), ...(d.q && { q: +d.q }), t: d.t, date: isoJour(0) }; enr('Ta note est enregistrée.', 'notes'); fermer(); dessiner(); }
   else if (n === 'sortie') {
@@ -198,6 +203,12 @@ document.addEventListener('submit', async (e) => {
     E.itin = { plan, region: d.r }; const mer = d.r === 'Bacalar' ? ' Les bateaux ne naviguent pas le mercredi.' : '';
     feuille(h`<div class="fiche">${tete(`${plan.length} jour${plan.length > 1 ? 's' : ''} à ${d.r}`, `${plan.length < +d.n ? 'Pas assez de sorties adaptées pour remplir tous les jours.' : 'Choisi selon votre profil et la météo connue.'}${mer}`)}${V.planJours(E.itin, -1)}</div>`, 'Itinéraire');
   } else if (n === 'traduire') { const z = $('#trad'); z.textContent = 'Traduction…'; try { const t = await traduire(d.q, d.s); z.innerHTML = h`<p style="font-size:1.25rem" lang="${d.s.slice(3)}">${t}</p>${d.s === 'fr|es' ? h`<button class="puce" data-a="dire" data-v="${t}">Écouter</button>` : ''}`; } catch { z.textContent = 'La traduction ne répond pas. Utilise les phrases prêtes ci-dessous.'; } }
+});
+// La page Google isolée demande un geste : ouvrir une fiche du guide, confirmer un lieu gardé.
+addEventListener('message', (e) => {
+  const x = e.origin === location.origin && e.data?.guideGoogle, d = $('#feuille'); if (!x || !d.querySelector('iframe')) return;
+  if (x.v === 'fiche') fiche(String(x.c));
+  else { dire({ garde: 'Gardé dans tes trouvailles.', ote: 'Retiré de tes trouvailles.' }[x.v] ?? 'Enregistrement impossible : la mémoire de l’appareil est pleine.'); if (page() === 'decouvrir') dessiner(); }
 });
 addEventListener('hashchange', () => { fermer(false); dessiner(true); });
 for (const g of ['pointerdown', 'wheel', 'keydown']) addEventListener(g, () => { cible = null; }, { passive: true, capture: true });

@@ -15,10 +15,10 @@ import { profil, toutPetit } from './profil.js';
 import { age, prochainPassage, etat, ligne, lignePlage, liste, rail, temps, tuile } from './listes.js';
 import { alertes, resumeProfil } from './accueil.js';
 
-const SEG = [['destination', 'Destination'], ['plages', 'Plages'], ['activites', 'Activités'], ['restos', 'Restaurants'], ['commerces', 'Commerces']];
+const SEG = [['destination', 'Destination'], ['plages', 'Plages'], ['activites', 'Activités'], ['restos', 'Restaurants'], ['commerces', 'Commerces'], ['decouvrir', 'Nouveaux lieux']];
 // Un prix de plus de 30 jours ne veut plus rien dire : l'activité est retirée.
 const aReserver = () => (D.reservables?.liste ?? []).filter((o) => Date.now() - Date.parse(o.vu) < 30 * 864e5);
-const segments = (on) => h`<div class="puces" role="group" aria-label="Rubriques">${(aReserver().length || on === 'reservables' ? [...SEG, ['reservables', 'À réserver']] : SEG).map(([v, t]) => puce('aller', v, t, v === on))}</div>`;
+export const segments = (on) => h`<div class="puces" role="group" aria-label="Rubriques">${(aReserver().length || on === 'reservables' ? [...SEG, ['reservables', 'À réserver']] : SEG).map(([v, t]) => puce('aller', v, t, v === on))}</div>`;
 const selRegion = (k) => h`<label class="champ">Région<select data-c="f" data-k="${k}"><option value="">Près de moi</option><option value="*" ${E.f[k] === '*' ? h`selected` : ''}>Toute la péninsule</option>${optRegions(E.f[k])}</select></label>`;
 export const optRegions = (v) => ETATS.map((e) => h`<optgroup label="${e}">${REGIONS.filter((r) => r.etat === e).map((r) => h`<option ${v === r.nom ? h`selected` : ''}>${r.nom}</option>`)}</optgroup>`);
 const RAYONS = [10, 25, 50, 100];
@@ -89,6 +89,7 @@ export function restos() {
   <h2 class="cache">Résultats</h2>${liste(l, 'Aucun restaurant du guide ne correspond ici.')}</div>
   ${rep.length ? h`<section class="bloc"><h2>Repérées pour toi</h2><p class="petit">Absentes du guide, mais nommées par au moins deux guides indépendants. La recherche recommence chaque lundi.</p>${liste(rep, '')}</section>` : ''}
   ${dec.length ? h`<section class="bloc"><h2>Décrits par des voyageurs</h2><p class="petit">Trouvés automatiquement sur Wikivoyage. Un trésor caché y est décrit comme local, familial ou peu connu.</p>${liste(dec, '')}</section>` : ''}
+  <section class="bloc"><h2>Encore plus de choix</h2><p class="petit">Cherche d’autres tables autour de toi, avec les notes et les avis récents de Google.</p><button class="btn doux large" data-a="aller" data-v="decouvrir">Trouver de nouveaux lieux</button></section>
   ${osm.length ? h`<section class="bloc"><h2>Aussi dans le coin</h2><p class="petit">Tirés d’OpenStreetMap, du plus proche au plus loin. Aucun avis vérifié.</p>${liste(osm, '')}</section>` : ''}`;
 }
 const COM = [['fruiterie,marche', 'Fruits et marchés'], ['supermarche', 'Supermarchés'], ['bio', 'Bio'], ['boucherie', 'Boucheries'], ['poissonnerie', 'Poissonneries'], ['boulangerie', 'Boulangeries'], ['pharmacie', 'Pharmacies'], ['enfants', 'Enfants'], ['eau', 'Eau potable'], ['buanderie', 'Buanderies'], ['depanneur', 'Dépanneurs'], ['essence', 'Essence'], ['banque', 'Banques'], ['glace', 'Crème glacée']];
