@@ -1,7 +1,7 @@
 // Événements : rendez-vous de la semaine et fêtes datées. Le guide écrit « à confirmer » tant qu'une page n'a pas publié la date.
 import { D, isoJour } from './donnees.js';
 import { E, distance, position } from './etat.js';
-import { capital, ext, feuille, h, jourLong, quand, tete, icone } from './ui.js';
+import { boutonsMaps, capital, ext, feuille, h, jourLong, quand, tete, icone } from './ui.js';
 import { distanceKm, fmtKm, fmtMin } from './geo.js';
 
 export const jourDe = (iso) => new Date(`${iso}T12:00:00Z`).getUTCDay();
@@ -48,11 +48,12 @@ export function vueAgenda(presse) {
   ${fetes.length ? h`<section class="suite-bloc"><h2>Fêtes et dates à retenir</h2>${listeEvenements(fetes)}</section>` : ''}
   ${D.agenda?.presse?.length ? h`<section class="suite-bloc"><h2>Annoncé dans la presse</h2><p class="petit">Titres traduits automatiquement, relevés le ${quand(D.agenda.maj)}. Le guide ne les a pas vérifiés : ouvre l’article.</p><ul class="liste presse">${D.agenda.presse.slice(0, 6).map(presse)}</ul></section>` : ''}`;
 }
-const maps = (e) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(e.approx ? `${e.lieu}, ${e.region}, México` : `${e.lat},${e.lon}`)}`;
+// Un événement a rarement sa fiche dans Google Maps : c'est son lieu qu'on montre.
+const maps = (e) => { const nom = `${e.lieu.split(',')[0]}, ${e.region}, México`, q = (x) => new URLSearchParams({ api: 1, ...x }); return { fiche: `https://www.google.com/maps/search/?${q({ query: nom })}`, gps: `https://www.google.com/maps/dir/?${q({ destination: e.approx ? nom : `${e.lat},${e.lon}` })}` }; };
 export function ouvrirEvenement(id) {
   const e = evenementDe(id); if (!e) return; const c = D.agenda?.etats?.[id], t = e.lat != null && distance(e), l = (k, v) => v && h`<div><dt>${k}</dt><dd>${v}</dd></div>`;
   feuille(() => h`<div class="fiche">${tete(e.nom, periode(e))}<p>${e.d}</p>${e.sur ? '' : h`<p class="alerte">${c?.etat === 'doute' ? 'La page citée a changé depuis la dernière lecture.' : 'La date officielle n’est pas encore publiée.'} Confirme avant de réserver ou de prendre la route.</p>`}
     <dl>${l(e.hebdo ? 'Prochaine fois' : 'Quand', e.hebdo ? capital(jourLong(e.date)) : periode(e))}${l('Où', e.region ? `${e.lieu}, ${e.region}` : e.lieu)}${l('Prix', e.prix ?? h`<em class="nv">Non vérifié</em>`)}${t && l('Trajet', t.traversier ? 'Traversier nécessaire' : `${fmtKm(t.km)}, environ ${fmtMin(t.auto)} en auto`)}${l('Avec un tout-petit', e.famille ? 'Oui, en restant à l’écart de la foule' : 'Plutôt entre adultes')}${l('Source', h`${ext(e.src[1], e.src[0], '')}<span class="mini">Lue le ${quand(D.evenements.lu)}${c?.etat === 'vu' ? `, toujours en ligne le ${quand(c.date)}` : ''}.</span>`)}</dl>
     ${e.ref ? h`<button class="btn doux" data-a="fiche" data-v="${e.ref}">Voir la fiche du lieu</button>` : ''}
-    <div class="rangee">${e.lat == null ? '' : h`<a class="btn" href="${maps(e)}" target="_blank" rel="noopener noreferrer">${icone('route')}Itinéraire</a>`}<button class="btn doux" data-a="planifierEvt" data-v="${e.id}">${icone('plan')}Planifier</button></div></div>`, e.nom, { cle: `evt:${id}` });
+    <button class="btn doux" data-a="planifierEvt" data-v="${e.id}">${icone('plan')}Planifier</button>${e.lat == null ? '' : boutonsMaps(maps(e))}</div>`, e.nom, { cle: `evt:${id}` });
 }

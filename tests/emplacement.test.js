@@ -11,7 +11,7 @@ test('chaque destination a son emplacement Google Maps, son GPS et sa position',
   assert.ok(tous.length > 200 && autos.length > 10000);
   for (const o of [...tous, ...autos]) {
     const e = emplacement(o), g = new URL(e.gps), f = new URL(e.fiche);
-    assert.equal(g.origin + g.pathname, 'https://www.google.com/maps/dir/', o.cle); assert.equal(g.searchParams.get('api'), '1'); assert.equal(g.searchParams.get('dir_action'), 'navigate'); assert.ok(g.searchParams.get('destination').length > 5, o.cle);
+    assert.equal(g.origin + g.pathname, 'https://www.google.com/maps/dir/', o.cle); assert.equal(g.searchParams.get('api'), '1'); assert.equal(g.searchParams.get('dir_action'), null, 'la navigation ne démarre jamais seule'); assert.doesNotMatch(e.waze, /navigate=yes/); assert.ok(g.searchParams.get('destination').length > 5, o.cle);
     assert.equal(f.pathname, '/maps/search/'); assert.ok(f.searchParams.get('query').length > 3, o.cle); assert.ok(dansLaPeninsule(e), `${o.cle} ${e.point}`); assert.match(e.point, /^\d+\.\d{5},-\d+\.\d{5}$/); assert.doesNotMatch(Object.values(e).join(' '), /undefined|null|NaN/, o.cle); assert.doesNotMatch(e.gps + e.fiche + e.waze, /key=/);
   }
 });

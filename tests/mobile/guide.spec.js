@@ -15,10 +15,13 @@ test('galerie : glisser change la photo et le compteur, chaque photo est crédit
   await ouvrir(page); await fiche(page, 'activite:tulum-ruines'); const b = page.locator('[data-galerie]'), n = await b.locator('figure').count(); expect(n).toBeGreaterThan(2);
   await expect(page.locator('dialog .compte')).toHaveText(`1 sur ${n}`); await b.evaluate((z) => z.scrollTo({ left: z.clientWidth, behavior: 'instant' }));
   await expect(page.locator('dialog .compte')).toHaveText(`2 sur ${n}`);
-  for (const f of await b.locator('figcaption').all()) await expect(f).toContainText(/Photo : .+(CC|Public domain)/i);
+  for (const f of await b.locator('figcaption').all()) await expect(f).toContainText(/Photo\s: .+(CC|Public domain)/i);
 });
-test('sans photo libre : couverture sobre et message honnête', async ({ page }) => {
-  await ouvrir(page); await fiche(page, 'resto:nectar'); await expect(page.locator('dialog .couverture')).toBeVisible(); await expect(page.locator('dialog .credit')).toContainText('Aucune photo libre de droits'); await expect(page.locator('dialog img')).toHaveCount(await page.locator('dialog .autour img').count());
+test('sans photo libre : une ambiance, et l’écran le dit', async ({ page }) => {
+  await ouvrir(page); await fiche(page, 'resto:nectar'); const g = page.locator('dialog .galerie'); await expect(g.locator('.ambiance-t')).toHaveText('Photo d’ambiance'); await expect(g.locator('figcaption')).toContainText('Ce n’est pas Néctar'); await expect(g.locator('figcaption')).toContainText(/Photo\s: .+(CC|Burst)/); expect(await g.locator('img').evaluate((i) => i.decode().then(() => i.naturalWidth))).toBeGreaterThan(600);
+});
+test('plein écran : toucher la photo l’agrandit, le retour ramène à la fiche', async ({ page }) => {
+  await ouvrir(page); await fiche(page, 'activite:tulum-ruines'); await page.locator('dialog .galerie .bande button').first().click(); await expect(page.locator('dialog .visio figcaption').first()).toContainText(/Photo\s:/); await page.goBack(); await expect(page.locator('dialog .verdict')).toBeVisible(); await expect(page.locator('dialog .visio')).toHaveCount(0);
 });
 test('avis : pour, contre, sources cliquables et niveaux de preuve', async ({ page }) => {
   await ouvrir(page); await fiche(page, 'activite:gran-cenote'); const d = page.locator('dialog');

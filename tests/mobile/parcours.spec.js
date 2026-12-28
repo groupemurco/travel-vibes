@@ -2,9 +2,9 @@ import { test, expect } from '@playwright/test';
 import { fiche, ouvrir, propre } from './outils.js';
 const D = 'dialog[open]';
 test('fiche : le sommaire mène aux sections, la barre reste sous le pouce', async ({ page }) => {
-  await ouvrir(page); await fiche(page, 'resto:casa-banana'); await expect(page.locator(`${D} .barre a`)).toBeInViewport();
+  await ouvrir(page); await fiche(page, 'resto:casa-banana'); await expect(page.locator(`${D} .barre a`).last()).toBeInViewport();
   await page.locator(`${D} .sommaire [data-v="s-table"]`).click(); await expect(page.locator('#s-table h3')).toBeInViewport(); await expect(page.locator(`${D} .sommaire [data-v="s-table"]`)).toHaveAttribute('aria-current', 'true');
-  await expect(page.locator('#s-table a[href*="casabanana.net/menu"]')).toBeVisible(); await expect(page.locator(`${D} .sommaire .fermer`)).toBeVisible(); await expect(page.locator(`${D} .barre a`)).toBeInViewport();
+  await expect(page.locator('#s-table a[href*="casabanana.net/menu"]')).toBeVisible(); await expect(page.locator(`${D} .sommaire .fermer`)).toBeVisible(); await expect(page.locator(`${D} .barre a`).last()).toBeInViewport();
   await expect(page.locator(`${D} .ambiance`)).toContainText('feu de bois');
 });
 test('retour : la touche du téléphone ferme une fiche à la fois, puis reste sur l’écran', async ({ page }) => {

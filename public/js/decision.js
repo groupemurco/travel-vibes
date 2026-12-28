@@ -2,9 +2,9 @@
 // Règle d'affichage : « confirmé » vient de l'exploitant ou d'une autorité, « rapporté » de visiteurs ou de guides, « conseil » du guide lui-même.
 import { D } from './donnees.js';
 import { E, tous, distance, rangDe } from './etat.js';
-import { capital, h, nb, quand, icone } from './ui.js';
+import { capital, feuille, h, nb, quand, icone } from './ui.js';
 import { aCombien, libelleAge, profil, toutPetit, total } from './profil.js';
-import { couvertureDessin, vignetteDessin } from './images.js';
+import { ambianceDe, AMBIANCE, fichier, vignetteAmbiance } from './images.js';
 import { fmtKm, fmtMin } from './geo.js';
 import { mapsDe } from './google.js';
 import { ambianceClub, genre, miseClub, parPersonne, service, unite, valeurClub } from './genres.js';
@@ -61,11 +61,20 @@ const preuve = (x) => (x.c ? h`<span class="pv c">Confirmé</span>` : x.s?.lengt
 /* ---------- Galerie ---------- */
 const coeur = (o) => h`<button class="coeur ${favori(o) ? 'on' : ''}" data-a="favori" data-v="${o.cle}" aria-pressed="${favori(o)}" aria-label="Garder ${o.nom} en favori">${icone('coeur')}</button>`;
 const favori = (o) => E.favoris.has(o.cle);
-export function galerie(o, sous) {
-  const l = photosDe(o), titre = h`<div class="titre"><h2>${o.nom}</h2><p>${sous}</p></div>`, haut = h`<div class="outils">${coeur(o)}<button class="fermer" data-a="fermer" aria-label="Fermer">×</button></div>`;
-  if (!l.length) return h`<div class="couverture">${couvertureDessin(o)}${titre}${haut}</div>
-    <p class="credit">Dessin du guide. Aucune photo libre de droits trouvée pour ce lieu, et le guide n’en met pas une autre à la place.</p>`;
-  return h`<div class="galerie"><div class="bande" data-galerie tabindex="0" role="group" aria-label="${l.length > 1 ? `${l.length} photos de ${o.nom}, à faire glisser` : `Photo de ${o.nom}`}">${l.map((p, i) => h`<figure><img src="${taille(p.url, 960)}" alt="${p.legende ?? o.nom}" ${i ? h`loading="lazy"` : h`fetchpriority="high"`} data-a="cadrer"><figcaption>${p.legende ? h`<b>${p.legende}.</b> ` : ''}${p.date ? `${p.date.slice(0, 4)}. ` : ''}Photo : ${p.auteur}, <a href="${p.page}" target="_blank" rel="noopener noreferrer">${p.licence}</a></figcaption></figure>`)}</div>${titre}${haut}${l.length > 1 ? h`<span class="compte" aria-hidden="true">1 sur ${l.length}</span>` : ''}</div>`;
+export const titre = (o, sous) => h`<div class="titre"><h2>${o.nom}</h2><p>${sous}</p></div>`;
+const credit = (p) => h`${p.legende ? h`<b>${p.legende}.</b> ` : ''}${p.date ? `${p.date.slice(0, 4)}. ` : ''}Photo : ${p.auteur}, <a href="${p.page}" target="_blank" rel="noopener noreferrer">${p.licence}</a>`;
+const mentionAmbiance = (o) => { const a = ambianceDe(o); return a.legende ? h`${a.legende}. Ce n’est pas ${o.nom} : aucune photo libre du lieu n’a été trouvée. Photo : ${a.auteur}, <a href="${a.page}" target="_blank" rel="noopener noreferrer">${a.licence}</a>` : `Ce n’est pas une photo de ${o.nom}.`; };
+// Les crédits arrivent après le premier écran : une fiche déjà ouverte les reçoit alors.
+export const creditArrive = () => { const f = document.querySelector('#feuille [data-ambiance]'), o = f && tous().get(f.dataset.ambiance); if (o) f.innerHTML = mentionAmbiance(o); };
+export function galerie(o) {
+  const l = photosDe(o), haut = h`<div class="outils">${coeur(o)}<button class="fermer" data-a="fermer" aria-label="Fermer">×</button></div>`;
+  if (!l.length) { const a = ambianceDe(o); return h`<div class="galerie ambiance-g"><div class="bande"><figure><img src="${fichier(a.id, true)}" alt="Photo d’ambiance, pas une photo de ${o.nom}" fetchpriority="high"><figcaption data-ambiance="${o.cle}">${mentionAmbiance(o)}</figcaption></figure></div>${AMBIANCE}${haut}</div>`; }
+  return h`<div class="galerie"><div class="bande" data-galerie tabindex="0" role="group" aria-label="${l.length > 1 ? `${l.length} photos de ${o.nom}, à faire glisser` : `Photo de ${o.nom}`}">${l.map((p, i) => h`<figure><button data-a="agrandir" data-v="${o.cle}" data-i="${i}" aria-label="Voir la photo en plein écran"><img src="${taille(p.url, 960)}" alt="${p.legende ?? o.nom}" ${i ? h`loading="lazy"` : h`fetchpriority="high"`}></button><figcaption>${credit(p)}</figcaption></figure>`)}</div>${haut}${l.length > 1 ? h`<span class="compte" aria-hidden="true">1 sur ${l.length}</span>` : ''}</div>`;
+}
+// Plein écran : la photo entière, sa légende, et le bouton Retour ramène à la fiche.
+export function agrandir(o, i) {
+  const l = photosDe(o);
+  feuille(() => h`<div class="visio"><div class="bande" data-galerie tabindex="0" role="group" aria-label="Photos de ${o.nom}, à faire glisser">${l.map((p) => h`<figure><img src="${taille(p.url, 1280)}" alt="${p.legende ?? o.nom}"><figcaption>${credit(p)}</figcaption></figure>`)}</div><div class="outils"><button class="fermer" data-a="retour" aria-label="Revenir à la fiche">×</button></div><span class="compte" aria-hidden="true">${i + 1} sur ${l.length}</span></div>`, `Photos de ${o.nom}`, { cle: `photos:${o.cle}`, apres: (d) => { const z = d.querySelector('.bande'); z.scrollLeft = i * z.clientWidth; suivreGalerie(z); } });
 }
 export function suivreGalerie(z) {
   const c = z?.parentElement.querySelector('.compte'); if (!c) return;
@@ -97,7 +106,7 @@ export function avis(o) {
   const li = (l) => h`<ul>${l.map((x) => h`<li>${x.t}${refs(x, s)}</li>`)}</ul>`, cle = Object.keys(TH).filter((k) => k !== 'plats' && k !== 'enfants'), manque = cle.filter((k) => !s.th[k]);
   return h`<section class="avis"><h3>Ce qu’en disent les visiteurs</h3><p class="petit">Synthèse de ${s.src.length} source${s.src.length > 1 ? 's' : ''} hors Google, lue${s.src.length > 1 ? 's' : ''} le ${quand(s.lu)}. Touche un numéro pour vérifier.</p>${s.plus.length ? h`<div class="pour"><h4>Ce qui plaît</h4>${li(s.plus)}</div>` : ''}${s.moins.length ? h`<div class="contre"><h4>Ce qui revient en critique</h4>${li(s.moins)}</div>` : ''}
     ${cle.some((k) => s.th[k]) ? h`<dl class="savoir">${cle.filter((k) => s.th[k]).map((k) => h`<div><dt>${TH[k]}</dt><dd>${s.th[k].t}${refs(s.th[k], s)}</dd></div>`)}</dl>` : ''}
-    ${manque.length ? h`<p class="mini">Rien de fiable trouvé sur : ${manque.map((k) => TH[k].toLowerCase().replace('\u00a0?', '')).join(', ')}.</p>` : ''}</section>`;
+    ${manque.length ? h`<p class="mini">Rien de fiable trouvé sur : ${manque.map((k) => TH[k].toLowerCase().replace('\u00a0?', '')).join(', ')}.</p>` : ''}</section>`;
 }
 
 /* ---------- À table ---------- */
@@ -152,7 +161,7 @@ export function tableBudget(o, controle) {
   return h`<section class="budget" id="s-prix"><h3>Budget</h3><table>${b.type === 'repas' ? li('Repas moyen, par adulte', m(...b.a)) : h`${li('Par adulte', m(...b.a), b.usd ? `${plage2(...b.usd)} $ US` : '')}${b.pp || o.x.enfant?.v === 'non' ? '' : li('Tout-petit, moins de 4 ans', b.e == null ? h`<span class="nv">À confirmer</span>` : b.e ? m(b.e, b.e) : 'Gratuit')}`}
     ${b.extras.map((x) => li(x.n, ex(x), `${x.par === 'p' ? 'Par personne' : 'Pour le groupe'}, ${x.ob ? 'compris dans le total' : 'facultatif'}`))}
     ${b.pp ? '' : h`<tr class="total"><th scope="row">${capital(aCombien(b.compte))}</th><td>${b.total[1] ? h`${total.mxn}<span>${total.cad}</span>` : zero(o)}</td></tr>`}</table>
-    <p class="mini">${b.type === 'repas' ? `Sans pourboire.${b.inconnus ? ' Les enfants ne sont pas comptés : ajoute une petite assiette chacun.' : ''} ` : b.inconnus && !b.pp ? 'Le billet enfant n’est pas compté, car son tarif n’a pas été trouvé. ' : ''}${b.note ? h`${b.note.t}${refs(b.note, s)} ` : ''}${b.source?.note ? `${b.source.note} ` : ''}${b.source?.source ? h`Source : ${b.source.url ? h`<a href="${b.source.url}" target="_blank" rel="noopener noreferrer">${b.source.source}</a>` : b.source.source}, ${quand(b.source.date)}.` : ''}${D.taux ? ` Conversion du ${quand(D.taux.date)}.` : ''}</p>${controle?.(b) ?? ''}</section>`;
+    <p class="mini">${b.type === 'repas' ? `Sans pourboire.${b.inconnus ? ' Les enfants ne sont pas comptés : ajoute une petite assiette chacun.' : ''} ` : b.inconnus && !b.pp ? 'Le billet enfant n’est pas compté, car son tarif n’a pas été trouvé. ' : ''}${b.note ? h`${b.note.t}${refs(b.note, s)} ` : ''}${b.source?.note ? `${b.source.note} ` : ''}${b.source?.source ? h`Source : ${b.source.url ? h`<a href="${b.source.url}" target="_blank" rel="noopener noreferrer">${b.source.source}</a>` : b.source.source}, ${quand(b.source.date)}.` : ''}${D.taux ? ` Conversion du ${quand(D.taux.date)}.` : ''}</p>${controle?.(b) ?? ''}</section>`;
 }
 
 /* ---------- Beach club ---------- */
@@ -161,7 +170,7 @@ const INCLUS = { serviette: 'serviettes', stationnement: 'stationnement', douche
 export function clubBref(o) {
   const k = o.x.club; if (!k) return '';
   const petit = toutPetit() || !profil().pret, m = miseClub(k, D.taux?.mxnParUsd), v = valeurClub(o.x, { usd: D.taux?.mxnParUsd, petit }), f = (n) => { const x = somme(n); return h`${x.mxn} par adulte${x.cad ? h`<span class="mini">${x.cad}</span>` : ''}`; }, l = (t, x) => (x ? h`<div><dt>${t}</dt><dd>${x}</dd></div>` : '');
-  return h`<section class="club"><h3>S’installer pour la journée</h3>${v ? h`<div class="cote" style="--n:${v.note}%"><strong>${v.note}</strong><p>Rapport qualité-prix sur 100${v.pour.length ? h`<span class="petit">${capital(v.pour.join(', '))}.</span>` : ''}</p></div>` : ''}
+  return h`<section class="club"><h3>S’installer pour la journée</h3>${v ? h`<div class="cote"><strong class="anneau" style="--n:${v.note}%">${v.note}</strong><p>Rapport qualité-prix sur 100${v.pour.length ? h`<span class="petit">${capital(v.pour.join(', '))}.</span>` : ''}</p></div>` : ''}
     <dl class="savoir">${l('Ce que tu engages', m ? (m.haut ? (m.haut > m.mise ? h`${somme(m.mise, m.haut).mxn} par adulte<span class="mini">${somme(m.mise, m.haut).cad}</span>` : f(m.mise)) : 'Aucun minimum') : h`<em class="nv">Non vérifié</em>`)}
     ${m?.mise ? l('Ce qui revient', m.rendu == null ? h`<em class="nv">Non vérifié : demande si le prix se consomme</em>` : m.perdu === 0 ? 'Tout, en nourriture et boissons' : m.rendu === 0 ? 'Rien : c’est une location' : h`${somme(m.rendu).mxn} en nourriture et boissons`) : ''}
     ${k.libre && m?.mise ? l('Sans lit', 'On peut s’asseoir à une table sans ce minimum, au moins certains jours') : ''}
@@ -177,7 +186,7 @@ export function bonASavoir(o) {
   if (o.type === 'plage') dire('toilettes', x.toilettes === true ? 'Oui. Table à langer non vérifiée' : x.toilettes === false ? 'Aucune' : null);
   const cles = Object.keys(BON).filter((k) => !(o.type === 'resto' && ['ombre', 'apporter'].includes(k))), la = cles.filter((k) => v[k]), manque = cles.filter((k) => !v[k]);
   if (!la.length) return '';
-  return h`<div class="pile"><h4>Bon à savoir</h4><dl class="savoir">${la.map((k) => h`<div><dt>${BON[k]}</dt><dd>${v[k].t}${s ? refs(v[k], s) : ''}${preuve(v[k])}</dd></div>`)}</dl>${manque.length ? h`<p class="mini">Non vérifié : ${manque.map((k) => BON[k].toLowerCase()).join(', ')}.</p>` : ''}</div>`;
+  return h`<div class="pile"><h4>Bon à savoir</h4><dl class="savoir">${la.map((k) => h`<div><dt>${BON[k]}</dt><dd>${v[k].t}${s ? refs(v[k], s) : ''}${preuve(v[k])}</dd></div>`)}</dl>${manque.length ? h`<p class="mini">Non vérifié : ${manque.map((k) => BON[k].toLowerCase()).join(', ')}.</p>` : ''}</div>`;
 }
 
 /* ---------- Solutions de rechange, tout près ---------- */
@@ -187,7 +196,7 @@ export function autour(o) {
   const l = [...tous().values()].filter((b) => b.type === o.type && b.cle !== o.cle && (o.type !== 'activite' || (service(o.x) || service(b.x) ? genre(b.x) === genre(o.x) : true)) && !(toutPetit() && b.x.enfant?.v === 'non') && !(b.type === 'plage' && b.x.auto) && !b.x.approx && (iles.test(b.region) || iles.test(o.region) ? b.region === o.region : true))
     .map((b) => ({ b, d: km(b), s: synthese(b) })).filter((x) => x.d < 25 && x.s?.v !== 'non').map((x) => ({ ...x, n: (PT[x.s?.v] ?? 0) + (photosDe(x.b).length ? 1 : 0) + (rangDe(x.b) ? 1 : 0) - x.d / 6 })).sort((a, b) => b.n - a.n).slice(0, 4);
   if (!l.length) return '';
-  return h`<section><h3>Tout près, à considérer aussi</h3><div class="autour">${l.map(({ b, d, s }) => { const p = photosDe(b)[0]; return h`<button data-a="fiche" data-v="${b.cle}">${p ? h`<img src="${taille(p.url, 330)}" alt="" loading="lazy" data-cle="${b.cle}">` : vignetteDessin(b)}<b>${b.nom}</b><span class="mini">${fmtKm(d)}${s ? `. ${s.p}` : ''}</span></button>`; })}</div></section>`;
+  return h`<section><h3>Tout près, à considérer aussi</h3><div class="autour">${l.map(({ b, d, s }) => { const p = photosDe(b)[0]; return h`<button data-a="fiche" data-v="${b.cle}">${p ? h`<img src="${taille(p.url, 330)}" alt="" loading="lazy" data-cle="${b.cle}">` : vignetteAmbiance(b)}<b>${b.nom}</b><span class="mini">${fmtKm(d)}${s ? `. ${s.p}` : ''}</span></button>`; })}</div></section>`;
 }
 
 /* ---------- Sources ---------- */

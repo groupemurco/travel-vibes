@@ -87,7 +87,7 @@ export function rangDe(o) {
   if (o.type === 'plage' && o.x.rang) return { e: o.x.rang[0], r: [o.x.rang[1]] };
   if (o.type === 'resto' && o.x.michelin === 'etoile') return { e: 'incontournable', r: ['Une étoile au Guide Michelin 2026'] };
   const m = D.decouvertes?.rangs?.[o.cle]; if (m?.e) return { e: m.e, r: m.r };
-  if (o.x.tresor) return { e: 'tresor', r: [`Petite adresse confirmée par ${o.x.guides.length} guides indépendants : ${o.x.guides.map((g) => g.nom).join(', ')}`] };
+  if (o.x.tresor) return { e: 'tresor', r: [`Petite adresse confirmée par ${o.x.guides.length} guides indépendants : ${o.x.guides.map((g) => g.nom).join(', ')}`] };
   if (o.type === 'resto' && !o.x.michelin && o.x.guides.length && o.x.guides.length <= 2 && o.x.styles.some((s) => s === 'mexicain' || s === 'tacos') && (o.x.prixNiveau === 1 || (o.x.prixNiveau == null && !GRANDS.has(o.region)))) return { e: 'tresor', r: [`Table locale recommandée par ${o.x.guides.map((g) => g.nom).join(' et ')}, absente du Guide Michelin`] };
   return null;
 }

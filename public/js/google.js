@@ -35,12 +35,12 @@ export const oterTrouvaille = (id) => garder.ecrire('trouvailles', trouvailles()
 
 export { lienMaps };
 export const mapsDe = (o) => emplacement(o).fiche;
-const versMaps = (u, titre = 'Emplacement, photos et avis') => h`<a class="versgoogle" href="${u}" target="_blank" rel="noopener noreferrer"><b>${titre}</b><span>Ouvrir ce lieu dans Google Maps</span></a>`;
+const versMaps = (u, titre = 'Voir sur Google Maps') => h`<a class="versgoogle" href="${u}" target="_blank" rel="noopener noreferrer"><b>${titre}</b><span>Photos, avis et renseignements de l’établissement</span></a>`;
 export function blocGoogle(o) {
   const g = lireGoogle(), u = mapsDe(o);
   if (!g.cle) return h`<div class="google">${versMaps(u)}</div>`;
   if (plein()) return h`<div class="google"><p class="petit">Limite atteinte pour aujourd’hui : rien de plus n’est demandé à Google.</p>${versMaps(u)}</div>`;
-  return h`<div class="google" ${g.auto ? h`data-auto` : ''}><h3>En direct de Google</h3><button class="btn doux large" data-a="google" data-v="${o.cle}">Voir la note, les prix et les heures</button>${versMaps(u, 'Photos et avis des clients')}</div>`;
+  return h`<div class="google" ${g.auto ? h`data-auto` : ''}><h3>En direct de Google</h3><button class="btn doux large" data-a="google" data-v="${o.cle}">Voir la note, les prix et les heures</button>${versMaps(u)}</div>`;
 }
 export function cadreGoogle(titre, params) { const f = document.createElement('iframe'); f.title = titre; f.src = `google.html#${new URLSearchParams(params)}`; return f; }
 export const ouvrirGoogle = (o, bouton) => bouton.replaceWith(cadreGoogle(`Note, prix et heures Google de ${o.nom}`, { m: 'fiche', c: o.cle, q: `${o.nom}, ${o.region ?? ''}, México`, lat: o.lat, lon: o.lon, t: o.type, ...(o.x?.approx && { ap: 1 }) }));
@@ -55,7 +55,7 @@ export function compteur() {
   const g = lireGoogle(), n = compteJour(), l = limiteJour(), passe = Object.entries(g.passe ?? {}).sort().reverse();
   return h`<div class="conso"><div class="total"><strong>${nb(n)}</strong><span>${n > 1 ? 'demandes' : 'demande'} aujourd’hui sur ${nb(l)}</span><b>0 $</b></div><meter min="0" max="${l}" high="${Math.round(l * 0.8)}" value="${n}" aria-label="Demandes à Google aujourd’hui"></meter>
     ${n >= l * 0.8 ? h`<p class="alerte">${n >= l ? 'Limite atteinte : Google reste en pause jusqu’à demain.' : `Il reste ${pluriel(l - n, 'demande')} aujourd’hui. Ensuite, Google se met en pause.`}</p>` : ''}
-    <p class="petit">Ce mois-ci : ${pluriel(compte(), 'demande')}${compte() ? `, dont ${pluriel(g.f ?? 0, 'fiche')} et ${pluriel(g.r ?? 0, 'recherche')}` : ''}.</p>
+    <p class="petit">Ce mois-ci : ${pluriel(compte(), 'demande')}${compte() ? `, dont ${pluriel(g.f ?? 0, 'fiche')} et ${pluriel(g.r ?? 0, 'recherche')}` : ''}.</p>
     ${passe.length ? h`<details><summary>Mois précédents</summary><div><ul>${passe.map(([k, v]) => h`<li>${nomMois(k)} : ${pluriel(v, 'demande')}</li>`)}</ul></div></details>` : ''}</div>`;
 }
 const form = () => h`<form class="pile" data-f="google"><label class="champ">Clé de démonstration<input name="cle" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required minlength="30"></label><button class="btn">Activer sur cet appareil</button></form>`;

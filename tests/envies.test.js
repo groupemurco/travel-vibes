@@ -6,15 +6,21 @@ import { arrets, lienArrets, surLigne } from '../public/js/chemin.js';
 import { clubsDuJour, coucherSoleil, dans, filtresDe, genre, miseClub, service, UNIVERS, unite, valeurClub } from '../public/js/genres.js';
 import { raccourciDe } from '../public/js/recherche.js';
 import { candidats, repondre } from '../public/js/assistant.js';
-import { DESSINS } from '../public/js/images.js';
+import { ambianceDe, THEMES } from '../public/js/images.js';
+import { LIEUX } from '../public/js/ambiance.js';
 import { choisirAnnonces, EVENEMENTS, HEBDO, jugerEvenement } from '../scripts/evenements.mjs';
 const lire = (n) => JSON.parse(fs.readFileSync(new URL(`../public/data/${n}.json`, import.meta.url)));
 const C = lire('contenu').activites, EV = lire('evenements'), LX = lire('lieux').lieux, tulum = { nom: 'Tulum', lat: 20.2114, lon: -87.4654 };
 const objets = [...C.map((x) => ({ cle: `activite:${x.id}`, type: 'activite', id: x.id, nom: x.nom, lat: x.lat, lon: x.lon, region: x.region, x })), ...LX.map((l) => ({ cle: `lieu:${l.i}`, type: 'lieu', id: String(l.i), nom: l.n, lat: l.y, lon: l.x, c: l.c, x: l }))];
 const ctx = (o = {}) => ({ pos: tulum, activites: C, restos: lire('contenu').restos, plages: lire('plages').plages, lieux: LX, tous: objets, decouvertes: [], maintenant: new Date('2027-02-10T15:00:00Z'), heure: 10, minute: 600, age: 2.5, taux: { mxnParCad: 12.6, mxnParUsd: 17.5, date: '2027-02-10' }, prevision: () => ({ pluie: 10, code: 1, tmax: 29 }), classement: () => [], rangDe: () => null, engage: (a) => miseClub(a.club, 17.5)?.mise ?? null, evenements: () => [], ...o });
 
-test('chaque filtre mène à quelque chose, avec un dessin et des mots pour Google Maps', () => {
-  for (const [u, [d, , , mots]] of Object.entries(UNIVERS)) { assert.ok(DESSINS.includes(d), d); if (!['visiter', 'agenda'].includes(u)) assert.ok(mots, u); for (const [f, [nom, , m]] of Object.entries(filtresDe(u))) { assert.ok(objets.some(dans(u, f)), `${u} ${f}`); if (u !== 'clubs') assert.ok(m, `${nom} sans mots`); } }
+test('chaque filtre mène à quelque chose, avec une photo et des mots pour Google Maps', () => {
+  for (const [u, [d, , , mots]] of Object.entries(UNIVERS)) { assert.ok(THEMES[d.split('.')[0]], d); if (!['visiter', 'agenda'].includes(u)) assert.ok(mots, u); for (const [f, [nom, , m]] of Object.entries(filtresDe(u))) { assert.ok(objets.some(dans(u, f)), `${u} ${f}`); if (u !== 'clubs') assert.ok(m, `${nom} sans mots`); } }
+});
+test('photo d’ambiance : le fichier existe, il est crédité, et ne montre jamais un autre endroit précis', () => {
+  const credits = lire('ambiance'), la = (id, s = '') => fs.existsSync(new URL(`../public/photos/a/${id}${s}.webp`, import.meta.url));
+  for (const [k, l] of Object.entries(THEMES)) { assert.ok(l.length, k); for (const id of l) { assert.ok(la(id) && la(id, '-s'), id); const [leg, auteur, licence, page] = credits[id]; assert.ok(leg && auteur && licence, id); assert.match(page, /^https:\/\/(commons\.wikimedia\.org|www\.shopify\.com|burst\.shopify\.com|www\.flickr\.com)/, id); } }
+  for (const o of [...objets, ...lire('contenu').restos.map((x) => ({ cle: `resto:${x.id}`, type: 'resto', id: x.id, nom: x.nom, lat: x.lat, lon: x.lon, x }))]) { const { id } = ambianceDe(o); assert.ok(la(id), o.cle); assert.ok(!LIEUX.has(id), `${o.cle} illustré par un autre lieu : ${id}`); }
 });
 test('un bar, un gym ou un beach club n’est jamais une idée familiale par défaut', () => {
   const l = candidats(ctx(), { pos: tulum }).filter((c) => c.type === 'activite'); assert.ok(l.length > 5);

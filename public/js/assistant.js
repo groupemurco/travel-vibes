@@ -112,7 +112,7 @@ export function endroitDans(q, villes = []) {
 }
 const PAS_UN_LIEU = new Set(['pied', 'manger', 'moins', 'faire', 'plage', 'plages', 'notre', 'fille', 'acheter', 'vendre', 'boire', 'centro', 'centre', 'visiter', 'demain', 'midi', 'maison', 'quoi']);
 // Ce qu'on commande au premier choix, seulement si une source le nomme.
-function commander(ctx, c) { const r = c && ctx.restos.find((x) => x.id === c.id); return r?.avis?.plats ? ` Chez ${r.nom}, on recommande : ${r.avis.plats.charAt(0).toLowerCase()}${r.avis.plats.slice(1).replace(/\.$/, '')}.` : ''; }
+function commander(ctx, c) { const r = c && ctx.restos.find((x) => x.id === c.id); return r?.avis?.plats ? ` Chez ${r.nom}, on recommande : ${r.avis.plats.charAt(0).toLowerCase()}${r.avis.plats.slice(1).replace(/\.$/, '')}.` : ''; }
 export function repondre(question, ctx) {
   const c = comprendre(question), { q } = c;
   const ailleurs = c.region ? null : endroitDans(q, ctx.villes); if (ailleurs) ctx = { ...ctx, pos: ailleurs };
@@ -160,7 +160,7 @@ export function repondre(question, ctx) {
     const { type, x } = cible;
     if (type === 'activite') {
       const v = { oui: 'Oui, c’est facile avec un tout-petit de 2 ou 3 ans.', prudence: 'Possible avec un tout-petit, avec prudence.', non: 'Non, je ne le recommande pas avec un tout-petit.' }[x.enfant.v];
-      return { texte: `${x.nom} : ${v} ${x.enfant.raison} ${/âge minimum/i.test(x.enfant.raison) ? '' : x.ageMin ? `Âge minimum publié : ${x.ageMin.v.toLowerCase()}.` : 'Âge minimum non vérifié : demande avant de réserver.'}`, cartes: [{ type, id: x.id }] };
+      return { texte: `${x.nom} : ${v} ${x.enfant.raison} ${/âge minimum/i.test(x.enfant.raison) ? '' : x.ageMin ? `Âge minimum publié : ${x.ageMin.v.toLowerCase()}.` : 'Âge minimum non vérifié : demande avant de réserver.'}`, cartes: [{ type, id: x.id }] };
     }
     if (type === 'plage') return { texte: `${x.nom} : ${x.note} ${x.enfant == null ? 'Sa facilité avec un tout-petit n’est pas évaluée.' : `J’évalue sa facilité avec un tout-petit à ${x.enfant} sur 10.`}`, cartes: [{ type, id: x.id, jour: c.jour }] };
     return { texte: `${x.nom} : ${x.desc} ${x.enfant === 'oui' ? 'Facile avec de jeunes enfants.' : x.enfant === 'non' ? 'Plutôt pour une soirée entre adultes.' : 'Accueil des jeunes enfants non vérifié.'} Chaises hautes : non vérifié, à demander.`, cartes: [{ type, id: x.id }] };
@@ -170,7 +170,7 @@ export function repondre(question, ctx) {
     const l = ctx.classement(c.jour).filter((x) => x.note != null).map((x) => ({ ...x, t: trajet(pos, x.plage) })).filter((x) => (c.region ? x.plage.region === c.region : !x.t.traversier && x.t.auto <= max));
     if (!l.length) return { texte: ctx.classement(c.jour).some((x) => x.note != null) ? `Je n’ai pas de plage notée ${ou} à moins de ${max} minutes. Élargis le temps de route ou regarde l’onglet Plages.` : 'Les conditions en mer ne sont pas disponibles pour le moment, alors je ne classe pas les plages. Réessaie avec une connexion.', cartes: [] };
     const b = l[0], k = b.composantes;
-    return { texte: `${quand[0].toUpperCase()}${quand.slice(1)}, ${(ctx.prevision(c.jour, b.plage)?.code ?? 0) >= 95 ? 'je déconseille la baignade : des orages sont prévus. La mieux notée reste' : b.note < 45 ? 'aucune plage n’a de bonnes conditions. La mieux notée est' : 'je choisirais'} ${b.plage.nom} (${b.note} sur 100), ${phraseTrajet(b.t)}. ${k.vagues.valeur}. Sargasses : ${k.sargasses ? k.sargasses.valeur.toLowerCase() : 'non vérifié'}${k.sargasses?.estimation ? ', selon le satellite' : ''}. ${b.plage.note} ${ctx.prevision(c.jour, b.plage)?.pluie >= 60 ? `Attention, le risque de pluie est de ${ctx.prevision(c.jour, b.plage).pluie} %. ` : ''}Vérifie le drapeau en arrivant.`, cartes: l.slice(0, 3).map((x) => ({ type: 'plage', id: x.plage.id, jour: c.jour })) };
+    return { texte: `${quand[0].toUpperCase()}${quand.slice(1)}, ${(ctx.prevision(c.jour, b.plage)?.code ?? 0) >= 95 ? 'je déconseille la baignade : des orages sont prévus. La mieux notée reste' : b.note < 45 ? 'aucune plage n’a de bonnes conditions. La mieux notée est' : 'je choisirais'} ${b.plage.nom} (${b.note} sur 100), ${phraseTrajet(b.t)}. ${k.vagues.valeur}. Sargasses : ${k.sargasses ? k.sargasses.valeur.toLowerCase() : 'non vérifié'}${k.sargasses?.estimation ? ', selon le satellite' : ''}. ${b.plage.note} ${ctx.prevision(c.jour, b.plage)?.pluie >= 60 ? `Attention, le risque de pluie est de ${ctx.prevision(c.jour, b.plage).pluie} %. ` : ''}Vérifie le drapeau en arrivant.`, cartes: l.slice(0, 3).map((x) => ({ type: 'plage', id: x.plage.id, jour: c.jour })) };
   }
   const com = COMMERCES.find(([re]) => re.test(q));
   if (com && !/fruits de mer|restaurant|manger/.test(q)) {
@@ -200,7 +200,7 @@ export function repondre(question, ctx) {
   }
   if (/meteo|pluie|pleut|temps fait|soleil/.test(q) && !/faire|activite|sortie/.test(q)) {
     const p = ctx.prevision(c.jour, pos);
-    return { texte: p ? `${quand[0].toUpperCase()}${quand.slice(1)} ${ou} : jusqu’à ${Math.round(p.tmax)} °C, risque de pluie de ${p.pluie} %, rafales de ${Math.round(p.rafales)} km/h${p.uv ? `, indice UV de ${Math.round(p.uv)}` : ''}.` : 'La météo n’est pas disponible pour le moment.', cartes: [] };
+    return { texte: p ? `${quand[0].toUpperCase()}${quand.slice(1)} ${ou} : jusqu’à ${Math.round(p.tmax)} °C, risque de pluie de ${p.pluie} %, rafales de ${Math.round(p.rafales)} km/h${p.uv ? `, indice UV de ${Math.round(p.uv)}` : ''}.` : 'La météo n’est pas disponible pour le moment.', cartes: [] };
   }
   if (/faire|activite|sortie|visiter|excursion|cenote|ruine|animaux|apres[- ]midi|matin|soir|occuper/.test(q)) {
     const p = ctx.prevision(c.jour, pos), pluie = p ? p.pluie >= 60 : /pluie|pleut/.test(q);
@@ -212,7 +212,7 @@ export function repondre(question, ctx) {
       return s.length ? { texte: `Je n’ai pas de sortie vérifiée ${ou} dans ce délai. Voici ce qui est documenté dans les environs. Vérifie sur place si l’endroit convient aux enfants.`, cartes: s.map(({ type, id }) => ({ type, id })) } : { texte: `Je n’ai rien d’adapté ${ou} dans ce délai. Essaie avec plus de temps de route.`, cartes: [] };
     }
     const mt = p ? `${quand[0].toUpperCase()}${quand.slice(1)}, le risque de pluie est de ${p.pluie} %. ` : 'La météo n’est pas disponible, je me base sur la distance et l’âge. ';
-    return { texte: `${mt}${pluie ? (l[0].a.pluie ? 'Je privilégie les sorties à l’abri. ' : 'Je n’ai rien à l’abri dans ce délai : profite d’une accalmie. ') : ''}Mon premier choix : ${l[0].a.nom}, ${phraseTrajet(l[0].t)}. ${l[0].a.enfant.raison}`, cartes: l.map(({ a }) => ({ type: 'activite', id: a.id })) };
+    return { texte: `${mt}${pluie ? (l[0].a.pluie ? 'Je privilégie les sorties à l’abri. ' : 'Je n’ai rien à l’abri dans ce délai : profite d’une accalmie. ') : ''}Mon premier choix : ${l[0].a.nom}, ${phraseTrajet(l[0].t)}. ${l[0].a.enfant.raison}`, cartes: l.map(({ a }) => ({ type: 'activite', id: a.id })) };
   }
   const mots = q.split(/[^a-z0-9]+/).filter((w) => w.length > 3);
   const trouve = mots.length ? ctx.lieux.filter((x) => mots.some((w) => norm(x.n).includes(w))).map((x) => ({ x, t: trajet(pos, { lat: x.y, lon: x.x }) })).sort((a, b) => a.t.km - b.t.km).slice(0, 4) : [];

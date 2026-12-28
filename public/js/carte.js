@@ -5,7 +5,7 @@ import { service } from './genres.js';
 export let carte = null; let moi = null, prete = false, suivre = true, voulu = null, chargement = null;
 // La bibliothèque de carte pèse plus que tout le reste : elle attend la première visite de l'onglet Carte.
 const moteur = () => (chargement ??= new Promise((ok, non) => { if (window.maplibregl) return ok(); document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'vendor/maplibre-gl.css' }), Object.assign(document.createElement('script'), { src: 'vendor/maplibre-gl.js', onload: ok, onerror: () => { chargement = null; non(new Error('carte')); } })); }));
-const COUL = { plage: '#077a80', activite: '#6b3fa0', resto: '#c2185b', soin: '#c62828', courses: '#2e7d32', autre: '#46646d' };
+const COUL = { plage: '#17736d', activite: '#164d44', resto: '#b5622f', soin: '#a3261c', courses: '#6d7a2c', autre: '#5a6662' };
 export const GROUPES = {
   essentiel: ['Mes choix', (o) => (o.type === 'decouverte' ? !!o.x.e : o.type !== 'lieu') || E.favoris.has(o.cle)], tresors: ['Trésors cachés', (o) => rangDe(o)?.e === 'tresor'], incontournables: ['Incontournables', (o) => rangDe(o)?.e === 'incontournable'], plage: ['Plages', (o) => o.type === 'plage' || o.c === 'plage'], activite: ['Activités', (o) => (o.type === 'activite' && !service(o.x)) || (o.type === 'decouverte' && ['voir', 'faire'].includes(o.g)) || ['cenote', 'attraction', 'eauparc', 'jeux'].includes(o.c)],
   detente: ['Bars, clubs et bien-être', (o) => (o.type === 'activite' && service(o.x)) || ['club', 'bar', 'jus', 'nuit', 'spectacle', 'yoga', 'gym', 'spa', 'padel', 'tennis', 'sport'].includes(o.c)],
@@ -16,6 +16,12 @@ const couleur = (o) => (COUL[o.type] ?? (['voir', 'faire'].includes(o.g) ? COUL.
 export function points() {
   const g = GROUPES[E.f.groupe ?? 'essentiel'][1];
   return { type: 'FeatureCollection', features: [...tous().values()].filter((o) => g(o) && passe(o)).map((o) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [o.lon, o.lat] }, properties: { cle: o.cle, nom: o.nom, c: couleur(o), p: o.type === 'lieu' ? 1 : 0 } })) };
+}
+// Le fond libre prend les couleurs du guide : sable, jungle et turquoise. Une couche absente d'une future version est simplement ignorée.
+function peindre() {
+  const eau = '#a9dcd6', regles = [[/^background$/, 'background-color', '#f4eee1'], [/^water$/, 'fill-color', eau], [/^waterway/, 'line-color', eau], [/^(park|landcover_wood|landcover_grass|landuse_cemetery|landuse_pitch|landuse_track)$/, 'fill-color', '#d3e0c9'], [/^landcover_sand$/, 'fill-color', '#f3dfb8'], [/^landcover_wetland$/, 'fill-opacity', 0.25], [/^landuse_(residential|school|hospital)$/, 'fill-color', '#ece4d3'], [/^building$/, 'fill-color', '#e2d8c4'], [/(motorway|trunk_primary)(_link)?$/, 'line-color', '#eac596'], [/(motorway|trunk_primary)(_link)?_casing$/, 'line-color', '#d3a572']];
+  for (const l of carte.getStyle().layers) for (const [re, p, v] of regles) if (re.test(l.id) && l.type === p.split('-')[0]) try { carte.setPaintProperty(l.id, p, v); } catch {}
+  if (carte.getLayer('building-3d')) carte.setLayoutProperty('building-3d', 'visibility', 'none');
 }
 export async function montrerCarte(ouvrir) {
   const z = $('#carte'); z.hidden = false;
@@ -34,12 +40,13 @@ export async function montrerCarte(ouvrir) {
   carte.on('styleimagemissing', (e) => { if (!carte.hasImage(e.id)) carte.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) }); });
   carte.on('load', () => {
     prete = true; document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); document.querySelector('.maplibregl-ctrl-attrib')?.removeAttribute('open');
+    peindre();
     carte.addSource('guide', { type: 'geojson', data: points(), cluster: true, clusterMaxZoom: 13, clusterRadius: 44 });
-    carte.addLayer({ id: 'grappes', type: 'circle', source: 'guide', filter: ['has', 'point_count'], paint: { 'circle-color': '#0b3440', 'circle-radius': ['step', ['get', 'point_count'], 16, 20, 20, 100, 25], 'circle-stroke-width': 3, 'circle-stroke-color': '#c3ece3' } });
+    carte.addLayer({ id: 'grappes', type: 'circle', source: 'guide', filter: ['has', 'point_count'], paint: { 'circle-color': '#164d44', 'circle-radius': ['step', ['get', 'point_count'], 16, 20, 20, 100, 25], 'circle-stroke-width': 3, 'circle-stroke-color': '#f7f3ea' } });
     carte.addLayer({ id: 'grappes-n', type: 'symbol', source: 'guide', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
     carte.addLayer({ id: 'pts', type: 'circle', source: 'guide', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': ['get', 'c'], 'circle-radius': ['case', ['==', ['get', 'p'], 0], 9, 7], 'circle-stroke-width': 2.5, 'circle-stroke-color': '#fff' } });
-    carte.addLayer({ id: 'choisi', type: 'circle', source: 'guide', filter: ['==', ['get', 'cle'], ''], paint: { 'circle-color': ['get', 'c'], 'circle-radius': 14, 'circle-stroke-width': 4, 'circle-stroke-color': '#f7b267' } });
-    carte.addLayer({ id: 'noms', type: 'symbol', source: 'guide', filter: ['!', ['has', 'point_count']], layout: { 'text-field': ['get', 'nom'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-offset': [0, 1], 'text-anchor': 'top', 'text-max-width': 9, 'text-optional': true, 'symbol-sort-key': ['get', 'p'] }, paint: { 'text-color': '#0b3440', 'text-halo-color': '#fff', 'text-halo-width': 1.6 } });
+    carte.addLayer({ id: 'choisi', type: 'circle', source: 'guide', filter: ['==', ['get', 'cle'], ''], paint: { 'circle-color': ['get', 'c'], 'circle-radius': 14, 'circle-stroke-width': 4, 'circle-stroke-color': '#c98a5f' } });
+    carte.addLayer({ id: 'noms', type: 'symbol', source: 'guide', filter: ['!', ['has', 'point_count']], layout: { 'text-field': ['get', 'nom'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-offset': [0, 1], 'text-anchor': 'top', 'text-max-width': 9, 'text-optional': true, 'symbol-sort-key': ['get', 'p'] }, paint: { 'text-color': '#164d44', 'text-halo-color': '#fffdf8', 'text-halo-width': 1.6 } });
   });
   carte.on('click', async (e) => {
     if (!prete) return;

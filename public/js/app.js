@@ -14,27 +14,28 @@ import { accueil, formProfil, ligneCourte, recherche, resultats } from './accuei
 import { ligne } from './listes.js';
 import { APPAREIL } from './appareil.js';
 import { propre as profilPropre, profil, reglerProfil, texteAge } from './profil.js';
-import { vignetteDessin } from './images.js';
+import { vignetteAmbiance } from './images.js';
 import { emplacement } from './emplacement.js';
 import { autreEtape, etapesAGarder, ouvrirJournee, reglerJournee } from './journee.js';
 import { lienPartage, lire as lirePartage } from './partage.js';
 import { depense, POSTES, relireDepenses } from './depenses.js';
+import { agrandir, creditArrive } from './decision.js';
 import { allerSection, cartesArrivees, meteoArrivee, ouvrirFiche } from './fiches.js';
 import * as C from './carte.js';
 import { NIVEAUX } from './score.js';
 import { evenementDe, ouvrirEvenement } from './agenda.js';
 
-const VUES = { accueil, chercher: recherche, destination: V.destination, carte: V.surcarte, plages: V.plages, activites: V.activites, restos: V.restos, commerces: V.commerces, reservables: V.reservables, decouvrir: () => decouvrir(V.segments), plan: V.plan, pratique: V.pratique, assistant: V.assistant };
-const ONG = [['accueil', 'Aujourd’hui'], ['carte', 'Carte'], ['explorer', 'Explorer'], ['plan', 'Planifier'], ['pratique', 'Pratique']];
+const VUES = { accueil, chercher: recherche, destination: V.destination, explorer: V.explorer, carte: V.surcarte, plages: V.plages, activites: V.activites, restos: V.restos, commerces: V.commerces, reservables: V.reservables, decouvrir: () => decouvrir(V.segments), plan: V.plan, pratique: V.pratique, assistant: V.assistant };
+const ONG = [['accueil', 'Accueil'], ['carte', 'Carte'], ['explorer', 'Explorer'], ['plan', 'Planifier'], ['pratique', 'Pratique']];
 const EXP = ['destination', 'plages', 'activites', 'restos', 'commerces', 'reservables', 'decouvrir'];
 const ALIAS = { planifier: 'plan', restaurants: 'restos', nouveaux: 'decouvrir', aujourdhui: 'accueil' };
 const page = () => { const p = location.hash.slice(1); return VUES[p] ? p : ALIAS[p] ?? 'accueil'; };
-let derniereExp = 'destination', courante = null, cible = null; // cible : section à garder à l'écran pendant que sa page se remplit, jusqu'au premier geste.
+let courante = null, cible = null; // cible : section à garder à l'écran pendant que sa page se remplit, jusqu'au premier geste.
 const fiche = (cle, j = 0) => { const o = tous().get(cle); if (o) ouvrirFiche(o, +j); else dire('Ce lieu n’est plus dans les données.'); };
 
 const RANGS_H = 'main .puces, main .cartes, main .rail';
 function dessiner(haut = false) {
-  const p = page(), pos = position(); if (EXP.includes(p)) derniereExp = p;
+  const p = page(), pos = position();
   $('#entete').innerHTML = h`<button class="ou" data-a="lieu" aria-label="Autour de ${pos.nom}. ${pos.note}. Changer"><span>${pos.gps ? 'Autour de toi' : 'Autour de'}</span><b>${pos.nom}${icone('fleche')}</b></button><button class="loupe" data-a="aller" data-v="chercher">${icone('loupe')}<span>Chercher, demander</span></button><button class="rond sos" data-a="sos" aria-label="Urgences">SOS</button>`;
   $('#onglets').innerHTML = h`${ONG.map(([v, t]) => { const on = v === p || (v === 'explorer' && EXP.includes(p)); return h`<button data-a="aller" data-v="${v}" ${on ? h`aria-current="page"` : ''}>${icone(v)}${t}</button>`; })}`;
   const y = scrollY, defil = [...document.querySelectorAll(RANGS_H)].map((e) => e.scrollLeft), ouverts = [...document.querySelectorAll('main details')].map((d) => d.open);
@@ -61,13 +62,13 @@ async function traduirePresse() {
 let erreurVue = false; const rafraichirErreur = () => { if (!erreurVue) { erreurVue = true; rafraichir(); } };
 // Ne remplace pas l'écran pendant une saisie.
 const rafraichir = () => { const a = document.activeElement; if (!(a?.matches?.('main input, main textarea, main select'))) dessiner(); };
-const aller = async (v) => { await fermer(); const c = v === 'explorer' ? derniereExp : v; if (page() === c) dessiner(true); else location.hash = c; if (c === 'chercher') setTimeout(() => $('main input[type=search]')?.focus({ preventScroll: true }), 40); };
+const aller = async (v) => { await fermer(); if (page() === v) dessiner(true); else location.hash = v; if (v === 'chercher') setTimeout(() => $('main input[type=search]')?.focus({ preventScroll: true }), 40); };
 
 // Un point touché sur la carte montre d'abord un aperçu : la carte reste visible.
 let choisie = null;
 function apercu(cle) {
   choisie = cle; const o = cle && tous().get(cle), z = $('#apercu'); if (!z) return;
-  z.innerHTML = o ? h`<ul class="liste">${ligneCourte(o)}</ul><button class="fermer" data-a="finApercu" aria-label="Fermer l’aperçu">×</button>` : '';
+  z.innerHTML = o ? h`<div class="choisi"><ul class="liste">${ligneCourte(o)}</ul><button class="fermer" data-a="finApercu" aria-label="Fermer l’aperçu">×</button></div>` : '';
 }
 // Ces deux écrans se chargent au premier toucher : l'accueil reste rapide, et le mode hors ligne les garde aussi.
 const plusTard = (charger) => (f) => charger().then(f, () => dire('Cette page ne s’ouvre pas. Vérifie ta connexion, puis réessaie.')); // Seul le chargement est excusé : une vraie erreur reste visible.
@@ -95,7 +96,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 let brouillon = null;
 function depuis(o, date, heure) {
   const x = o.x, act = o.type === 'activite';
-  return { id: uid(), titre: o.nom, ref: o.cle, date: date ?? isoJour(1), heure: heure ?? (o.type === 'resto' ? '17:00' : '09:00'), minutes: 120, lat: o.lat, lon: o.lon, lieu: `${o.nom}, ${o.region ?? ''}`, budget: act ? coutFamille(x) || '' : '', rappel: 60, reservation: '', note: act ? [x.reservation, x.horaires?.v && `Heures : ${x.horaires.v}`].filter(Boolean).join('. ') : '', apporter: (act ? x.equipement : o.type === 'plage' ? ['Vêtement anti-UV et chapeau', 'Couches de baignade', 'Gilet de flottaison pour enfant', 'Serviettes', 'Eau et collations', 'Parasol'] : []).map((t) => ({ t, ok: false })) };
+  return { id: uid(), titre: o.nom, ref: o.cle, date: date ?? isoJour(1), heure: heure ?? (o.type === 'resto' ? '17:00' : '09:00'), minutes: 120, lat: o.lat, lon: o.lon, lieu: `${o.nom}, ${o.region ?? ''}`, budget: act ? coutFamille(x) || '' : '', rappel: 60, reservation: '', note: act ? [x.reservation, x.horaires?.v && `Heures : ${x.horaires.v}`].filter(Boolean).join('. ') : '', apporter: (act ? x.equipement : o.type === 'plage' ? ['Vêtement anti-UV et chapeau', 'Couches de baignade', 'Gilet de flottaison pour enfant', 'Serviettes', 'Eau et collations', 'Parasol'] : []).map((t) => ({ t, ok: false })) };
 }
 // Ajoute au plan ce qui n'y est pas déjà. Un lieu inconnu de ce guide est ignoré.
 function ajouterSorties(l) {
@@ -182,20 +183,20 @@ const A = {
   partagerJournee: () => envoyerLien('Notre journée', { sorties: etapesAGarder().map((x) => ({ date: x.date, heure: x.heure, ref: x.cle, fuseau: x.fuseau })) }),
   partagerPlan: () => envoyerLien('Notre plan', { sorties: E.sorties.filter((s) => s.ref && s.date >= isoJour(0)) }),
   partagerFavoris: () => envoyerLien('Mes favoris', { favoris: [...E.favoris] }),
-  accepterPartage: () => { const x = recu; if (!x) return; const n = ajouterSorties(x.s), av = E.favoris.size; x.f.filter((c) => tous().has(c)).forEach((c) => E.favoris.add(c)); const f = E.favoris.size - av; recu = null; fermer(); aller('plan'); enr(n + f ? `Ajouté : ${[n && `${n} sortie${n > 1 ? 's' : ''}`, f && `${f} favori${f > 1 ? 's' : ''}`].filter(Boolean).join(' et ')}.` : 'Tout est déjà dans ton plan.', 'sorties', 'favoris'); dessiner(); },
+  accepterPartage: () => { const x = recu; if (!x) return; const n = ajouterSorties(x.s), av = E.favoris.size; x.f.filter((c) => tous().has(c)).forEach((c) => E.favoris.add(c)); const f = E.favoris.size - av; recu = null; fermer(); aller('plan'); enr(n + f ? `Ajouté : ${[n && `${n} sortie${n > 1 ? 's' : ''}`, f && `${f} favori${f > 1 ? 's' : ''}`].filter(Boolean).join(' et ')}.` : 'Tout est déjà dans ton plan.', 'sorties', 'favoris'); dessiner(); },
   depense: (v) => formDepense(E.depenses.find((d) => d.id === v)),
   effacerDepense: (v, b) => { if (b.dataset.sur) { E.depenses = E.depenses.filter((d) => d.id !== v); enr('Dépense effacée.', 'depenses'); fermer(); dessiner(); } else { b.dataset.sur = 1; b.textContent = 'Toucher encore pour effacer'; } },
   sortie: (v) => { const s = E.sorties.find((x) => x.id === v); brouillon = s ?? { id: uid(), titre: '', date: isoJour(1), heure: '09:00', minutes: 120, rappel: 60, budget: '', apporter: [], nouveau: true }; formSortie(brouillon); },
   supprimer: (v, b) => { if (b.dataset.sur) { E.sorties = E.sorties.filter((s) => s.id !== v); enr('Sortie supprimée.', 'sorties'); fermer(); dessiner(); } else { b.dataset.sur = 1; b.textContent = 'Toucher encore pour supprimer'; } },
   ajouterPlan: (v, b) => { const r = E.conv[+v]?.r ?? E.itin; let n = 0; for (const j of r.plan) { const d = isoJour(j.jour); for (const [t, x, hr] of [[j.matin?.type ?? 'activite', j.matin, '09:00'], [j.apresMidi?.type ?? 'activite', j.apresMidi, '15:30'], ['resto', j.repas, '17:30']]) if (x) { E.sorties.push(depuis(trouver(t, x.id), d, hr)); n++; } } enr(`${n} sorties ajoutées.`, 'sorties'); b.disabled = true; fermer(); aller('plan'); },
-  ics: () => partager(versIcs(E.sorties.filter((s) => s.date >= isoJour(0)).map((s) => ({ ...s, note: [s.note, s.budget && `Budget : ${s.budget} MXN`].filter(Boolean).join('\n') }))), 'sorties.ics', 'text/calendar', 'Ouvre le fichier sorties.ics pour l’ajouter à ton calendrier.'),
+  ics: () => partager(versIcs(E.sorties.filter((s) => s.date >= isoJour(0)).map((s) => ({ ...s, note: [s.note, s.budget && `Budget : ${s.budget} MXN`].filter(Boolean).join('\n') }))), 'sorties.ics', 'text/calendar', 'Ouvre le fichier sorties.ics pour l’ajouter à ton calendrier.'),
   decocher: (v) => { E.listes[v].forEach((x) => { x.ok = false; }); sauver('listes'); dessiner(); },
   dire: (v) => { const s = window.speechSynthesis; if (!s) { dire('La lecture à voix haute n’est pas disponible ici.'); return; } s.cancel(); const u = new SpeechSynthesisUtterance(v); u.lang = 'es-MX'; u.rate = 0.9; const x = s.getVoices().find((k) => /^es[-_]MX/i.test(k.lang)) ?? s.getVoices().find((k) => /^es/i.test(k.lang)); if (x) u.voice = x; s.speak(u); },
   horsligne: async (v, b) => { const z = $('#hl'); if (!navigator.serviceWorker?.controller) { z.textContent = 'Ouvre l’application une deuxième fois, puis réessaie : l’accès hors ligne se met en place.'; return; } b.disabled = true; try { const r = await C.garderHorsLigne(position(), (i, n) => { z.textContent = `${i} morceaux sur ${n}…`; }); z.textContent = r.ok === r.total ? `Carte gardée, environ 10 km autour de ${position().nom}.` : `${r.ok} morceaux gardés sur ${r.total}. Réessaie avec une meilleure connexion.`; } catch { z.textContent = 'La carte n’a pas pu être gardée. Réessaie avec une connexion.'; } b.disabled = false; },
   neuve: () => location.reload(),
   etatDonnees: () => { cible = '#etat'; aller('pratique'); },
   installer: async () => { const i = E.invite; if (!i) return; E.invite = null; i.prompt(); await i.userChoice.catch(() => {}); dessiner(); },
-  cadrer: (v, b) => b.classList.toggle('entier'),
+  agrandir: (v, b) => agrandir(tous().get(v), +b.dataset.i), retour: () => history.back(),
   google: (v, b) => ouvrirGoogle(tous().get(v), b),
   autour: (v) => voirAutour(v), googleAutour: (v) => chercherAutour(...v.split('|')), googleLieu: ouvrirTrouvaille, googleRayon: (v) => { E.f.gkm = v; dessiner(); },
   googleRetirer: () => { reglerCle(null); dire('Clé retirée de cet appareil.'); dessiner(); },
@@ -203,7 +204,7 @@ const A = {
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a]?.(b.dataset.v, b); else if (e.target.id === 'feuille') fermer(); });
 document.addEventListener('toggle', (e) => { if (e.target.dataset?.garder) E.f[e.target.dataset.garder] = e.target.open; }, true);
-document.addEventListener('error', (e) => { if (e.target.matches?.('img.fond')) { e.target.parentElement.classList.remove('photo'); e.target.remove(); } else if (e.target.matches?.('img.vignette, .vue img, .autour img')) { const o = tous().get(e.target.dataset.cle), t = document.createElement('template'); t.innerHTML = o ? vignetteDessin(o) : '<span class="vignette"></span>'; e.target.replaceWith(t.content); } else if (e.target.matches?.('figure img')) { const z = e.target.closest('.bande'); e.target.closest('figure').remove(); if (z && !z.children.length) z.closest('.galerie').classList.add('panne'); } }, true);
+document.addEventListener('error', (e) => { if (e.target.matches?.('img.fond')) { e.target.parentElement.classList.remove('photo'); e.target.remove(); } else if (e.target.matches?.('img.vignette, .vue img, .autour img')) { const o = tous().get(e.target.dataset.cle), t = document.createElement('template'); t.innerHTML = o ? vignetteAmbiance(o) : '<span class="vignette"></span>'; e.target.replaceWith(t.content); } else if (e.target.matches?.('figure img')) { const z = e.target.closest('.bande'); e.target.closest('figure').remove(); if (z && !z.children.length) z.closest('.galerie').classList.add('panne'); } }, true);
 
 const nombre = (t) => +String(t).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.');
 function montrerVilles(q) {
@@ -214,7 +215,7 @@ let attente = 0;
 document.addEventListener('input', (e) => { const c = e.target.dataset.c; if (c === 'ville') { montrerVilles(e.target.value); return; } if (c === 'chercher') { E.q = e.target.value; clearTimeout(attente); attente = setTimeout(() => { const z = $('#resultats'); if (z) z.innerHTML = resultats(E.q); }, 90); return; } if (c !== 'mxn' && c !== 'cad') return; const n = nombre(e.target.value), t = D.taux.mxnParCad; $(c === 'mxn' ? '#cad' : '#mxn').value = Number.isFinite(n) ? nb(c === 'mxn' ? n / t : n * t, 2) : ''; });
 document.addEventListener('change', async (e) => {
   const { c, k, i } = e.target.dataset, v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
-  if (c === 'googleTel') { regler({ tel: +v }); dessiner(); } else if (c === 'googleAuto') { regler({ auto: v }); dessiner(); } else if (c === 'age') { reglerProfil({ enfants: profil().enfants.map((a, n) => (n === +i ? +v : a)) }); dire(`Noté : ${texteAge(+v)}.`); } else if (c === 'rythme') reglerProfil({ rythme: v });
+  if (c === 'googleTel') { regler({ tel: +v }); dessiner(); } else if (c === 'googleAuto') { regler({ auto: v }); dessiner(); } else if (c === 'age') { reglerProfil({ enfants: profil().enfants.map((a, n) => (n === +i ? +v : a)) }); dire(`Noté : ${texteAge(+v)}.`); } else if (c === 'rythme') reglerProfil({ rythme: v });
   else if (c === 'f') { E.f[k] = v; dessiner(); } else if (c === 'filtre') { E.filtres[k] = typeof v === 'boolean' ? v : +v; dessiner(); }
   else if (c === 'journee') reglerJournee(k, v);
   else if (c === 'idee') { E.idee = { ...E.idee, [k]: +v }; if (k !== 'jour') { const { jour, ...g } = E.idee; E.idee = g; sauver('idee'); if (jour != null) E.idee.jour = jour; } dessiner(); }
@@ -293,7 +294,7 @@ async function demarrer() {
   // Les vignettes plus bas laissent d'abord passer la grande photo.
   const vignettes = () => { D.images = true; document.querySelectorAll('img[data-plus]').forEach((i) => { i.src = i.dataset.plus; }); };
   const pret = partage || idees || page() !== 'accueil' ? Promise.resolve() : Promise.race([direct.then(meteoEnVol).then(photo), new Promise((r) => setTimeout(r, 2500))]);
-  pret.then(vignettes); pret.then(chargerReste).then(() => { reindexer(); consolider(); rafraichir(); cartesArrivees(); autourArrive(); if (partage && !$('#feuille').open) fiche(partage); if (idees === 'illisible') lienAbime(); else if (idees) montrerPartage(idees); }).catch(() => {});
+  pret.then(vignettes); pret.then(chargerReste).then(() => { reindexer(); consolider(); rafraichir(); cartesArrivees(); autourArrive(); creditArrive(); if (partage && !$('#feuille').open) fiche(partage); if (idees === 'illisible') lienAbime(); else if (idees) montrerPartage(idees); }).catch(() => {});
   if (partage && tous().has(partage)) fiche(partage);
   const perm = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
   if (perm?.state === 'granted') demarrerGps();

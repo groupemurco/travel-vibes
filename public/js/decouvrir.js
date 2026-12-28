@@ -10,19 +10,19 @@ import { liste } from './listes.js';
 import { chercher } from './recherche.js';
 import { dans, filtresDe, service, UNIVERS } from './genres.js';
 const cuisine = (style, mots) => (o) => (o.type === 'resto' ? o.x.styles.includes(style) : o.c === 'resto' && mots.test(`${o.x.k ?? ''} ${o.nom}`)), sortie = (type, c) => (o) => o.x.types?.includes(type) || o.c === c, cat = (...c) => (o) => c.includes(o.c);
-// Dessin, nom, mots espagnols pour Google Maps, puis ce qui en fait partie dans les données du guide.
+// Photo, nom, mots espagnols pour Google Maps, puis ce qui en fait partie dans les données du guide.
 export const RUBRIQUES = {
-  tacos: ['taco', 'Tacos', 'tacos', cuisine('tacos', /taco|taquer|birria|carnitas/i)], local: ['nopal', 'Cuisine locale', 'comida mexicana tradicional', cuisine('mexicain', /mexican|regional|yucat|local\b/i)],
+  tacos: ['taco', 'Tacos', 'tacos', cuisine('tacos', /taco|taquer|birria|carnitas/i)], local: ['mole', 'Cuisine locale', 'comida mexicana tradicional', cuisine('mexicain', /mexican|regional|yucat|local\b/i)],
   mer: ['mer', 'Fruits de mer', 'mariscos', cuisine('fruits de mer', /seafood|fish|marisc|ceviche|pescad/i)], sushi: ['sushi', 'Sushi', 'sushi', cuisine('sushi', /sushi|japanese/i)],
-  tables: ['table', 'Restaurants', 'restaurantes', (o) => o.type === 'resto' || o.c === 'resto'], matin: ['cafe', 'Déjeuner', 'desayunos', (o) => cuisine('déjeuner', /breakfast|brunch|desayun/i)(o) || o.c === 'cafe'],
+  tables: ['table.3', 'Restaurants', 'restaurantes', (o) => o.type === 'resto' || o.c === 'resto'], matin: ['cafe', 'Déjeuner', 'desayunos', (o) => cuisine('déjeuner', /breakfast|brunch|desayun/i)(o) || o.c === 'cafe'],
   feu: ['feu', 'Grillades', 'parrilla', cuisine('steakhouse', /steak|argentin|grill|parrill|barbecue|asador/i)], glaces: ['paleta', 'Glaces', 'helados y paletas', (o) => o.c === 'glace' || /ice_cream|helad|palet/i.test(o.x.k ?? '')],
-  cenotes: ['cenote', 'Cénotes', 'cenote', sortie('cenote', 'cenote')], plages: ['palme', 'Plages', 'playa', (o) => o.type === 'plage' || o.c === 'plage'],
-  voir: ['fleur', 'À voir', 'atracciones turísticas', (o) => (o.type === 'activite' && !service(o.x) && !o.x.types.includes('cenote')) || ['voir', 'faire'].includes(o.g) || o.c === 'attraction'],
+  cenotes: ['cenote', 'Cénotes', 'cenote', sortie('cenote', 'cenote')], plages: ['plage', 'Plages', 'playa', (o) => o.type === 'plage' || o.c === 'plage'],
+  voir: ['ruines', 'À voir', 'atracciones turísticas', (o) => (o.type === 'activite' && !service(o.x) && !o.x.types.includes('cenote')) || ['voir', 'faire'].includes(o.g) || o.c === 'attraction'],
   enfants: ['tortue', 'Pour enfants', 'actividades para niños', (o) => (o.type === 'activite' && !service(o.x) && o.x.enfant.v === 'oui') || ['jeux', 'eauparc'].includes(o.c)],
-  fruits: ['fruits', 'Fruiteries', 'frutería', cat('fruiterie')], marches: ['eglise', 'Marchés', 'mercado', cat('marche')], parcs: ['feuille', 'Aires de jeux', 'parque infantil', cat('jeux')],
+  fruits: ['fruits', 'Fruiteries', 'frutería', cat('fruiterie')], marches: ['c-mercados-a-color', 'Marchés', 'mercado', cat('marche')], parcs: ['balancoire', 'Aires de jeux', 'parque infantil', cat('jeux')],
 };
 // Les univers de la page Activités servent aussi ici, sans autre liste à entretenir.
-const DETENTE = Object.entries({ 'clubs.': 'plage', 'soir.bar': 'cocktail', 'soir.cafe': 'cafe', 'soir.jus': 'jus', 'forme.yoga': 'lotus', 'forme.massage': 'galets', 'forme.gym': 'haltere', 'forme.padel': 'raquette', 'petits.artisanat': 'vase', 'petits.velo': 'velo', 'petits.parc': 'feuille' }).map(([k, d]) => { const [u, f] = k.split('.'); RUBRIQUES[k] = [d, f ? filtresDe(u)[f][0] : UNIVERS[u][1], f ? filtresDe(u)[f][2] : UNIVERS[u][3], f ? dans(u, f) : (o) => dans(u)(o) || o.c === 'club']; return k; });
+const DETENTE = Object.entries({ 'clubs.': 'club', 'soir.bar': 'cocktail', 'soir.cafe': 'cafe', 'soir.jus': 'jus', 'forme.yoga': 'lotus', 'forme.massage': 'galets', 'forme.gym': 'haltere', 'forme.padel': 'raquette', 'petits.artisanat': 'vase', 'petits.velo': 'velo', 'petits.parc': 'feuille.2' }).map(([k, d]) => { const [u, f] = k.split('.'); RUBRIQUES[k] = [d, f ? filtresDe(u)[f][0] : UNIVERS[u][1], f ? filtresDe(u)[f][2] : UNIVERS[u][3], f ? dans(u, f) : (o) => dans(u)(o) || o.c === 'club']; return k; });
 const MANGER = ['tacos', 'local', 'mer', 'sushi', 'tables', 'matin', 'feu', 'glaces'], SORTIR = ['cenotes', 'plages', 'voir', 'enfants', 'fruits', 'marches', 'parcs'], RAYONS = [1, 3, 10, 25], MAX = 20;
 const choix = () => ({ km: +(E.f.gkm || 3), ouvert: !!E.f.gouvert });
 // Ce que le guide connaît le mieux passe devant, puis le plus proche. Une île accessible par bateau n'est pas « autour ».
@@ -58,10 +58,10 @@ export function voirAutour(k, texte) {
 const poser = (d, titre, params) => $('[data-cadre]', d).replaceChildren(cadreGoogle(titre, params));
 export function chercherAutour(q, nom = q) {
   const c = choix(), p = position();
-  feuille(() => h`<div class="fiche">${tete(nom, `Résultats de Google, à moins de ${c.km} km de ${p.nom}`)}<div class="google" data-cadre></div></div>`, nom, { cle: `google:${q}`, apres: (d) => poser(d, `Résultats Google : ${nom}`, { m: 'liste', q, lat: p.lat.toFixed(5), lon: p.lon.toFixed(5), km: c.km, ...(c.ouvert && { ouvert: 1 }) }) });
+  feuille(() => h`<div class="fiche">${tete(nom, `Résultats de Google, à moins de ${c.km} km de ${p.nom}`)}<div class="google" data-cadre></div></div>`, nom, { cle: `google:${q}`, apres: (d) => poser(d, `Résultats Google : ${nom}`, { m: 'liste', q, lat: p.lat.toFixed(5), lon: p.lon.toFixed(5), km: c.km, ...(c.ouvert && { ouvert: 1 }) }) });
 }
 export function ouvrirTrouvaille(id) {
   const x = trouvailles().find((t) => t.id === id); if (!x) return;
   if (!lireGoogle().cle || plein()) { window.open(lienMaps(x.nom, id), '_blank', 'noopener'); return; }
-  feuille(() => h`<div class="fiche">${tete(x.nom, 'Ta trouvaille, en direct de Google')}<div class="google" data-cadre></div></div>`, x.nom, { cle: `google:${id}`, apres: (d) => poser(d, `Fiche Google : ${x.nom}`, { m: 'lieu', id }) });
+  feuille(() => h`<div class="fiche">${tete(x.nom, 'Ta trouvaille, en direct de Google')}<div class="google" data-cadre></div></div>`, x.nom, { cle: `google:${id}`, apres: (d) => poser(d, `Fiche Google : ${x.nom}`, { m: 'lieu', id }) });
 }

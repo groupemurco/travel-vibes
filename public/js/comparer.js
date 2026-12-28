@@ -3,7 +3,7 @@ import { D } from './donnees.js';
 import { E, classement, distance, ouvertMaintenant, sauver, suivi, tous } from './etat.js';
 import { feuille, h, tete, dire } from './ui.js';
 import { budget, photosDe, somme, synthese, taille, VCOURT, prixCourt } from './decision.js';
-import { vignetteDessin } from './images.js';
+import { vignetteAmbiance } from './images.js';
 import { distanceKm, fmtKm, fmtMin } from './geo.js';
 import { enFrancais } from './heures.js';
 import { ambianceClub, genre, miseClub, parPersonne, valeurClub } from './genres.js';
@@ -54,9 +54,9 @@ function contenu() {
   const l = choisis(), { lignes, bilan } = l.length > 1 ? comparer(l) : { lignes: [], bilan: [] }, plus = l.length && l.length < MAXI ? semblables(l[0], E.compare) : [];
   return h`<div class="fiche">${tete('Comparer', l.length > 1 ? '' : 'Ajoute un deuxième lieu.')}
     ${bilan.length ? h`<div class="verdict">${bilan.map((b, i) => (i ? h`<p>${b.nom} ${b.p}.</p>` : h`<strong>${b.nom}</strong><p>${b.p[0].toUpperCase()}${b.p.slice(1)}.</p>`))}</div>` : l.length > 1 ? h`<div class="verdict vide"><p>Aucun ne se détache nettement avec ce qui est vérifié.</p></div>` : ''}
-    <div class="compa" style="--k:${Math.max(l.length, 1)}"><div class="tetes">${l.map((o) => { const p = photosDe(o)[0]; return h`<div><button data-a="fiche" data-v="${o.cle}">${p ? h`<img src="${taille(p.url, 330)}" alt="" data-cle="${o.cle}">` : vignetteDessin(o)}<b>${o.nom}</b></button><button class="puce" data-a="compareRetirer" data-v="${o.cle}" aria-label="Retirer ${o.nom}">Retirer</button></div>`; })}</div>
+    <div class="compa" style="--k:${Math.max(l.length, 1)}"><div class="tetes">${l.map((o) => { const p = photosDe(o)[0]; return h`<div><button data-a="fiche" data-v="${o.cle}">${p ? h`<img src="${taille(p.url, 330)}" alt="" data-cle="${o.cle}">` : vignetteAmbiance(o)}<b>${o.nom}</b></button><button class="puce" data-a="compareRetirer" data-v="${o.cle}" aria-label="Retirer ${o.nom}">Retirer</button></div>`; })}</div>
     ${lignes.map((x) => h`<div class="crit"><h3>${x.nom}</h3><div>${x.v.map((v, i) => h`<p class="${x.mieux === i ? 'mieux' : ''}">${v ? h`${v[0]}${v[2] ? h`<span class="mini">${v[2]}</span>` : ''}${x.mieux === i ? h`<span class="cache"> (le meilleur)</span>` : ''}` : h`<span class="nv">Non vérifié</span>`}</p>`)}</div></div>`)}</div>
-    ${plus.length ? h`<div><h3>${l.length > 1 ? 'Ajouter un troisième' : 'Comparer avec'}</h3><ul class="liste compacte">${plus.map((o) => h`<li><button class="ligne courte" data-a="comparer" data-v="${o.cle}">${photosDe(o)[0] ? h`<img class="vignette" src="${taille(photosDe(o)[0].url, 330)}" alt="" data-cle="${o.cle}">` : vignetteDessin(o)}<span><h3>${o.nom}</h3><p class="petit">${[o.region, prixCourt(o)].filter(Boolean).join('. ')}</p></span></button></li>`)}</ul></div>` : l.length < MAXI ? h`<p class="petit">Ouvre la fiche d’un autre lieu, puis touche « Comparer ».</p>` : ''}</div>`;
+    ${plus.length ? h`<div><h3>${l.length > 1 ? 'Ajouter un troisième' : 'Comparer avec'}</h3><ul class="liste compacte">${plus.map((o) => h`<li><button class="ligne courte" data-a="comparer" data-v="${o.cle}">${photosDe(o)[0] ? h`<img class="vignette" src="${taille(photosDe(o)[0].url, 330)}" alt="" data-cle="${o.cle}">` : vignetteAmbiance(o)}<span><h3>${o.nom}</h3><p class="petit">${[o.region, prixCourt(o)].filter(Boolean).join('. ')}</p></span></button></li>`)}</ul></div>` : l.length < MAXI ? h`<p class="petit">Ouvre la fiche d’un autre lieu, puis touche « Comparer ».</p>` : ''}</div>`;
 }
 export function montrerComparaison() { feuille(contenu, 'Comparer', { cle: 'comparer' }); }
 export function ajouterComparaison(cles) {

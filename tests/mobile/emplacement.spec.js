@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { fiche, ouvrir, propre } from './outils.js';
 const cles = ['resto:arca', 'resto:kisin', 'activite:coba', 'activite:holbox-traversier', 'plage:playa-paraiso'];
-test('chaque genre de fiche se met sur le GPS', async ({ page }) => {
+test('chaque fiche : voir l’établissement et préparer le trajet sont deux boutons distincts', async ({ page }) => {
   const err = await ouvrir(page);
   for (const k of cles) {
-    await fiche(page, k); const b = page.locator('dialog .placer'); await expect(b.getByRole('link', { name: 'Lancer Google Maps' })).toHaveAttribute('href', /google\.com\/maps\/dir\/\?api=1&destination=.+&travelmode=driving&dir_action=navigate/);
-    await expect(b.getByRole('link', { name: 'Waze' })).toHaveAttribute('href', /waze\.com\/ul\?(ll|q)=.+navigate=yes/); await propre(page); await page.locator('dialog [data-a="fermer"]').first().click(); await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await fiche(page, k); const b = page.locator('dialog .placer'), bas = page.locator('dialog .barre'); await expect(bas.getByRole('link', { name: 'Voir sur Google Maps' })).toHaveAttribute('href', /google\.com\/maps\/search\/\?api=1&query=[^&]{4,}/); await expect(bas.getByRole('link', { name: 'Itinéraire' })).toHaveAttribute('href', /google\.com\/maps\/dir\/\?api=1&destination=(?!.*dir_action)/); await expect(page.locator('dialog a[href*="dir_action"]')).toHaveCount(0);
+    await expect(b.getByRole('link', { name: 'Waze' })).toHaveAttribute('href', /waze\.com\/ul\?(ll|q)=(?!.*navigate)/); await propre(page); await page.locator('dialog [data-a="fermer"]').first().click(); await expect(page.locator('dialog[open]')).toHaveCount(0);
   }
   expect(err).toEqual([]);
 });

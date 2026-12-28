@@ -70,3 +70,5 @@ export function preparerFeuille() { // La touche Retour du système passe d'abor
 export const tete = (titre, sous) => h`<div class="haut"><div><h2>${titre}</h2>${sous && h`<p class="petit">${sous}</p>`}</div><button class="fermer" data-a="fermer" aria-label="Fermer">×</button></div>`;
 export const puce = (a, v, t, on) => h`<button class="puce" data-a="${a}" data-v="${v}" aria-pressed="${on ? 'true' : 'false'}">${t}</button>`;
 export const ext = (u, t, c = 'btn doux') => h`<a class="${c}" href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`;
+// Les deux boutons Google Maps, identiques partout : voir la fiche de l'établissement, ou préparer le trajet.
+export const boutonsMaps = (e, classe = 'rangee maps') => h`<div class="${classe}"><a class="btn doux" href="${e.fiche}" target="_blank" rel="noopener noreferrer">Voir sur Google Maps</a><a class="btn" href="${e.gps}" target="_blank" rel="noopener noreferrer">${icone('route')}Itinéraire</a></div>`;

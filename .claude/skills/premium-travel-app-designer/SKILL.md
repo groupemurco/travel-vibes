@@ -21,10 +21,7 @@ Copier une disposition, une icône ou une palette de ces produits est interdit :
 
 ## Identité
 
-- **Un seul élément mémorable** : les cartes illustrées de la péninsule, dessinées pour le guide dans l'esprit des images populaires mexicaines. Elles servent de portes d'entrée et de couverture honnête quand aucune vraie photo n'est autorisée.
-- **Couleurs** : encre lagon profond, turquoise de Bacalar, écume, bougainvillier réservé au rare et à l'urgent, papaye pour « sous conditions ». La couleur porte un sens ou disparaît.
-- **Typographie** : Gabarito pour les noms et les nombres, Figtree pour lire. Quatre tailles par écran au plus.
-- **Le reste se tait** : pas d'ombre sur chaque bloc, pas de dégradé décoratif, pas d'animation d'entrée répétée.
+Couleurs, typographie, photos et mouvement sont définis dans `premium-travel-art-director` (direction « Littoral »). Le lire avant de toucher au style. Ce skill-ci garde le rôle produit : ce qui mérite d'exister, et dans quel ordre.
 
 ## Méthode
 

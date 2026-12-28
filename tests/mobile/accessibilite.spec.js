@@ -13,12 +13,12 @@ const audit = (z) => {
   const t = [...racine.querySelectorAll('h1,h2,h3,h4')].filter((e) => e.closest('details:not([open])') === null).map((e) => +e.tagName[1]); t.forEach((n, i) => { if (i && n > t[i - 1] + 1) pb.push(`titre h${n} après h${t[i - 1]}`); });
   const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }, rgb = (s) => s.match(/[\d.]+/g).map(Number);
   for (const e of racine.querySelectorAll('*')) {
-    if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || !vu(e) || e.closest('.galerie, .lagune, .vue, #carte, option, .notejour, .plage, [disabled], noscript')) continue;
+    if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || !vu(e) || e.closest('.galerie, .une, .affiche, .vue, .vignette, #carte, option, .notejour, .plage, [disabled], noscript')) continue;
     let f = null; for (let p = e; p && !f; p = p.parentElement) { const s = getComputedStyle(p), b = rgb(s.backgroundColor); if (s.backgroundImage !== 'none') break; if ((b[3] ?? 1) > 0.99) f = b; } if (!f) continue;
     const s = getComputedStyle(e), a = lum(rgb(s.color).slice(0, 3)), b = lum(f.slice(0, 3)), k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), gros = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && +s.fontWeight >= 700); if (k < (gros ? 3 : 4.5)) pb.push(`contraste ${k.toFixed(2)} : ${d(e)}`);
   }
   return [...new Set(pb)];
 };
-for (const e of ['', '#destination', '#plages', '#activites', '#restos', '#commerces', '#plan', '#pratique', '#chercher']) test(`accès ${e || 'accueil'}`, async ({ page }) => { await ouvrir(page, e); await page.waitForTimeout(900); expect(await page.evaluate(audit, 'body')).toEqual([]); });
-for (const c of ['resto:hartwood', 'resto:mestixa', 'activite:gran-cenote', 'plage:akumal']) test(`accès fiche ${c}`, async ({ page }) => { await ouvrir(page); await fiche(page, c); await page.waitForTimeout(400); expect(await page.evaluate(audit, 'dialog')).toEqual([]); });
+for (const e of ['', '#explorer', '#destination', '#plages', '#activites', '#restos', '#commerces', '#plan', '#pratique', '#chercher']) test(`accès ${e || 'accueil'}`, async ({ page }) => { await ouvrir(page, e); await page.waitForTimeout(900); expect(await page.evaluate(audit, 'body')).toEqual([]); });
+for (const c of ['resto:hartwood', 'resto:mestixa', 'activite:gran-cenote', 'plage:akumal', 'activite:la-zebra']) test(`accès fiche ${c}`, async ({ page }) => { await ouvrir(page); await fiche(page, c); await page.waitForTimeout(400); expect(await page.evaluate(audit, 'dialog')).toEqual([]); });
 test('mouvement réduit : aucune animation', async ({ page }) => { await page.emulateMedia({ reducedMotion: 'reduce' }); await ouvrir(page); await fiche(page, 'resto:arca'); expect(await page.locator('dialog').evaluate((d) => getComputedStyle(d).animationName)).toBe('none'); });

@@ -3,9 +3,9 @@ import { fiche, ouvrir, propre } from './outils.js';
 const agir = (page, a, v) => page.evaluate(([a, v]) => { const b = document.createElement('button'); b.dataset.a = a; b.dataset.v = v; document.body.append(b); b.click(); b.remove(); }, [a, v]);
 const D = 'dialog[open]', pret = (page) => page.waitForResponse(/data\/agenda\.json/).then(() => page.waitForTimeout(400));
 test('sorties : chaque univers s’ouvre d’un toucher, ses filtres aussi, sans rien déborder', async ({ page }) => {
-  const err = await ouvrir(page, '#activites');
-  for (const [nom, titre] of [['Beach clubs', 'Beach clubs'], ['Boire un verre', 'Boire un verre'], ['Bien-être', 'Bien-être et sport'], ['Petits plaisirs', 'Petits plaisirs'], ['Événements', 'Événements']]) { await page.locator('main .cartes button', { hasText: nom }).first().click(); await expect(page.locator('main h1')).toHaveText(titre); await propre(page); }
-  await page.locator('main .cartes button', { hasText: 'Bien-être' }).first().click(); await page.locator('main .puces button', { hasText: 'Massages et spas' }).click(); await expect(page.locator('main')).toContainText('Quinto Elemento'); await expect(page.locator('main')).not.toContainText('Jungle Gym');
+  const err = await ouvrir(page, '#explorer');
+  for (const nom of ['Beach clubs', 'Gastronomie', 'Vie locale', 'Activités', 'Apéros et soirées', 'Petits plaisirs', 'Événements', 'Nouveaux lieux', 'Plages du jour', 'Bien-être']) { await page.locator('main .cartes button', { hasText: nom }).first().click(); await expect(page.locator('main h1')).toHaveText(nom); await propre(page); if (nom !== 'Bien-être') { await page.getByRole('button', { name: 'Explorer' }).first().click(); await expect(page.locator('main h1')).toHaveText('Découvre le Mexique autrement'); } }
+  await page.locator('main .puces button', { hasText: 'Massages et spas' }).click(); await expect(page.locator('main')).toContainText('Quinto Elemento'); await expect(page.locator('main')).not.toContainText('Jungle Gym');
   await page.reload(); await expect(page.locator('main h1')).toBeVisible(); expect(err).toEqual([]);
 });
 test('beach clubs : prix engagé, ce qui revient, note expliquée', async ({ page }) => {
@@ -35,7 +35,7 @@ test('questions du quotidien : réponse, cartes et comparaison', async ({ page }
   await agir(page, 'question', 'Où prendre un verre au coucher du soleil ?'); await expect(page.locator('main')).toContainText('le soleil se couche'); await propre(page); expect(err).toEqual([]);
 });
 test('recherche : un mot du quotidien mène à la bonne liste', async ({ page }) => {
-  await ouvrir(page, '#chercher'); await page.locator('main input[type=search]').fill('pilates'); await page.getByRole('button', { name: 'Tout voir : Yoga et pilates' }).click(); await expect(page.locator('main h1')).toHaveText('Bien-être et sport'); await expect(page.locator('main .puces [aria-pressed=true]')).toContainText(['Activités', 'Yoga et pilates']);
+  await ouvrir(page, '#chercher'); await page.locator('main input[type=search]').fill('pilates'); await page.getByRole('button', { name: 'Tout voir : Yoga et pilates' }).click(); await expect(page.locator('main h1')).toHaveText('Bien-être'); await expect(page.locator('main .puces [aria-pressed=true]')).toContainText(['Yoga et pilates']);
 });
 test('texte agrandi à 130 % sur un petit écran : rien ne déborde', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 }); await ouvrir(page); await page.addStyleTag({ content: 'html{font-size:130%}' });

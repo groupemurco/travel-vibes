@@ -37,7 +37,9 @@ Les prix, horaires et textes des fiches sont rédigés dans `scripts/contenu.mjs
 - **Contrôle du lundi** : `scripts/verifier-sources.mjs` rouvre les pages citées et cherche les montants. Il confirme ou met en doute, sans jamais réécrire un avis ni un prix. Une synthèse de plus de quatre mois affiche un avertissement.
 - **Restaurants** : menus officiels, site et ambiance dans `scripts/tables.json`, avec la page lue pour chaque ligne. Sans menu officiel, la fiche le dit et propose une recherche.
 - **Personnalisation** : `public/js/profil.js`. Groupe, âges, goûts et rythme restent dans le téléphone. Aucune valeur de départ ne décrit une personne réelle.
-- **Photos** : `node scripts/photos-commons.mjs` réunit des candidates libres de Wikimedia Commons, puis le choix et les légendes vont dans `scripts/galeries-choix.json` (lancer ensuite `galeries-choisies.mjs`, `contenu.mjs` et `version.mjs`). Auteur, licence et lien sont affichés sous chaque photo. Sans photo libre du lieu, la fiche garde une couverture en couleur et le dit.
+- **Photos** : `node scripts/photos-commons.mjs` réunit des candidates libres de Wikimedia Commons, puis le choix et les légendes vont dans `scripts/galeries-choix.json` (lancer ensuite `galeries-choisies.mjs`, `contenu.mjs` et `version.mjs`). Auteur, licence et lien sont affichés sous chaque photo. Sans photo libre du lieu, l'application montre une photo du même genre d'endroit, étiquetée « Photo d'ambiance » partout où elle apparaît.
+- **Photos d'ambiance** : 140 photos libres pour un usage commercial (Burst et Wikimedia Commons), choisies dans `scripts/ambiance-legendes.json` et préparées par `scripts/ambiance.py`. Leur crédit s'affiche dans chaque fiche.
+- **Apparence** : direction « Littoral », décrite dans `.claude/skills/premium-travel-art-director/`. Tout le style tient dans `public/css/app.css`. Polices Marcellus et Figtree, licence OFL, hébergées avec l'application.
 
 ## Google, sans carte de crédit
 

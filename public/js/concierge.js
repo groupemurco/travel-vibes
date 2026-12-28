@@ -27,7 +27,7 @@ export function fenetre(texte, jour) {
   return nomme ? 'ferme' : null;
 }
 
-const raisonResto = (r, toutPetit) => (r.avis?.plats ? `On y recommande : ${r.avis.plats.charAt(0).toLowerCase()}${r.avis.plats.slice(1).replace(/\.$/, '')}.` : toutPetit && r.enfant === 'oui' ? `${r.desc} Facile avec de jeunes enfants.` : r.desc);
+const raisonResto = (r, toutPetit) => (r.avis?.plats ? `On y recommande : ${r.avis.plats.charAt(0).toLowerCase()}${r.avis.plats.slice(1).replace(/\.$/, '')}.` : toutPetit && r.enfant === 'oui' ? `${r.desc} Facile avec de jeunes enfants.` : r.desc);
 const raisonSortie = (c, toutPetit) => (c.type === 'activite' ? (toutPetit ? c.x.enfant.raison : c.x.desc) : c.type === 'plage' ? `Notée ${c.x.note} sur 100 ce jour-là. ${c.x.note2 ?? ''}`.trim() : 'Repéré automatiquement, encore peu documenté : lis la fiche avant d’y aller.');
 
 function repas(ctx, { pos, t, fin, retour, jour, jeune, budget, sauf, fixe, soir }) {

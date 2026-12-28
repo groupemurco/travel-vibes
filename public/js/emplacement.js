@@ -24,11 +24,12 @@ export function parcours(l) {
 }
 const court = (n) => (+n).toFixed(5);
 // Le guide connaît assez ses propres fiches pour envoyer leur nom. Un commerce ou une découverte automatique part avec son point exact : un nom courant tomberait sur le voisin.
+// Deux gestes, jamais confondus : « fiche » montre l'établissement (photos, avis, renseignements), « gps » prépare le trajet sans démarrer la navigation.
 export function emplacement(o) {
   const e = LIEUX_MAPS[o.cle] ?? {}, id = garder.lire('google', {}).lieux?.[o.cle], etat = etatDe(o.region ?? regionDe(o)), ville = e.v ?? o.region ?? regionDe(o) ?? '', lat = e.lat ?? o.lat, lon = e.lon ?? o.lon, approx = !!o.x?.approx && e.lat == null;
-  const nom = [e.m ?? o.nom, e.a, ville, ville === etat ? '' : etat].filter(Boolean).join(', '), point = `${court(lat)},${court(lon)}`;
+  const nom = [e.m ?? o.nom, e.a ?? (o.type === 'lieu' ? o.x?.a : null), ville, ville === etat ? '' : etat].filter(Boolean).join(', '), point = `${court(lat)},${court(lon)}`;
   const parNom = !e.pos && (approx || !!e.a || o.type === 'activite' || (o.type === 'plage' && !o.x?.auto)), dest = parNom ? nom : point;
   return { nom, point, lat, lon, approx, parNom, adresse: e.a ?? null, source: e.s ?? null, note: e.note ?? null, copie: approx ? nom : point.replace(',', ', '),
-    fiche: lienMaps(e.pos ? point : nom, id), gps: lien('dir', { destination: dest, ...(id && { destination_place_id: id }), ...(!ile({ lat, lon }) && { travelmode: 'driving' }), dir_action: 'navigate' }), trajet: lien('dir', { destination: dest, ...(id && { destination_place_id: id }) }),
-    waze: `https://waze.com/ul?${approx ? `q=${encodeURIComponent(nom)}` : `ll=${point}`}&navigate=yes`, plans: `https://maps.apple.com/?daddr=${encodeURIComponent(approx ? nom : point)}`, geo: approx ? `geo:0,0?q=${encodeURIComponent(nom)}` : `geo:${point}?q=${point}(${encodeURIComponent(o.nom)})` };
+    fiche: lienMaps(e.pos ? point : nom, id), gps: lien('dir', { destination: dest, ...(id && { destination_place_id: id }), ...(!ile({ lat, lon }) && { travelmode: 'driving' }) }),
+    waze: `https://waze.com/ul?${approx ? `q=${encodeURIComponent(nom)}` : `ll=${point}`}`, plans: `https://maps.apple.com/?daddr=${encodeURIComponent(approx ? nom : point)}`, geo: approx ? `geo:0,0?q=${encodeURIComponent(nom)}` : `geo:${point}?q=${point}(${encodeURIComponent(o.nom)})` };
 }

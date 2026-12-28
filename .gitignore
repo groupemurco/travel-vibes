@@ -7,3 +7,5 @@ captures/
 __pycache__/
 *.log
 prive.txt
+# Skill externe (MIT), réinstallable depuis https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
+.claude/skills/ui-ux-pro-max/

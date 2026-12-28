@@ -7,6 +7,8 @@ import { composer, cleDe, heureDe } from './concierge.js';
 import { emplacement, parcours } from './emplacement.js';
 import { profil, plusJeune } from './profil.js';
 import { local } from './heures.js';
+import { photosDe, taille } from './decision.js';
+import { imageAmbiance } from './images.js';
 
 const FINS = [[780, '13 h'], [930, '15 h 30'], [1080, '18 h'], [1200, '20 h']], DEBUTS = [[480, '8 h'], [540, '9 h'], [600, '10 h'], [720, 'midi'], [840, '14 h']], BUDGETS = [[0, 'sans limite'], [800, '800 pesos'], [1500, '1 500 pesos'], [3000, '3 000 pesos'], [6000, '6 000 pesos']];
 const SORTIES = { doux: 1, normal: 2, plein: 3 };
@@ -40,17 +42,17 @@ const combien = (n) => (n === 1 ? 'un prix' : `${n} prix`);
 const prixDe = (e) => (e.cout === 0 ? (e.genre === 'repas' ? '' : 'Entrée gratuite') : e.cout ? `Au plus ${argent(e.cout)}` : 'Prix à vérifier');
 
 function etape(e, i, l) {
-  const o = e.type && tous().get(cleDe(e)), libre = i ? e.de - l[i - 1].a - (e.route?.auto ?? 0) : 0;
+  const o = e.type && tous().get(cleDe(e)), libre = i ? e.de - l[i - 1].a - (e.route?.auto ?? 0) : 0, ph = o && photosDe(o)[0];
   return h`${libre >= 45 ? h`<li class="libre"><span></span><p class="petit">Temps libre, ${fmtMin(Math.floor(libre / 5) * 5)}</p></li>` : ''}
   <li><time>${heureDe(e.de)}</time><div>${e.route ? h`<p class="mini">${e.route.auto <= 3 ? 'Tout près' : `${fmtMin(e.route.auto)} de route`}</p>` : ''}
-    ${o ? h`<button class="nom-etape" data-a="fiche" data-v="${o.cle}">${e.nom}</button>` : h`<h3>${e.nom}</h3>`}<p class="petit">Jusqu’à ${heureDe(e.a)}. ${e.genre === 'sieste' ? '' : prixDe(e) ? `${prixDe(e)}.` : ''}</p><p class="raison">${e.raison}</p>${e.decalage ? h`<p class="petit doute">Sur place, il est une heure de ${e.decalage < 0 ? 'moins' : 'plus'} : ${heureDe(e.de + e.decalage)}.</p>` : ''}${e.doute ? h`<p class="petit doute">${e.doute}</p>` : ''}
-    ${o ? h`<div class="puces-libres">${ext(emplacement(o).gps, 'GPS', 'puce')}<button class="puce" data-a="autreEtape" data-v="${e.slot}">Autre idée</button></div>` : ''}</div></li>`;
+    ${o ? h`<button class="vue" data-a="fiche" data-v="${o.cle}" aria-label="Voir ${e.nom}" tabindex="-1">${ph ? h`<img src="${taille(ph.url, 960)}" alt="" loading="lazy" data-cle="${o.cle}">` : imageAmbiance(o, { grand: true })}</button>` : ''}${o ? h`<button class="nom-etape" data-a="fiche" data-v="${o.cle}">${e.nom}</button>` : h`<h3>${e.nom}</h3>`}<p class="petit">Jusqu’à ${heureDe(e.a)}. ${e.genre === 'sieste' ? '' : prixDe(e) ? `${prixDe(e)}.` : ''}</p><p class="raison">${e.raison}</p>${e.decalage ? h`<p class="petit doute">Sur place, il est une heure de ${e.decalage < 0 ? 'moins' : 'plus'} : ${heureDe(e.de + e.decalage)}.</p>` : ''}${e.doute ? h`<p class="petit doute">${e.doute}</p>` : ''}
+    ${o ? h`<div class="puces-libres">${ext(emplacement(o).fiche, 'Voir sur Google Maps', 'puce')}${ext(emplacement(o).gps, 'Itinéraire', 'puce')}<button class="puce" data-a="autreEtape" data-v="${e.slot}">Autre idée</button></div>` : ''}</div></li>`;
 }
 function vue() {
   const p = previsionDe(idRegion(), J.jour), l = P.etapes, arrets = l.map((e) => e.type && tous().get(cleDe(e))).filter(Boolean), tour = parcours(arrets), jours = [0, 1, 2, 3, 4, 5, 6].map((n) => [n, n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : capital(jourLong(isoJour(n)).replace(/ \d.*/, ''))]);
   return h`<div class="fiche journee">${tete('Ma journée', `Au départ de ${P.depart}`)}
     <p class="phrase-choix">${sel('jour', 'Quel jour', jours, J.jour)}, de ${sel('debut', 'Heure de départ', DEBUTS, J.debut)} à ${sel('fin', 'Heure du retour', FINS, J.fin)}, budget ${sel('budget', 'Budget', BUDGETS, J.budget)}.</p>
-    ${l.length ? h`<div class="bilan"><p><b>${l.length > 1 ? 'Retour' : 'De retour'} vers ${heureDe(P.retour.a)}, ${fmtMin(P.route)} de route en tout.</b></p><p class="petit">${P.cout ? `Au plus ${argent(P.cout)} pour votre groupe${P.inconnus ? `, plus ${combien(P.inconnus)} à vérifier` : ''}` : P.inconnus ? `Coût total inconnu, ${combien(P.inconnus)} à vérifier` : 'Tout est gratuit'}.${p ? ` ${ciel(p.code)}, ${nb(p.tmax)} °C, pluie ${p.pluie} %.` : ' Météo pas encore connue pour ce jour.'}</p></div>
+    ${l.length ? h`<div class="bilan"><p><b>${l.length > 1 ? 'Retour' : 'De retour'} vers ${heureDe(P.retour.a)}, ${fmtMin(P.route)} de route en tout.</b></p><p class="petit">${P.cout ? `Au plus ${argent(P.cout)} pour votre groupe${P.inconnus ? `, plus ${combien(P.inconnus)} à vérifier` : ''}` : P.inconnus ? `Coût total inconnu, ${combien(P.inconnus)} à vérifier` : 'Tout est gratuit'}.${p ? ` ${ciel(p.code)}, ${nb(p.tmax)} °C, pluie ${p.pluie} %.` : ' Météo pas encore connue pour ce jour.'}</p></div>
     <ol class="etapes">${l.map(etape)}<li><time>${heureDe(P.retour.a)}</time><div><h3>Retour</h3><p class="petit">${fmtMin(P.retour.route.auto)} de route.${P.surPlace ? ' Le repas et la sieste se passent sur place.' : ''}</p></div></li></ol>
     <div class="pile"><button class="btn" data-a="garderJournee">Garder cette journée</button><div class="rangee"><button class="btn doux" data-a="partagerJournee">${icone('partage')}Partager</button>${tour ? ext(tour, 'Trajet complet') : ''}</div></div>
     <p class="mini">Les temps de route sont estimés, sans circulation. Les prix prennent le haut de la fourchette connue.</p>` : h`<div class="vide-journee"><h3>Rien ne tient dans ces limites</h3><p>${J.budget ? 'Essaie un budget plus large, ou rentre un peu plus tard.' : 'Essaie un départ plus tôt, un retour plus tard ou un autre jour.'}</p></div>`}</div>`;
