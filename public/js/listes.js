@@ -1,6 +1,6 @@
 // Ce qui se répète d'un écran à l'autre : lignes, grandes photos, rangées à faire glisser.
 import { D, meteoEnRoute } from './donnees.js';
-import { E, trouver, distance, qualite, ouvertMaintenant, RANGS, rangDe, notePerso, repere } from './etat.js';
+import { E, trouver, distance, qualite, ouvertMaintenant, RANGS, rangDe, notePerso, repere, nomDe, sansNom } from './etat.js';
 import { h, icone, nb, quand, capital } from './ui.js';
 import { fmtKm, fmtMin } from './geo.js';
 import { detour } from './score.js';
@@ -50,7 +50,7 @@ export function ligne(o, plus, photo) {
   const s = synthese(o), g = GUIDE.includes(o.type), ph = g ? photosDe(o) : [], pc = GUIDE.includes(o.type) ? prixCourt(o) : null, vu = E.visites[o.cle] ? etat('', 'Déjà visité') : '';
   // Un lieu du guide a toujours sa grande image : la sienne, ou une photo d'ambiance qui le dit.
   if (g) return h`<li class="carte-l"><button class="grande" data-a="fiche" data-v="${o.cle}"><span class="vue">${ph.length ? h`<img src="${enListe(ph[0].url)}" alt="${ph[0].legende ?? ''}" loading="lazy" data-cle="${o.cle}">` : imageAmbiance(o, { grand: true })}${tampon(s)}${ph.length > 1 ? h`<span class="compte">${icone('photo')}${ph.length}</span>` : ''}</span><span class="tx"><h3>${o.nom}</h3>${s ? h`<p>${s.p}</p>` : h`<p class="petit">${sousTitre(o)}</p>`}<p class="petit">${s ? `${sousTitre(o)}. ` : ''}${temps(o)}</p>${pc ? h`<p class="li-prix">${pc}</p>` : ''}${etiquettes(o)} ${vu} ${plus}</span></button>${coeur(o)}</li>`;
-  if (o.type === 'lieu') return h`<li class="carte-l"><button class="ligne ${photo || photosDe(o).length ? '' : 'sans'}" data-a="fiche" data-v="${o.cle}">${photo || photosDe(o).length ? vignette(o) : ''}<span><h3>${o.nom}</h3><p class="petit">${o.cat}. ${temps(o)}</p>${o.x.mot ? h`<p class="mot">${o.x.mot}</p>` : ''}${repere(o) ? h`<p class="mot">Dans les guides : ${repere(o).g.map(([n]) => n).join(', ')}</p>` : ''}${etiquettes(o)} ${vu} ${plus}</span></button></li>`;
+  if (o.type === 'lieu') return h`<li class="carte-l"><button class="ligne ${photo || photosDe(o).length ? '' : 'sans'}" data-a="fiche" data-v="${o.cle}">${photo || photosDe(o).length ? vignette(o) : ''}<span><h3>${nomDe(o)}</h3><p class="petit">${sansNom(o) ? 'Sans nom sur la carte' : o.cat}. ${temps(o)}</p>${o.x.mot ? h`<p class="mot">${o.x.mot}</p>` : ''}${repere(o) ? h`<p class="mot">Dans les guides : ${repere(o).g.map(([n]) => n).join(', ')}</p>` : ''}${etiquettes(o)} ${vu} ${plus}</span></button></li>`;
   return h`<li class="carte-l"><button class="ligne" data-a="fiche" data-v="${o.cle}">${vignette(o)}<span><h3>${o.nom}</h3><p class="petit">${sousTitre(o)}</p>${s ? h`<p class="mot">${s.p}</p>` : ''}<p class="petit">${temps(o)}</p>${etiquettes(o)} ${vu} ${plus}</span></button></li>`;
 }
 export const liste = (l, vide) => (l.length ? h`<ul class="liste">${l.map((o) => ligne(o))}</ul>` : h`<p class="vide">${vide}</p>`);

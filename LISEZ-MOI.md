@@ -99,6 +99,18 @@ Chaque fiche a un bloc « Mettre sur mon GPS » (`public/js/emplacement.js`) : G
 
 La clé reste dans GitHub et n'est jamais envoyée au téléphone. Vingt-six appels par semaine, un par destination. Sans clé, aucun appel n'est fait et la section reste cachée.
 
+## Google Maps : un seul lieu
+
+« Voir sur Google Maps » ouvre la fiche exacte quand son numéro est inscrit dans `scripts/maps-liens.json`, sinon le point exact du lieu. Il n'ouvre une recherche par nom que si le guide ne connaît pas la position précise. Pour trouver un numéro : `node scripts/verifier-maps.mjs sortie.json 1/1 activite:id,resto:id`, puis comparer le nom et l'écart avant de l'inscrire. Seul ce numéro vient de Google.
+
+## Carnet et signalements
+
+Chaque fiche a un carnet : note, photos et « Signaler une information incorrecte ». « Mes découvertes », dans Planifier, sert à ajouter un endroit. Tout reste sur le téléphone, photos comprises, et part dans la copie de sauvegarde de l'onglet Pratique. Un lieu signalé fermé n'est plus suggéré. Un signalement ne part sur GitHub que si la personne le touche, et il y est public.
+
+## Photos et données mobiles
+
+`python -I scripts/copies.py` prépare des copies légères dans `public/photos/l/`. Sur données mobiles, le guide les utilise automatiquement. Le réglage est dans Pratique. À lancer après chaque nouvelle galerie, entre deux passages de `node scripts/contenu.mjs`.
+
 ## Vie privée
 
 Profil, favoris, notes, sorties et adresse de la maison restent sur le téléphone. La position arrondie (environ 100 m) est envoyée à OSRM pour le temps de route et, arrondie à 1 km, à Open-Meteo pour la météo. Le code et les données publiques ne contiennent ni nom, ni adresse. Un lien Google Maps n'envoie rien avant d'être touché. Si l'option Google est activée, le nom du lieu consulté est envoyé à Google quand son bloc est chargé.

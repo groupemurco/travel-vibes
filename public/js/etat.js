@@ -35,6 +35,9 @@ export const region = () => regionDe(position()) ?? BASE.nom;
 export const idRegion = (pos = position()) => `r:${regionDe(pos) ?? BASE.nom}`;
 
 const niveauPrix = (a) => { const p = a.prix; if (a.types.includes('gratuit')) return 0; if (p?.adulte == null) return null; return p.adulte === 0 ? 0 : p.adulte < 200 ? 1 : p.adulte < 600 ? 2 : p.adulte < 1500 ? 3 : 4; };
+// Un petit commerce dont la carte ne connaît pas le nom s'affiche par ce qu'il est.
+export const sansNom = (o) => /sans nom sur la carte/.test(o.nom);
+export const nomDe = (o) => o.nom.replace(/ \(sans nom sur la carte\)/, '');
 export const CATS = {
   resto: 'Restaurant', cafe: 'Café', glace: 'Crème glacée', boulangerie: 'Boulangerie', buanderie: 'Buanderie', supermarche: 'Supermarché', eauparc: 'Parc aquatique', cenote: 'Cénote', attraction: 'Attraction', eau: 'Eau potable', essence: 'Station d’essence', depanneur: 'Dépanneur', hopital: 'Hôpital', clinique: 'Clinique ou médecin', banque: 'Banque ou guichet', transport: 'Transport', boucherie: 'Boucherie', pharmacie: 'Pharmacie', plage: 'Plage', toilettes: 'Toilettes', police: 'Police', poissonnerie: 'Poissonnerie', fruiterie: 'Fruiterie', marche: 'Marché', enfants: 'Magasin pour enfants', jeux: 'Aire de jeux', bio: 'Épicerie bio',
   yoga: 'Yoga', gym: 'Gym', spa: 'Massage et spa', padel: 'Padel', tennis: 'Tennis', sport: 'Centre sportif', club: 'Beach club', bar: 'Bar', nuit: 'Boîte de nuit', jus: 'Bar à jus', spectacle: 'Salle de spectacle', atelier: 'Atelier', danse: 'École de danse', velo: 'Vélo', douceur: 'Pâtisserie', artisanat: 'Artisanat', parc: 'Parc', vue: 'Point de vue', port: 'Port', ferme: 'Ferme', musee: 'Musée', zoo: 'Zoo ou aquarium', parctheme: 'Parc d’attractions', cinema: 'Cinéma', biblio: 'Bibliothèque', nautique: 'Plongée et nautisme', golf: 'Golf', equitation: 'Équitation', jeuxint: 'Jeux intérieurs', piscine: 'Piscine', autre: 'Endroit à toi',

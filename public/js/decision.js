@@ -31,7 +31,7 @@ const arrondi = (n) => (n >= 1000 ? Math.round(n / 50) * 50 : n >= 200 ? Math.ro
 const plage2 = (a, b, f = nb) => (a === b ? f(a) : `${f(a)} à ${f(b)}`);
 export function somme(a, b = a) { // En pesos, avec l'équivalent canadien.
   const x = arrondi(a), y = arrondi(b), c = [parMxn(a), parMxn(b)].map((n) => n && Math.round(n));
-  return { mxn: `${plage2(x, y)} MXN`, cad: D.taux ? `${plage2(...c)} $ CA` : null };
+  return { mxn: `${plage2(x, y)} MXN`, cad: D.taux ? `${plage2(...c)} $ CA` : null };
 }
 const OFFICIEL = /officiel|INAH/i;
 // Renvoie toujours une provenance. Sans prix trouvé, renvoie null : l'application écrit « Non vérifié ».
@@ -120,7 +120,7 @@ export function avis(o) {
 }
 
 /* ---------- À table ---------- */
-export const nb2 = (p) => plage2(p[0], p.at(-1)), plat = (x) => h`<li><span><b lang="es">${x.n}</b><span>${x.f}</span></span><span class="prix">${nb2(x.p)}${D.taux ? h`<span>${nb2(x.p.map((n) => Math.round(parMxn(n))))} $ CA</span>` : ''}</span></li>`;
+export const nb2 = (p) => plage2(p[0], p.at(-1)), plat = (x) => h`<li><span><b lang="es">${x.n}</b><span>${x.f}</span></span><span class="prix">${nb2(x.p)}${D.taux ? h`<span>${nb2(x.p.map((n) => Math.round(parMxn(n))))} $ CA</span>` : ''}</span></li>`;
 const CONTROLE = { vu: (c) => `Prix toujours affichés le ${quand(c.date)}.`, doute: (c) => `Des prix ont changé sur la page depuis le ${quand(c.date)} : confirme sur place.`, change: (c) => `Le fichier du menu a été remplacé depuis le ${quand(c.date)} : les prix ont pu changer.` };
 // La carte lue plat par plat : d'abord ce que les clients recommandent, le reste à déplier.
 export function carte(o) {

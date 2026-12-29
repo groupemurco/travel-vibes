@@ -82,7 +82,7 @@ test('assistant : les sept questions demandées', () => {
 test('assistant : suit la position, admet ses limites', () => {
   const h = repondre('Quelle est la meilleure plage aujourd’hui ?', ctx({ pos: { lat: 21.52, lon: -87.38 } })); assert.match(h.cartes[0].id, /holbox/);
   assert.match(repondre('meilleure plage ?', ctx({ classement: () => classer(plages, 0, () => ctxPlage({ prevision: null })) })).texte, /pas disponibles/);
-  assert.match(repondre('Combien font 500 pesos en dollars ?', ctx()).texte, /36,02 \$ CA/);
+  assert.match(repondre('Combien font 500 pesos en dollars ?', ctx()).texte, /36,02\s\$\sCA/);
   assert.match(repondre('Combien font 100 dollars en pesos ?', ctx()).texte, /1\s?388 pesos/);
   assert.equal(repondre('Mon enfant a de la fièvre', ctx()).urgence, true);
   assert.ok(repondre('blabla xyz', ctx()).texte.length > 20);

@@ -19,7 +19,9 @@ export function themeDe(o) {
   return LIEU[o.c] ?? 'feuille';
 }
 // Une photo prise dans un endroit précis illustre une rubrique, jamais la fiche d'un autre endroit.
-const neutres = (k) => { const l = (THEMES[k] ?? []).filter((x) => !LIEUX.has(x)); return l.length ? l : THEMES.feuille; };
+// Un cenote sans photo à lui montre la forêt qui y mène, jamais une rue.
+const REPLI = { cenote: ['walking-through-mexican-jungle'] };
+const neutres = (k) => { if (REPLI[k]) return REPLI[k]; const l = (THEMES[k] ?? []).filter((x) => !LIEUX.has(x)); return l.length ? l : THEMES.feuille; };
 // Deux voisins sans photo ne reçoivent pas la même image : on distribue du sud au nord.
 const rangs = new WeakMap();
 function rangDans(o) {

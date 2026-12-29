@@ -2587,5 +2587,45 @@
    "legende": "Le reflet des arbres",
    "date": "2012"
   }
+ ],
+ "activite:marina-puerto-aventuras": [
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Puerto_Aventuras_QR_2.JPG/960px-Puerto_Aventuras_QR_2.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Puerto_Aventuras_QR_2.JPG",
+   "auteur": "P199",
+   "licence": "CC BY-SA 3.0",
+   "legende": "Les quais de la marina",
+   "date": "2014-09"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Boat_in_Puerto_Aventuras_Mexico_%2821215121192%29.jpg/960px-Boat_in_Puerto_Aventuras_Mexico_%2821215121192%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Boat_in_Puerto_Aventuras_Mexico_(21215121192).jpg",
+   "auteur": "Nan Palmero from San Antonio, TX, USA",
+   "licence": "CC BY 2.0",
+   "legende": "Une barque amarrée dans le canal"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Spotted_Eagle_Ray_in_Puerto_Aventuras_Marina.jpg/960px-Spotted_Eagle_Ray_in_Puerto_Aventuras_Marina.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Spotted_Eagle_Ray_in_Puerto_Aventuras_Marina.jpg",
+   "auteur": "MKinnon",
+   "licence": "CC BY-SA 4.0",
+   "legende": "Une raie aigle dans l’eau de la marina",
+   "date": "2022-09-09"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Boat_in_Puerto_Aventuras_Mexico_%2821233493101%29.jpg/960px-Boat_in_Puerto_Aventuras_Mexico_%2821233493101%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Boat_in_Puerto_Aventuras_Mexico_(21233493101).jpg",
+   "auteur": "Nan Palmero from San Antonio, TX, USA",
+   "licence": "CC BY 2.0",
+   "legende": "Un bateau de pêche au quai"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/%D0%AF%D1%85%D1%82%D1%8B_.jpg/960px-%D0%AF%D1%85%D1%82%D1%8B_.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:%D0%AF%D1%85%D1%82%D1%8B_.jpg",
+   "auteur": "Anthem2879",
+   "licence": "CC BY-SA 4.0",
+   "legende": "Les yachts devant les maisons",
+   "date": "2017-11-26"
+  }
  ]
 }

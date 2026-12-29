@@ -80,7 +80,7 @@ test('assistant : destinations nouvelles, trésors, temps et budget', () => {
   const s = repondre('Que faire en 3 heures avec 500 pesos ?', ctx()); assert.ok(s.cartes.length); assert.match(s.texte, /500 pesos/);
   assert.equal(endroitDans('ou manger a homun', ctx().villes)?.nom, 'Homún'); assert.equal(endroitDans('ou manger a moins de 15 minutes', ctx().villes), null);
   const pl = itineraire(ctx({ activites: C.activites.filter((x) => x.region !== 'Uxmal') }), { region: 'Uxmal', jours: 1 }); assert.ok(pl[0].matin); assert.equal(pl[0].matin.type, 'decouverte');
-  assert.match(repondre('1000 pesos en dollars', ctx()).texte, /\$ CA/);
+  assert.match(repondre('1000 pesos en dollars', ctx()).texte, /\$\sCA/);
 });
 test('la clé des traductions est stable', () => { assert.equal(hache('abc'), hache('abc')); assert.notEqual(hache('abc'), hache('abd')); const k = new Set(dec.liste.filter((x) => x.d).map((x) => hache(x.d))); assert.ok(Object.keys(J('traductions.json').t).filter((x) => k.has(x)).length > 0); });
 test('plages dans un rayon : Mahahual et Xcalak sont à portée', () => { const o = REGIONS.find((r) => r.nom === 'Mahahual'), n = (km) => plages.filter((p) => distanceKm(o, p) <= km).length; assert.ok(n(10) >= 2 && n(100) >= n(50) && n(50) >= n(10)); });

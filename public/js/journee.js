@@ -37,7 +37,7 @@ export function autreEtape(slot) {
   repeindre(); return trouve;
 }
 const sel = (k, nom, opts, v) => h`<label class="mot-choix"><span class="cache">${nom}</span><select data-c="journee" data-k="${k}">${opts.map(([x, t]) => h`<option value="${x}" ${x === v ? h`selected` : ''}>${t}</option>`)}</select>${icone('fleche')}</label>`;
-const argent = (m) => `${nb(m)} MXN${mxnVersCad(m) ? ` (${nb(mxnVersCad(m))} $ CA)` : ''}`;
+const argent = (m) => `${nb(m)} MXN${mxnVersCad(m) ? ` (${nb(mxnVersCad(m))} $ CA)` : ''}`;
 const combien = (n) => (n === 1 ? 'un prix' : `${n} prix`);
 const prixDe = (e) => (e.cout === 0 ? (e.genre === 'repas' ? '' : 'Entrée gratuite') : e.cout ? `Au plus ${argent(e.cout)}` : 'Prix à vérifier');
 

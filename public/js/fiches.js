@@ -1,6 +1,6 @@
 // La fiche d'un lieu : on décide en haut, on vérifie en descendant.
 import { D, isoJour, meteoEnRoute, previsionDe, route } from './donnees.js';
-import { E, disparu, position, classement, distance, mxnVersCad, notePerso, suivi, RANGS, rangDe, texteDe, repere } from './etat.js';
+import { E, disparu, position, classement, distance, mxnVersCad, notePerso, suivi, RANGS, rangDe, texteDe, repere, nomDe, sansNom } from './etat.js';
 import { boutonsMaps, h, $, feuille, icone, tete, nb, quand, ext, capital, ciel } from './ui.js';
 import { fmtKm, fmtMin } from './geo.js';
 import { enFrancais } from './heures.js';
@@ -45,8 +45,8 @@ function entete(o) {
 // Google Maps et l'itinéraire sont dans la barre du bas. Ici, les autres applications et la position à coller.
 function placer(o) {
   const e = emplacement(o);
-  return h`<div class="placer"><h3>Avec un autre GPS</h3>${e.adresse ? h`<p>${e.adresse}. <span class="mini">Selon ${ext(e.source[1], e.source[0], '')}.</span></p>` : ''}${e.note ? h`<p class="petit">${e.note}</p>` : ''}${e.approx ? h`<p class="petit">Le point du guide est approximatif : le GPS part avec le nom${e.adresse ? ' et l’adresse' : ''}.</p>` : ''}
-    <div class="puces-libres">${ext(e.waze, 'Waze', 'puce')}${APPAREIL === 'android' ? h`<a class="puce" href="${e.geo}">Autre application</a>` : ext(e.plans, 'Plans', 'puce')}<button class="puce" data-a="copierPosition" data-v="${o.cle}">${e.approx ? 'Copier l’adresse' : 'Copier la position'}</button></div>${e.approx ? '' : h`<p class="mini">Position : <span class="point">${e.copie}</span></p>`}</div>`;
+  return h`${e.approx ? h`<p class="petit">Point approximatif : le GPS part avec le nom${e.adresse ? ' et l’adresse' : ''}.</p>` : ''}<details class="placer"><summary>Ouvrir avec un autre GPS</summary>${e.adresse ? h`<p>${e.adresse}. <span class="mini">Selon ${ext(e.source[1], e.source[0], '')}.</span></p>` : ''}${e.note ? h`<p class="petit">${e.note}</p>` : ''}
+    <div class="puces-libres">${ext(e.waze, 'Waze', 'puce')}${APPAREIL === 'android' ? h`<a class="puce" href="${e.geo}">Autre application</a>` : ext(e.plans, 'Plans', 'puce')}<button class="puce" data-a="copierPosition" data-v="${o.cle}">${e.approx ? 'Copier l’adresse' : 'Copier la position'}</button></div>${e.approx ? '' : h`<p class="mini">Position : <span class="point">${e.copie}</span></p>`}</details>`;
 }
 const tel = (o) => o.x.tel ?? suivi(o)?.t ?? (o.type === 'lieu' || o.type === 'decouverte' ? o.x.t : null);
 // Une rangée de gestes secondaires, à faire glisser. Le geste principal reste dans la barre du bas.
@@ -133,7 +133,7 @@ export function ouvrirFiche(o, j = 0) {
   const sous = o.type === 'resto' ? capital([MICH[x.michelin], x.styles.join(', '), o.region].filter(Boolean).join(', ')) : [o.cat, o.region].filter(Boolean).join(', ');
   const visuel = photosDe(o).length > 0 || ['plage', 'activite', 'resto'].includes(o.type);
   const corps = () => ({ plage: () => plage(o, j), activite: () => sortie(o), resto: () => table(o), decouverte: () => decouverte(o), lieu: () => lieu(o) })[o.type]();
-  feuille(() => h`${visuel ? galerie(o) : ''}<div class="fiche">${visuel ? titre(o, sous) : tete(o.nom, sous)}${signale(o)}${corps()}</div>${barre(o)}`, o.nom, { cle: o.cle, apres: (d) => { suivreGalerie($('[data-galerie]', d)); suivreSommaire(d); if (!courante) surveillerGoogle(d, o); tempsReel(o); } });
+  feuille(() => h`${visuel ? galerie(o) : ''}<div class="fiche">${visuel ? titre(o, sous) : tete(nomDe(o), sansNom(o) ? 'Sans nom sur la carte' : sous)}${signale(o)}${corps()}</div>${barre(o)}`, o.nom, { cle: o.cle, apres: (d) => { suivreGalerie($('[data-galerie]', d)); suivreSommaire(d); if (!courante) surveillerGoogle(d, o); tempsReel(o); } });
 }
 // Le sommaire dit où l'on est, et porte le bouton Fermer une fois collé en haut.
 function suivreSommaire(d) {

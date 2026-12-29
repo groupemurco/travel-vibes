@@ -150,7 +150,7 @@ export function repondre(question, ctx) {
     const n = +(q.match(/\d[\d ]*(?:[.,]\d+)?/)?.[0] ?? '').replace(/ /g, '').replace(',', '.') || null;
     const versCad = /pesos?.*(dollar|cad|canadien)|\d[\d ]*\s*pesos/.test(q);
     const f = (x) => x.toLocaleString('fr-CA', { maximumFractionDigits: 2 });
-    return { texte: n ? (versCad ? `${f(n)} pesos valent environ ${f(n / t.mxnParCad)} $ CA.` : `${f(n)} $ CA valent environ ${f(n * t.mxnParCad)} pesos.`) + ` Taux du ${t.date}.` : `1 $ CA vaut environ ${f(t.mxnParCad)} pesos, taux du ${t.date}.`, cartes: [] };
+    return { texte: n ? (versCad ? `${f(n)} pesos valent environ ${f(n / t.mxnParCad)} $ CA.` : `${f(n)} $ CA valent environ ${f(n * t.mxnParCad)} pesos.`) + ` Taux du ${t.date}.` : `1 $ CA vaut environ ${f(t.mxnParCad)} pesos, taux du ${t.date}.`, cartes: [] };
   }
   const demandeAvis = /convient|adapte|2 ans|deux ans|tout-petit|tout petit|age minimum|poussette|securitaire|bon pour/.test(q);
   const nom = exact;
