@@ -35,7 +35,7 @@ export const idRegion = (pos = position()) => `r:${regionDe(pos) ?? BASE.nom}`;
 const niveauPrix = (a) => { const p = a.prix; if (a.types.includes('gratuit')) return 0; if (p?.adulte == null) return null; return p.adulte === 0 ? 0 : p.adulte < 200 ? 1 : p.adulte < 600 ? 2 : p.adulte < 1500 ? 3 : 4; };
 export const CATS = {
   resto: 'Restaurant', cafe: 'Café', glace: 'Crème glacée', boulangerie: 'Boulangerie', buanderie: 'Buanderie', supermarche: 'Supermarché', eauparc: 'Parc aquatique', cenote: 'Cénote', attraction: 'Attraction', eau: 'Eau potable', essence: 'Station d’essence', depanneur: 'Dépanneur', hopital: 'Hôpital', clinique: 'Clinique ou médecin', banque: 'Banque ou guichet', transport: 'Transport', boucherie: 'Boucherie', pharmacie: 'Pharmacie', plage: 'Plage', toilettes: 'Toilettes', police: 'Police', poissonnerie: 'Poissonnerie', fruiterie: 'Fruiterie', marche: 'Marché', enfants: 'Magasin pour enfants', jeux: 'Aire de jeux', bio: 'Épicerie bio',
-  yoga: 'Yoga', gym: 'Gym', spa: 'Massage et spa', padel: 'Padel', tennis: 'Tennis', sport: 'Centre sportif', club: 'Beach club', bar: 'Bar', nuit: 'Boîte de nuit', jus: 'Bar à jus', spectacle: 'Salle de spectacle', atelier: 'Atelier', danse: 'École de danse', velo: 'Vélo', douceur: 'Pâtisserie', artisanat: 'Artisanat', parc: 'Parc', vue: 'Point de vue', port: 'Port', ferme: 'Ferme',
+  yoga: 'Yoga', gym: 'Gym', spa: 'Massage et spa', padel: 'Padel', tennis: 'Tennis', sport: 'Centre sportif', club: 'Beach club', bar: 'Bar', nuit: 'Boîte de nuit', jus: 'Bar à jus', spectacle: 'Salle de spectacle', atelier: 'Atelier', danse: 'École de danse', velo: 'Vélo', douceur: 'Pâtisserie', artisanat: 'Artisanat', parc: 'Parc', vue: 'Point de vue', port: 'Port', ferme: 'Ferme', musee: 'Musée', zoo: 'Zoo ou aquarium', parctheme: 'Parc d’attractions', cinema: 'Cinéma', biblio: 'Bibliothèque', nautique: 'Plongée et nautisme', golf: 'Golf', equitation: 'Équitation', jeuxint: 'Jeux intérieurs', piscine: 'Piscine',
 };
 export const TYPES = { cenote: 'Cénotes', ruines: 'Ruines mayas', animaux: 'Animaux', plage: 'Plages', nautique: 'Sur l’eau', parc: 'Parcs', excursion: 'Excursions', culture: 'Culture', gratuit: 'Gratuit', pluie: 'Jour de pluie' };
 
@@ -50,7 +50,7 @@ export function tous() {
   // Un restaurant déjà dans le guide n'est pas répété à partir de la carte.
   const connus = new Set(D.restos.map((r) => `${norm(r.nom)}|${r.lat.toFixed(2)}|${r.lon.toFixed(2)}`));
   const places = new Set(D.restos.map((r) => `${r.lat.toFixed(2)}|${r.lon.toFixed(2)}`)), double = (l) => { const p = `${l.y.toFixed(2)}|${l.x.toFixed(2)}`; return places.has(p) && connus.has(`${norm(l.n)}|${p}`); };
-  const parId = new Map(D.lieux.map((l) => [l.i, l.c])), pris = new Set();
+  const parId = new Map(D.lieux.map((l) => [l.i, l.c])), pris = new Set(Object.values(D.fiches?.osm ?? {}).map((x) => x.i)); // Un lieu déjà raconté par une fiche ne revient pas depuis la carte.
   for (const x of D.decouvertes?.liste ?? []) {
     if (x.i) pris.add(x.i);
     const c = parId.get(x.i) ?? (x.g === 'acheter' && /mercado|market/i.test(x.n) ? 'marche' : { manger: 'resto', boire: 'cafe' }[x.g]);
@@ -97,7 +97,8 @@ export function texteDe(x) {
   const t = D.trad[hache(x.d)]; return t ? { t, auto: true } : { t: x.d, en: true };
 }
 // Tables absentes du guide, mais nommées par plusieurs guides indépendants. Mises à jour chaque lundi.
-export const repere = (o) => (o.type === 'lieu' ? D.reperes?.liste?.find((r) => r.i === o.id) ?? null : null);
+export const repere = (o) => (o.type === 'lieu' ? [...(D.reperes?.liste ?? []), ...(D.reperes?.sorties ?? [])].find((r) => r.i === o.id) ?? null : null);
+export const sortiesReperees = () => (D.reperes?.sorties ?? []).map((r) => tous().get(`lieu:${r.i}`)).filter(Boolean);
 export const reperees = () => (D.reperes?.liste ?? []).map((r) => tous().get(`lieu:${r.i}`)).filter(Boolean);
 export const recents = (km = 40) => (D.nouveautes?.liste ?? []).map((n) => tous().get(`lieu:${n.i}`)).filter((o) => o && !distance(o).traversier && distance(o).km <= km).sort((a, b) => distance(a).km - distance(b).km);
 export const distance = (o) => trajet(position(), o);

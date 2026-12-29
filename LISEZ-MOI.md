@@ -85,6 +85,9 @@ Chaque fiche a un bloc « Mettre sur mon GPS » (`public/js/emplacement.js`) : G
 - **Fermetures** : un lieu qui quitte OpenStreetMap ou la liste des étoiles déclenche un avertissement « à confirmer », jamais une suppression silencieuse.
 - **Menus officiels** : chaque lundi, les pages des menus sont relues. Un plat retiré disparaît de la fiche, un prix que le restaurant se met à publier y apparaît avec sa date, un fichier PDF remplacé est signalé.
 - **Guides qui citent une table** : 39 pages de guides relues chaque lundi, avec un lien vers chacune. Deux guides indépendants et un repère sur la carte suffisent pour proposer une nouvelle table.
+- **Guides qui citent une sortie** : même règle pour les musées, parcs, animaux et activités d’enfants, avec 34 autres pages. Ces lieux s’affichent sous « Sorties repérées », pas encore évalués.
+- **Agendas** : les programmes publics des villes, des salles et des organisateurs sont relus quatre fois par jour. Un événement passé ou sans date claire n’est pas affiché.
+- **Couverture** : `node scripts/couverture.mjs` mesure, par ville et par genre de sortie, ce qui a une fiche vérifiée. `node scripts/couverture.mjs Bacalar` donne les trous d’une ville et des pistes avec site officiel : c’est par là que commence la prochaine recherche. Le résultat s’affiche dans Pratique, sous « Ce qui manque encore ».
 - **Guide Michelin** : son site interdit la lecture automatique. Les étoiles sont comparées à la liste publique de Wikipédia ; les autres distinctions viennent de la presse et se mettent à jour à la main.
 - **Non automatique** : qualité de l'eau (communiqués de Cofepris), évaluation avec un tout-petit, prix des lieux découverts.
 
@@ -113,7 +116,7 @@ Pour vérifier avant un envoi, écrire les mots à ne jamais publier dans `prive
 
 ## Skills de Claude
 
-Le dossier `.claude/skills/` contient trois Skills officiels d'Anthropic (`frontend-design`, `webapp-testing`, `skill-creator`) et treize propres au projet : `travel-research`, `review-intelligence`, `restaurant-intelligence`, `beach-intelligence`, `family-travel-expert`, `personalization-engine`, `visual-content-manager`, `premium-travel-app-designer`, `mobile-ux-ui-designer`, `mobile-pwa-expert`, `pwa-performance-expert`, `accessibility-expert`, `data-freshness`. Ils servent à faire évoluer le guide ; l'application n'en dépend pas pour fonctionner.
+Le dossier `.claude/skills/` contient trois Skills officiels d'Anthropic (`frontend-design`, `webapp-testing`, `skill-creator`) et quinze propres au projet : `travel-intelligence`, `local-discovery-expert`, `review-intelligence`, `restaurant-intelligence`, `beach-intelligence`, `family-travel-expert`, `geospatial-expert`, `data-quality-expert`, `personalization-engine`, `visual-content-manager`, `premium-travel-art-director`, `mobile-ux-expert`, `mobile-pwa-expert`, `pwa-performance-expert`, `accessibility-expert`, plus `ui-ux-pro-max` de Next Level Builder. Ils servent à faire évoluer le guide ; l'application n'en dépend pas pour fonctionner.
 
 ## Faire évoluer l’application
 

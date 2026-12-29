@@ -7,6 +7,7 @@ import { aCombien, libelleAge, profil, toutPetit, total } from './profil.js';
 import { ambianceDe, AMBIANCE, fichier, vignetteAmbiance } from './images.js';
 import { fmtKm, fmtMin } from './geo.js';
 import { mapsDe } from './google.js';
+import { faitsEnfant } from './enfants.js';
 import { ambianceClub, genre, miseClub, parPersonne, service, unite, valeurClub } from './genres.js';
 
 export const synthese = (o) => { const s = D.syntheses?.[o.cle]; return s?.ref ? D.syntheses[s.ref] : s ?? null; };
@@ -148,7 +149,7 @@ export function toutPetitBloc(o, chaise) {
   if (o.type === 'resto' && e) l.push({ oui: 'Table à l’aise avec de jeunes enfants.', non: 'Longue soirée ou public adulte : mieux vaut faire garder les enfants.' }[e]);
   if (s?.th.enfants) l.push(h`${s.th.enfants.t}${refs(s.th.enfants, s)}`);
   if (o.type === 'resto') l.push(CHAISE[chaise] ?? 'Chaise haute non vérifiée : demande en réservant.');
-  return h`<div class="petitvoyageur"><h4>${libelleAge()}</h4>${l.filter(Boolean).map((x) => h`<p>${x}</p>`)}${o.type === 'activite' ? h`<p class="mini">Évalué pour 2 ou 3 ans.</p>` : ''}</div>`;
+  return h`<div class="petitvoyageur"><h4>${libelleAge()}</h4>${l.filter(Boolean).map((x) => h`<p>${x}</p>`)}${o.type === 'activite' ? h`<p class="mini">Évalué pour 2 ou 3 ans.</p>${faitsEnfant(o, { refs, preuve })}` : ''}</div>`;
 }
 
 /* ---------- Budget ---------- */
@@ -184,7 +185,7 @@ export function bonASavoir(o) {
   const s = synthese(o), x = o.x, v = { ...s?.bon }, dire = (k, t, c) => { if (!v[k] && t) v[k] = { t, ...(c && { c: 1 }) }; };
   if (o.type === 'activite') { dire('reservation', x.reservation); dire('apporter', x.equipement?.join(', ')); dire('poussette', { facile: 'Facile', partielle: 'En partie', difficile: 'Difficile, prévois un porte-bébé' }[x.poussette]); if (x.ageMin?.v && !v.restrictions) v.restrictions = { t: x.ageMin.v, c: OFFICIEL.test(x.ageMin.source ?? '') ? 1 : undefined, url: x.ageMin.url }; }
   if (o.type === 'plage') dire('toilettes', x.toilettes === true ? 'Oui. Table à langer non vérifiée' : x.toilettes === false ? 'Aucune' : null);
-  const cles = Object.keys(BON).filter((k) => !(o.type === 'resto' && ['ombre', 'apporter'].includes(k))), la = cles.filter((k) => v[k]), manque = cles.filter((k) => !v[k]);
+  const deja = o.type === 'activite' && (toutPetit() || !profil().pret) ? ['ombre', 'toilettes', 'poussette', 'restrictions'] : o.type === 'resto' ? ['ombre', 'apporter'] : [], cles = Object.keys(BON).filter((k) => !deja.includes(k)), la = cles.filter((k) => v[k]), manque = cles.filter((k) => !v[k]);
   if (!la.length) return '';
   return h`<div class="pile"><h4>Bon à savoir</h4><dl class="savoir">${la.map((k) => h`<div><dt>${BON[k]}</dt><dd>${v[k].t}${s ? refs(v[k], s) : ''}${preuve(v[k])}</dd></div>`)}</dl>${manque.length ? h`<p class="mini">Non vérifié : ${manque.map((k) => BON[k].toLowerCase()).join(', ')}.</p>` : ''}</div>`;
 }

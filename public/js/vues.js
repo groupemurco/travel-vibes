@@ -1,10 +1,12 @@
 import { DESTINATION } from './destination.js';
 import { D, previsionDe, isoJour } from './donnees.js';
-import { departPour, E, position, region, idRegion, tous, trouver, passe, distance, classement, qualite, ouvertMaintenant, nbFiltres, mxnVersCad, contexte, TYPES, RANGS, rangDe, notePerso, recents, reperees } from './etat.js';
+import { departPour, E, position, region, idRegion, tous, trouver, passe, distance, classement, qualite, ouvertMaintenant, nbFiltres, mxnVersCad, contexte, TYPES, RANGS, rangDe, notePerso, recents, reperees, sortiesReperees } from './etat.js';
 import { h, icone, puce, nb, quand, jourLong, jourCourt, ciel, ext, capital } from './ui.js';
 import { ETATS, REGIONS, distanceKm, fmtKm, fmtMin, trajet } from './geo.js';
 import { detour } from './score.js';
-import { choisirActivites } from './assistant.js';
+import { choisirActivites, norm, suggerer } from './assistant.js';
+import { dansLeTemps } from './envies.js';
+import { atouts, besoins, comble, puceBesoins } from './enfants.js';
 import { local } from './heures.js';
 import { GROUPES } from './carte.js';
 import { reglages } from './google.js';
@@ -18,18 +20,23 @@ import { profil, toutPetit } from './profil.js';
 import { age, prochainPassage, etat, ligne, lignePlage, liste, rail, temps, tuile, vignette } from './listes.js';
 import { alertes, PORTES, resumeProfil } from './accueil.js';
 import { clubsDuJour, dans, filtresDe, genre, service, UNIVERS } from './genres.js';
-import { deRegion, evenementDe, listeEvenements, vueAgenda } from './agenda.js';
+import { chercherEvenements, deRegion, evenementDe, listeEvenements, reglagesAgenda, vueAgenda } from './agenda.js';
 import { versMaps } from './decouvrir.js';
 
 // Un prix de plus de 30 jours ne veut plus rien dire : l'activité est retirée.
 const aReserver = () => (D.reservables?.liste ?? []).filter((o) => Date.now() - Date.parse(o.vu) < 30 * 864e5);
 export const segments = () => h`<button class="retour" data-a="aller" data-v="explorer">${icone('fleche')}Explorer</button>`;
 // La porte d'entrée : tout ce que le guide couvre, en photos. Une rubrique s'ouvre d'un toucher, et son bouton ramène ici.
-const ENTREES = [['plage', 'Plages du jour', 'plages|', , true], ...PORTES, ['fanion.2', 'Événements', 'activites|u:agenda'], ['vase', 'Petits plaisirs', 'activites|u:petits'], ['van.1', 'En chemin', '', 'cheminOu'], ['c-kiosco-de-colores-en-coyoac-n', 'Nouveaux lieux', 'decouvrir|']];
+// Les idées qui se décident en une minute, avant les grandes rubriques.
+const RAPIDES = [['balancoire', 'Avec les enfants', 'activites|u:enfants'], ['club', 'Beach clubs', 'activites|u:clubs'], ['fanion.1', 'Événements', 'activites|u:agenda'], ['vase', 'Ateliers', 'activites|u:ateliers'], ['velo.1', 'Activités gratuites', 'activites|u:gratuit'], ['pluie.1', 'Journées de pluie', 'activites|u:pluie']];
+const TEMPS = [[60, 'Une heure'], [120, 'Deux heures'], [240, 'Une demi-journée'], [480, 'La journée']];
+const ENTREES = [['plage', 'Plages du jour', 'plages|', , true], ...PORTES.filter(([, n]) => n !== 'Beach clubs'), ['paleta', 'Petits plaisirs', 'activites|u:petits'], ['van.1', 'En chemin', '', 'cheminOu'], ['c-kiosco-de-colores-en-coyoac-n', 'Nouveaux lieux', 'decouvrir|']];
 export function explorer() {
   const pos = position();
   return h`<div class="bloc"><h1>Découvre le Mexique autrement</h1></div>
-  <div class="bloc serre"><div class="cartes mosaique" role="group" aria-label="Rubriques">${[...ENTREES, ...(aReserver().length ? [['bateau.1', 'À réserver', 'reservables|']] : []), ['feuille', `Tout voir autour de ${pos.nom}`, 'destination|', , true]].map(([d, n, v, a, p]) => carteRubrique(d, n, a ?? 'raccourci', v, null, p))}</div></div>`;
+  <section class="bloc serre"><h2>Tu as combien de temps\u00a0?</h2><div class="puces" role="group" aria-label="Temps libre">${TEMPS.map(([m, n]) => puce('raccourci', `activites|u:moment;tps:${m}`, n))}</div></section>
+  <section class="bloc"><h2>Idées rapides</h2><div class="cartes mosaique" role="group" aria-label="Idées rapides">${RAPIDES.map(([d, n, v]) => carteRubrique(d, n, 'raccourci', v))}</div></section>
+  <section class="bloc"><h2>Tout le guide</h2><div class="cartes mosaique" role="group" aria-label="Rubriques">${[...ENTREES, ...(aReserver().length ? [['bateau.1', 'À réserver', 'reservables|']] : []), ['feuille', `Tout voir autour de ${pos.nom}`, 'destination|', , true]].map(([d, n, v, a, p]) => carteRubrique(d, n, a ?? 'raccourci', v, null, p))}</div></section>`;
 }
 const selRegion = (k) => h`<label class="champ">Région<select data-c="f" data-k="${k}"><option value="">Près de moi</option><option value="*" ${E.f[k] === '*' ? h`selected` : ''}>Toute la péninsule</option>${optRegions(E.f[k])}</select></label>`;
 export const optRegions = (v) => ETATS.map((e) => h`<optgroup label="${e}">${REGIONS.filter((r) => r.etat === e).map((r) => h`<option ${v === r.nom ? h`selected` : ''}>${r.nom}</option>`)}</optgroup>`);
@@ -63,22 +70,36 @@ export function plages() {
 }
 // Une seule page pour toutes les envies : l'univers se choisit dans Explorer, des puces précisent.
 const univers = () => (UNIVERS[E.f.u] ? E.f.u : 'visiter');
-const PHRASES_U = { clubs: 'Classés pour aujourd’hui : prix engagé, ce qui revient en consommation, services et état de la plage voisine.', soir: 'Bars, toits, musique et cafés. Les adresses vérifiées d’abord.', forme: 'Séances, forfaits et horaires publiés. Les adresses vérifiées d’abord.', petits: 'De quoi remplir une heure ou une matinée, sans grande expédition.' };
-const TITRES_U = { clubs: 'Beach clubs', soir: 'Apéros et soirées', forme: 'Bien-être', petits: 'Petits plaisirs', agenda: 'Événements' };
+const PHRASES_U = { clubs: 'Classés pour aujourd’hui : prix engagé, ce qui revient en consommation, services et état de la plage voisine.', soir: 'Bars, toits, musique et cafés. Les adresses vérifiées d’abord.', forme: 'Séances, forfaits et horaires publiés. Les adresses vérifiées d’abord.', petits: 'De quoi remplir une heure ou une matinée, sans grande expédition.', enfants: 'Évalué pour un enfant de 2 ou 3 ans. Les sorties les plus faciles d’abord.', ateliers: 'Peindre, cuisiner, pétrir, danser. Réserve : les places sont peu nombreuses.', gratuit: 'Rien à payer à l’entrée, selon une source ou un accès public.', pluie: 'À l’abri, pour garder une belle journée.' };
+const TITRES_U = { clubs: 'Beach clubs', soir: 'Apéros et soirées', forme: 'Bien-être et sport', petits: 'Petits plaisirs', agenda: 'Événements', enfants: 'Avec les enfants', ateliers: 'Ateliers', gratuit: 'Activités gratuites', pluie: 'Journées de pluie' };
+// Un trou dans l'horaire : ce qui tient, route comprise, à partir de maintenant.
+function moment() {
+  const tps = TEMPS.some(([m]) => m === +E.f.tps) ? +E.f.tps : 120, ctx = contexte(), { top, nuit, pluie, chaud } = dansLeTemps({ ...ctx, suggerer: (o) => suggerer(ctx, o) }, { pos: ctx.pos, temps: tps, petit: petit(), n: 12 });
+  const now = ctx.heure * 60 + (ctx.minute % 60), min = (e) => +e.heure.slice(0, 2) * 60 + +e.heure.slice(3), evts = chercherEvenements({ pos: ctx.pos, jour: 0 }).filter((e) => (!e.heure || (min(e) >= now - 30 && min(e) <= now + tps)) && !(petit() && !e.famille)).slice(0, 3);
+  const plus = (x) => h`<p class="duree">Prévois ${fmtMin(Math.max(5, Math.round((x.place + 2 * Math.min(x.t.auto, x.t.pied)) / 5) * 5))} en tout</p>`;
+  return h`<div class="bloc">${segments('activites')}<h1>Un moment de libre</h1><p class="petit">Autour de ${ctx.pos.nom}, route aller et retour comprise. ${nuit ? 'Il fait noir ou presque : ce qui se visite de jour est écarté.' : pluie ? 'La pluie est probable : ce qui est dehors est écarté.' : chaud ? 'C’est l’heure chaude : l’ombre et la fraîcheur passent d’abord.' : ''}</p></div>
+  <div class="bloc pile"><div class="puces" role="group" aria-label="Temps libre">${TEMPS.map(([m, n]) => puce('regler', `tps:${m}`, n, m === tps))}</div>
+  ${evts.length ? h`<section><h2>Ça se passe bientôt</h2>${listeEvenements(evts)}</section>` : ''}<h2 class="${evts.length ? '' : 'cache'}">${evts.length ? 'Ou bien' : 'Résultats'}</h2>${top.length ? h`<ul class="liste">${top.map((x) => ligne(x.o, plus(x), true))}</ul>` : h`<p class="vide">Rien ne tient dans ce temps près d’ici à cette heure. Ajoute du temps, ou change de point de départ en haut de l’écran.</p>`}</div>
+  ${attenteLieux()}<div class="bloc">${versMaps(petit() ? 'actividades para niños' : 'actividades', 'Autres idées')}</div>`;
+}
+// Le plus proche d'abord, sans que dix parcs voisins cachent le reste.
+const varier = (l, max) => { const n = {}; return l.filter((o) => (n[o.c ?? o.type] = (n[o.c ?? o.type] ?? 0) + 1) <= max); };
 function parUnivers(u) {
-  const f = filtresDe(u)[E.f.fu] ? E.f.fu : '', tout = E.f.tousAges ?? !petit(), haut = h`<div class="bloc">${segments('activites')}${u === 'agenda' ? ouverture('fanion.2', TITRES_U[u]) : h`<h1>${TITRES_U[u]}</h1>`}${PHRASES_U[u] ? h`<p class="petit">${PHRASES_U[u]}</p>` : ''}</div>`;
-  if (u === 'agenda') return h`${haut}<div class="bloc pile">${affiner(['ra'], selRegion('ra'))}${vueAgenda(nouvelle)}</div>`;
-  const test = dans(u, f), reg = E.f.ra, tri = (a, b) => distance(a).km - distance(b).km, l0 = [...tous().values()].filter((o) => test(o) && passe(o));
+  const f = filtresDe(u)[E.f.fu] ? E.f.fu : '', tout = E.f.tousAges ?? !petit(), haut = h`<div class="bloc">${segments('activites')}${u === 'agenda' ? ouverture('fanion.1', TITRES_U[u]) : h`<h1>${TITRES_U[u]}</h1>`}${PHRASES_U[u] ? h`<p class="petit">${PHRASES_U[u]}</p>` : ''}</div>`;
+  if (u === 'moment') return moment();
+  if (u === 'agenda') return h`${haut}<div class="bloc pile">${affiner(['ra'], h`${selRegion('ra')}${reglagesAgenda()}`, E.f.evt)}${vueAgenda(nouvelle)}</div>`;
+  const test = dans(u, f), reg = E.f.ra, tri = (a, b) => distance(a).km - distance(b).km, kid = ['enfants', 'gratuit', 'pluie', 'ateliers'].includes(u), l0 = [...tous().values()].filter((o) => test(o) && passe(o) && (!kid || comble(o)) && !(kid && !tout && o.x.enfant?.v === 'non')), fiche = (o) => o.type === 'activite' || o.type === 'plage';
   const masques = u === 'clubs' && !tout ? l0.filter((o) => o.x.enfant?.v === 'non').length : 0, note = {};
-  let l = parRegion(l0.filter((o) => o.type === 'activite' && !(masques && o.x.enfant.v === 'non')), 'ra').sort((a, b) => (u === 'soir' && !f ? (genre(a.x) === 'cafe') - (genre(b.x) === 'cafe') : 0) || tri(a, b));
+  const poids = (o) => distance(o).km + (o.x.enfant?.v === 'prudence' ? 40 : 0);
+  let l = parRegion(l0.filter((o) => fiche(o) && !(masques && o.x.enfant.v === 'non')), 'ra').sort((a, b) => (u === 'soir' && !f ? (genre(a.x) === 'cafe') - (genre(b.x) === 'cafe') : 0) || (u === 'enfants' ? poids(a) - poids(b) : tri(a, b)));
   if (u === 'clubs') { const parId = new Map(l.map((o) => [o.id, o])); l = clubsDuJour(l.map((o) => o.x), { classement: classement(0), usd: D.taux?.mxnParUsd, petit: petit(), km: (a) => distance(parId.get(a.id)).km }).map((c) => { note[c.a.id] = c; return parId.get(c.a.id); }); }
-  const osm = parRegion(l0.filter((o) => o.type !== 'activite' && !distance(o).traversier && (reg || distance(o).km <= 40)), 'ra').sort(tri).slice(0, 15), mots = (f && filtresDe(u)[f][2]) || UNIVERS[u][3];
-  const plus = (o) => { const c = note[o.id]; return c ? h`<p class="petit">${c.valeur != null ? h`<b>${c.valeur} sur 100</b> en qualité-prix. ` : 'Prix non vérifié. '}${c.mer ? `Plage voisine : ${c.mer.note} sur 100 aujourd’hui.` : ''}</p>` : ''; };
+  const osm0 = varier(parRegion(l0.filter((o) => !fiche(o) && !distance(o).traversier && (reg || distance(o).km <= 40)), 'ra').sort(tri), f ? 90 : E.f.plus ? 25 : 5), osm = osm0.slice(0, E.f.plus ? 80 : 15), gratuits = u === 'gratuit' && !f ? chercherEvenements({ pos: position(), region: reg && reg !== '*' ? reg : null, jours: 7 }).filter((e) => /ratuit/.test(e.prix ?? '')).slice(0, 4) : [], mots = (f && filtresDe(u)[f][2]) || UNIVERS[u][3];
+  const plus = (o) => { const c = note[o.id]; return c ? h`<p class="petit">${c.valeur != null ? h`<b>${c.valeur} sur 100</b> en qualité-prix. ` : 'Prix non vérifié. '}${c.mer ? `Plage voisine : ${c.mer.note} sur 100 aujourd’hui.` : ''}</p>` : kid ? atouts(o) : ''; };
   return h`${haut}<div class="bloc pile"><div class="puces" role="group" aria-label="Préciser">${Object.entries(filtresDe(u)).map(([k, [n]]) => puce('f', `fu:${k}`, n, f === k))}</div>
-  ${affiner(['ra'], h`${selRegion('ra')}${u === 'clubs' ? h`<label class="coche"><input type="checkbox" data-c="f" data-k="tousAges" ${tout ? h`checked` : ''}><span>Montrer aussi ceux réservés aux adultes</span></label>` : ''}${boutonFiltres()}`, nbFiltres() ? `${nbFiltres()} filtres` : '')}
-  <h2 class="cache">Résultats</h2>${l.length > 1 && u === 'clubs' ? h`<button class="btn doux large" data-a="comparer" data-v="${l.slice(0, 3).map((o) => o.cle).join('|')}">Comparer les ${Math.min(3, l.length)} premiers</button>` : ''}
+  ${gratuits.length ? h`<section><h2>Gratuit cette semaine</h2>${listeEvenements(gratuits)}</section>` : ''}${affiner(['ra'], h`${selRegion('ra')}${kid ? puceBesoins() : ''}${u === 'clubs' ? h`<label class="coche"><input type="checkbox" data-c="f" data-k="tousAges" ${tout ? h`checked` : ''}><span>Montrer aussi ceux réservés aux adultes</span></label>` : ''}${boutonFiltres()}`, [kid && besoins().length && `${besoins().length} besoin${besoins().length > 1 ? 's' : ''}`, nbFiltres() && `${nbFiltres()} filtres`].filter(Boolean).join(', '))}
+  ${kid && besoins().length ? h`<p class="petit">Un lieu dont le renseignement n’est pas vérifié est masqué.</p>` : ''}<h2 class="cache">Résultats</h2>${l.length > 1 && u === 'clubs' ? h`<button class="btn doux large" data-a="comparer" data-v="${l.slice(0, 3).map((o) => o.cle).join('|')}">Comparer les ${Math.min(3, l.length)} premiers</button>` : ''}
   ${l.length ? h`<ul class="liste">${l.map((o) => ligne(o, plus(o)))}</ul>` : h`<p class="vide">Aucune adresse vérifiée ne correspond${reg ? ' dans cette région' : ' près d’ici'}.${osm.length ? ' Voici ce que la carte libre connaît.' : ''}</p>`}${masques ? h`<p class="petit">${masques} club${masques > 1 ? 's réservés' : ' réservé'} aux adultes masqué${masques > 1 ? 's' : ''}.</p>` : ''}</div>
-  ${attenteLieux()}${osm.length ? h`<section class="bloc"><h2>Aussi sur la carte</h2><p class="petit">Tirés de cartes et de guides libres, du plus proche au plus loin. Aucun avis vérifié : confirme avant d’y aller.</p>${liste(osm, '')}</section>` : ''}
+  ${attenteLieux()}${osm.length ? h`<section class="bloc"><h2>Aussi sur la carte</h2><p class="petit">Tirés de cartes et de guides libres, du plus proche au plus loin. Aucun avis vérifié : confirme avant d’y aller.</p>${kid ? h`<ul class="liste">${osm.map((o) => ligne(o, '', true))}</ul>` : liste(osm, '')}${!E.f.plus && osm.length === 15 ? h`<button class="btn doux large" data-a="regler" data-v="plus:1">En montrer plus</button>` : ''}</section>` : ''}
   <div class="bloc">${versMaps(mots, f ? filtresDe(u)[f][0] : TITRES_U[u])}</div>`;
 }
 export function activites() {
@@ -88,11 +109,14 @@ export function activites() {
   const rg = E.f.rang ?? '', okR = (o) => !rg || rangDe(o)?.e === rg;
   l = parRegion(l.filter(okR), 'ra').sort((a, b) => distance(a).km - distance(b).km);
   const TD = { cenote: /c[eé]note/i, ruines: /arch|maya site|ruin/i, animaux: /wildlife|zoo|monkey|animal|flamingo/i, culture: /mus[eé]|church|[eé]glise|convent|monast/i, plage: /beach|playa/i, nautique: /snorkel|dive|boat|kayak|kite/i };
+  const CARTE = { animaux: ['zoo', 'ferme'], culture: ['musee'], pluie: ['musee', 'jeuxint', 'cinema'], nautique: ['nautique'], cenote: ['cenote'], parcaqua: ['eauparc', 'parctheme'], parc: ['parctheme', 'eauparc'] }, dites = new Set(l.map((o) => norm(o.nom)));
+  const surCarte = CARTE[t] && !E.f.ra ? [...tous().values()].filter((o) => o.type === 'lieu' && CARTE[t].includes(o.c) && !distance(o).traversier && distance(o).km <= 60 && !dites.has(norm(o.nom))).sort((a, b) => distance(a).km - distance(b).km).slice(0, 10) : [];
   const ordre = { incontournable: 0, tresor: 1, populaire: 2 };
   const dec = t && !TD[t] ? [] : parRegion([...tous().values()].filter((o) => o.type === 'decouverte' && ['voir', 'faire'].includes(o.g) && passe(o) && okR(o) && (!t || TD[t].test(`${o.x.cat ?? ''} ${o.nom} ${o.x.d ?? ''}`))), 'ra').sort((a, b) => (ordre[a.x.e] ?? 3) - (ordre[b.x.e] ?? 3) || distance(a).km - distance(b).km).slice(0, 25);
   return h`<div class="bloc">${segments('activites')}<h1>Activités</h1><p class="petit">${l.length} sorties vérifiées, de la plus proche à la plus loin${tout ? '' : '. Celles déconseillées à un tout-petit sont masquées'}.</p></div>
   <div class="bloc pile"><div class="puces" role="group" aria-label="Type">${Object.entries(TYPES).map(([v, n]) => puce('f', `type:${v}`, n, t === v))}</div>
   ${affiner(['ra'], h`<div class="deux">${selRegion('ra')}${selRang()}</div><label class="coche"><input type="checkbox" data-c="f" data-k="tousAges" ${tout ? h`checked` : ''}><span>Montrer aussi celles déconseillées à un tout-petit</span></label>${boutonFiltres()}`, [t && TYPES[t].toLowerCase(), nbFiltres() && `${nbFiltres()} filtres`].filter(Boolean).join(', '))}<h2 class="cache">Résultats</h2>${liste(l, 'Aucune sortie vérifiée ne correspond. Retire un filtre ou change de région.')}</div>
+  ${surCarte.length ? h`<section class="bloc"><h2>Aussi sur la carte</h2><p class="petit">À moins de 60 km, d’après OpenStreetMap. Pas encore vérifiés par le guide.</p><ul class="liste">${surCarte.map((o) => ligne(o, '', true))}</ul></section>` : ''}
   ${dec.length ? h`<section class="bloc"><h2>Aussi à découvrir</h2><p class="petit">Trouvés automatiquement sur Wikivoyage et Wikidata. Le guide n’a pas évalué s’ils conviennent à un tout-petit.</p>${liste(dec, '')}</section>` : ''}`;
 }
 export function reservables() {
@@ -164,6 +188,7 @@ export function destination() {
   ${bloc('Où manger', [...table, ...osm], osm.length ? 'Complété avec OpenStreetMap, sans avis vérifié.' : '', 'restos')}
   ${bloc('Boire un verre', verre, '', 'activites', 'u:soir')}
   ${bloc('Tables repérées', reperees().filter((o) => dansRayon(o, km)).sort((a, b) => distance(a).km - distance(b).km).slice(0, 6), 'Nommées par au moins deux guides indépendants.')}
+  ${bloc('Sorties repérées', sortiesReperees().filter((o) => dansRayon(o, km)).sort((a, b) => distance(a).km - distance(b).km).slice(0, 6), 'Nommées par au moins deux guides indépendants. Pas encore évaluées pour un tout-petit.')}
   ${bloc('Lieux populaires', pop, 'Attends-toi à y voir du monde.')}
   ${bloc('Fruits, marchés et épicerie', [...fruits, ...epic], '', 'commerces')}
   ${bloc('Aussi à découvrir', autres, 'Documentés, sans preuve suffisante pour les classer.')}
@@ -217,6 +242,15 @@ function journal() {
   const n = l.filter((p) => p.echecs.length).length;
   return h`<details><summary>Journal des collectes</summary><div><p class="petit">${l.length} derniers passages, ${n ? `${n} avec au moins une erreur` : 'aucune erreur'}. Après trois échecs de suite, une alerte s’ouvre dans le dépôt GitHub, qui prévient par courriel.</p><ul class="liste">${l.slice(0, 12).map((p) => h`<li><b>${quand(p.date)}</b><p class="petit">${p.echecs.length ? p.echecs.map((x) => `${NOMS[x.n] ?? x.n} : ${x.detail}`).join('. ') : `${p.ok} sources lues, aucune erreur`}</p></li>`)}</ul></div></details>`;
 }
+/* ---------- Couverture ---------- */
+// Le guide dit aussi ce qui lui manque. Un trou veut dire « rien de vérifié encore », jamais « il n'y a rien ».
+function couverture() {
+  const c = D.couverture; if (!c?.villes?.length) return '';
+  const v = c.villes.find((x) => x.nom === region()), vides = v ? Object.entries(v.cases).filter(([, [f]]) => !f).map(([k]) => c.genres[k].toLowerCase()) : [];
+  return h`<section class="bloc pile" id="couverture"><h2>Ce qui manque encore</h2>${v ? h`<p>${vides.length ? `À ${v.nom}, aucune fiche vérifiée pour l’instant : ${vides.join(', ')}.` : `À ${v.nom}, chaque genre de sortie a au moins une fiche vérifiée.`}</p>` : ''}
+    <p class="petit">Chaque lundi, le guide relit la carte et des dizaines de guides de voyage pour trouver de nouveaux lieux. Les villes les moins couvertes passent en premier.</p>
+    <details><summary>Couverture par destination</summary><div><p class="petit">Part des genres de sortie qui ont assez de fiches vérifiées. À 100 %, chaque envie a sa réponse, mais tout n’est pas recensé.</p><ul class="couvre">${c.villes.toSorted((a, b) => b.note - a.note).map((x) => h`<li><span>${x.nom}</span><meter min="0" max="100" value="${x.note}" aria-label="${x.nom}"></meter><b>${x.note} %</b></li>`)}</ul><p class="mini">Mesuré ${age(c.maj)}.</p></div></details></section>`;
+}
 /* ---------- Installation ---------- */
 const installee = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const ETAPES = { iphone: ['Ouvre cette page dans Safari.', 'Touche le bouton Partager, le carré avec une flèche vers le haut.', 'Choisis « Sur l’écran d’accueil », puis « Ajouter ».'], android: ['Ouvre cette page dans Chrome.', 'Touche le menu à trois points, en haut à droite.', 'Choisis « Ajouter à l’écran d’accueil », puis « Installer ».'] };
@@ -247,6 +281,7 @@ export function pratique() {
   <section class="bloc pile"><h2>Hors ligne et sauvegarde</h2><p>Les fiches, les commerces et les urgences restent sur ton téléphone. Pour la carte, enregistre chaque région avant d’y aller.</p><button class="btn doux" data-a="horsligne">Garder la carte de ${position().nom}</button><p id="hl" class="petit" aria-live="polite"></p>
     <p>Ton profil, tes favoris, tes notes et tes sorties sont seulement sur cet appareil. Fais une copie de temps en temps.</p><div class="rangee"><button class="btn doux" data-a="exporter">Sauvegarder mes données</button><label class="btn doux">Restaurer<input type="file" accept=".json,application/json" data-c="importer" class="cache" style="position:absolute;opacity:0;width:1px;min-height:0;height:1px;padding:0"></label></div></section>
   ${installer()}
+  ${couverture()}
   <section class="bloc pile" id="etat"><h2>État des données</h2>${resume()}<dl>${ligneEtat('Météo', D.erreurs.meteo ? 'echec' : D.meteo?.recu ? 'bon' : 'jamais', D.meteo?.recu, D.meteo?.secours ? 'copie de secours, la source limite ce réseau' : 'lue par ton téléphone')}${ligneEtat('Mer', D.erreurs.mer ? 'echec' : D.meteo?.recu ? 'bon' : 'jamais', D.meteo?.recu, D.meteo?.secours ? 'copie de secours, la source limite ce réseau' : 'lue par ton téléphone')}${Object.entries(NOMS).map(([k, n]) => ligneEtat(n, etatSource(k, s[k]), s[k]?.reussite, s[k]?.echecs > 1 ? `${s[k].echecs} échecs de suite` : ''))}</dl>
   ${journal()}<dl>${D.version ? h`<div><dt>Application</dt><dd>Version du ${quand(D.version.date)}. Les suivantes s’installent seules, sans toucher à tes favoris.</dd></div>` : ''}<div><dt>Prochain passage</dt><dd>Vers ${prochainPassage().toLocaleTimeString('fr-CA', { hour: 'numeric', minute: '2-digit' })}, à l’heure de ton téléphone. Les données sont relues quatre fois par jour chez GitHub, même si ton ordinateur est éteint. Un retard d’une heure ou deux est possible.</dd></div><div><dt>Textes des fiches</dt><dd>Rédigés le ${quand(D.redige)}</dd></div>${revoir.length ? h`<div><dt>Prix à revoir</dt><dd>${revoir.join(', ')}</dd></div>` : ''}<div><dt>Avis de clients</dt><dd>Les avis Google ne peuvent pas être copiés. Chaque fiche ouvre les plus récents sur Google.</dd></div><div><dt>Qualité de l’eau</dt><dd>Résultat officiel trouvé pour ${D.plages.filter((p) => p.eauQualite).length} plages sur ${D.plages.length}. <a href="https://www.gob.mx/cofepris" target="_blank" rel="noopener noreferrer">Cofepris</a> publie ses résultats avant chaque période de vacances. Cette donnée n’est pas mise à jour automatiquement.</dd></div><div><dt>Couverture</dt><dd>${nb(D.lieux.length)} lieux et commerces, ${D.plages.length} plages, ${D.activites.length} sorties et ${D.restos.length} restaurants rédigés, ${D.decouvertes?.liste.length ?? 0} découvertes, ${nb(D.villes.length)} villes et villages.</dd></div></dl>
   <details><summary>Crédits des photos d’ambiance</summary><div>${creditsAmbiance()}</div></details>

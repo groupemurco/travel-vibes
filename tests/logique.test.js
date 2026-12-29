@@ -92,7 +92,7 @@ test('assistant : par temps de pluie, il n’annonce « à l’abri » que si c�
   const p = () => ({ ...beau, pluie: 90 });
   const r = repondre('Que faire cet après-midi ?', ctx({ prevision: p })); const a = C.activites.find((x) => x.id === r.cartes[0].id);
   assert.equal(/Je privilégie les sorties à l’abri/.test(r.texte), !!a.pluie);
-  assert.match(repondre('Que faire cet après-midi ?', ctx({ prevision: p, pos: { lat: 18.68, lon: -88.39 } })).texte, /rien à l’abri/);
+  assert.match(repondre('Que faire cet après-midi ?', ctx({ prevision: p, activites: C.activites.filter((x) => !x.pluie) })).texte, /rien à l’abri/);
   assert.match(repondre('Quelle est la meilleure plage aujourd’hui ?', ctx({ prevision: p })).texte, /risque de pluie est de 90 %/);
 });
 test('jamais de bateau à Bacalar le mercredi, ni de parc de Cozumel le dimanche', () => {

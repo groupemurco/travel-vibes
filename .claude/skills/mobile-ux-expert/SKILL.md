@@ -1,5 +1,5 @@
 ---
-name: mobile-ux-ui-designer
+name: mobile-ux-expert
 description: Concevoir ou réviser un écran de Travel Vibes pour le pouce, une seule main et le plein soleil, en format Android d'abord. À utiliser pour toute modification de navigation, de fiche, de liste, de carte, de formulaire, de geste ou de bouton, et dès qu'un écran paraît chargé, lent à comprendre ou « comme un formulaire », même si personne ne demande explicitement du design.
 ---
 
@@ -24,6 +24,13 @@ But : qu'une personne debout sur un trottoir, une main prise, trouve sa réponse
 - **Réponse visible en 100 ms** à chaque toucher : changement d'état, enfoncement, message. Sinon on touche deux fois.
 - **Pas de geste caché.** Tout glissement a un équivalent visible.
 - **Une feuille par question.** Pas de feuille qui ouvre une feuille, sauf fiche vers fiche, avec retour.
+
+## Beaucoup de contenu, peu d’effort
+
+- Trois portes au plus sur le premier écran : le temps libre, les idées rapides, tout le guide.
+- Une liste s’arrête à quinze lignes, puis « En montrer plus ».
+- Un filtre combinable va dans la ligne repliable « Près de moi ». Le résumé dit combien sont actifs.
+- Un filtre qui masque des lieux faute de renseignement l’écrit au-dessus des résultats.
 
 ## Écriture
 

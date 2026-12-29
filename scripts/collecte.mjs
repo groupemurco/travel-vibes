@@ -15,8 +15,9 @@ import { juger as jugerSynthese, jugerCarte, jugerFichier, jugerMenu, lirePages,
 import { collecter, DEVISE } from './amadeus.mjs';
 import { choisir, lireFlux, RECHERCHES, traduireTitres } from './presse.mjs';
 import { choisirAnnonces, EVENEMENTS, HEBDO, jugerEvenement, RECHERCHES as ANNONCES } from './evenements.mjs';
+import { FR, trouver } from './agendas.mjs';
 import { consigner, noter } from './journal.mjs';
-import { citer, GUIDES, reperer } from './reperage.mjs';
+import { citer, GUIDES, GUIDES_SORTIES, reperer, repererSorties } from './reperage.mjs';
 import { assembler, hache, lireEtoiles, lireListes, lireWikidata, propre, REQUETE_WIKIDATA } from './decouvertes.mjs';
 
 const DATA = new URL('../public/data/', import.meta.url);
@@ -78,10 +79,13 @@ const REQUETES = [
    nwr["leisure"~"^(water_park|playground|nature_reserve)$"]["name"](${MER});
    nwr["natural"="beach"]["name"](${MER});`,
   // Bien-être, soirées et petites activités du quotidien.
-  `nwr["amenity"~"^(bar|pub|biergarten|nightclub|juice_bar|theatre|cinema|events_venue|arts_centre|cooking_school|dancing_school|dojo|bicycle_rental|spa|public_bath)$"]["name"](area.a);
-   nwr["leisure"~"^(beach_resort|fitness_centre|sports_centre|spa|sauna|dance|bowling_alley|park|garden|marina)$"]["name"](area.a);
+  `nwr["amenity"~"^(bar|pub|biergarten|nightclub|juice_bar|theatre|cinema|events_venue|arts_centre|planetarium|library|dive_centre|boat_rental|kayak_rental|cooking_school|dancing_school|dojo|bicycle_rental|spa|public_bath)$"]["name"](area.a);
+   nwr["leisure"~"^(beach_resort|fitness_centre|sports_centre|spa|sauna|dance|bowling_alley|park|garden|marina|golf_course|miniature_golf|horse_riding|indoor_play|trampoline_park|amusement_arcade)$"]["name"](area.a);
+   nwr["leisure"="swimming_pool"]["name"]["access"~"^(yes|public|permissive)$"](area.a);
+   nwr["sport"~"scuba_diving|snorkel|kitesurfing|kayak|sailing"]["name"](area.a);
+   nwr["amenity"~"^(dive_centre|boat_rental|kayak_rental)$"]["name"](${MER});
    nwr["leisure"="pitch"]["sport"~"tennis|padel"]["access"!~"private|customers"](area.a);
-   nwr["shop"~"^(massage|beauty|bicycle|gift|craft|art|pottery|chocolate|confectionery|coffee)$"]["name"](area.a);
+   nwr["shop"~"^(massage|beauty|bicycle|scuba_diving|water_sports|surf|gift|craft|art|pottery|chocolate|confectionery|coffee)$"]["name"](area.a);
    nwr["craft"~"^(beauty|beekeeper|handicraft|pottery)$"]["name"](area.a);
    nwr["tourism"~"^(viewpoint|gallery)$"]["name"](area.a);
    nwr["leisure"="beach_resort"]["name"](${MER});
@@ -160,8 +164,13 @@ const taches = {
     const flux = lus.filter((r) => r.status === 'fulfilled').map((r) => r.value), lues = Object.values(pages).filter((p) => p.t).length; if (!lues && !flux.length) throw new Error('aucune source lisible');
     const etats = Object.fromEntries(tous.map((e) => [e.id, jugerEvenement(e, pages[e.src[1]], avant?.etats?.[e.id], maintenant)])), n = (x) => Object.values(etats).filter((e) => e.etat === x).length;
     const presse = flux.length ? await traduireTitres(choisirAnnonces(flux, decoder), avant?.presse, (t) => traduire(t, 'es|fr')) : avant?.presse ?? [];
-    await ecrire('agenda.json', { maj: maintenant, etats, presse });
-    return `${lues} pages relues sur ${Object.keys(pages).length}, ${n('vu')} événements confirmés sur ${tous.length}, ${n('doute')} en doute, ${presse.length} annonces`;
+    // Agendas publics : trouvés par la machine, montrés comme tels.
+    const auj = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Cancun' }).format(new Date()), t = await trouver(avant?.trouves ?? [], auj, { details: { ...await lire('agenda-details.json') } }).catch((e) => ({ l: avant?.trouves ?? [], etat: { tout: e.message }, details: null }));
+    const anciens = (avant?.trouves ?? []).map((e) => ({ titre: e.nom, fr: e.fr }));
+    for (const [lang, paire] of [['es', 'es|fr'], ['en', 'en|fr']]) { const l = t.l.filter((e) => e.lang === lang && e.src[0] !== 'Vamos Eventos').map((e) => ({ e, titre: e.nom })); let n = 0; await traduireTitres(l, anciens, (x) => { if (n++ > 60) throw new Error('au prochain passage'); return traduire(x, paire); }); for (const x of l) if (FR[x.titre] || x.fr) x.e.fr = FR[x.titre] ?? x.fr; }
+    await ecrire('agenda.json', { maj: maintenant, etats, presse, trouves: t.l, sources: t.etat });
+    if (t.details) await ecrire('agenda-details.json', t.details);
+    return `${t.l.length} trouvés (${Object.entries(t.etat).map(([k, v]) => `${k} ${v}`).join(', ')}), ${lues} pages relues sur ${Object.keys(pages).length}, ${n('vu')} événements confirmés sur ${tous.length}, ${n('doute')} en doute, ${presse.length} annonces`;
   },
   async cyclones() {
     const x = await (await get('https://www.nhc.noaa.gov/index-at.xml')).text();
@@ -188,11 +197,13 @@ const taches = {
   // Cherche de bonnes tables absentes du guide : nommées par au moins deux guides indépendants et présentes sur la carte libre.
   async reperage() {
     const l = await lire('lieux.json'), c = await lire('contenu.json'), avant = await lire('reperes.json'), maintenant = new Date().toISOString(); if (!l || !c) throw new Error('données de base absentes');
-    const pages = await lirePages(GUIDES.map((g) => g.u)), r = reperer({ pages, lieux: l.lieux, restos: c.restos, avant, maintenant });
+    const pages = await lirePages([...new Set([...GUIDES, ...GUIDES_SORTIES].map((g) => g.u))]), r = reperer({ pages, lieux: l.lieux, restos: c.restos, avant, maintenant });
     if (r.lus < GUIDES.length / 3 || r.liste.length < (avant?.liste?.length ?? 0) * 0.5) throw new Error(`réponse incomplète (${r.lus} guides lus)`);
     const cites = citer({ pages, restos: c.restos, avant: avant?.cites });
-    await ecrire('reperes.json', { maj: maintenant, guides: GUIDES.length, lus: r.lus, liste: r.liste, cites });
-    return `${r.lus} guides lus sur ${GUIDES.length}, ${r.liste.length} tables repérées, ${r.liste.filter((x) => x.vu === maintenant).length} nouvelles, ${Object.keys(cites).length} tables du guide citées`;
+    // Même règle pour les sorties. Une mauvaise semaine garde la liste précédente.
+    const plages = (await lire('plages.json'))?.plages ?? [], s = repererSorties({ pages, lieux: l.lieux, restos: [...c.activites, ...plages], avant: { liste: avant?.sorties }, maintenant }), sorties = s.liste.length < (avant?.sorties?.length ?? 0) * 0.5 ? avant.sorties : s.liste;
+    await ecrire('reperes.json', { maj: maintenant, guides: GUIDES.length, lus: r.lus, liste: r.liste, cites, guidesSorties: GUIDES_SORTIES.length, lusSorties: s.lus, sorties });
+    return `${r.lus} guides lus sur ${GUIDES.length}, ${r.liste.length} tables repérées, ${r.liste.filter((x) => x.vu === maintenant).length} nouvelles, ${Object.keys(cites).length} tables du guide citées, ${sorties.length} sorties repérées dans ${s.lus} guides sur ${GUIDES_SORTIES.length}`;
   },
   // Relit chaque page citée par les synthèses d'avis. Les textes ne changent jamais ici : seul leur état de preuve change.
   async syntheses() {

@@ -18,6 +18,12 @@ But : répondre à « est-ce que ça marche avec un tout-petit ? » en regardant
 
 Un seul critère à « non » suffit pour `enfant: 'non'`. L'absence d'information donne « prudence », jamais « oui ».
 
+## Ce que la fiche doit dire
+
+Âge minimum, durée, prix en famille, restrictions, ombre, toilettes, poussette, où faire une pause. Les faits vont dans `bon` de `scripts/syntheses.mjs`. `public/js/enfants.js` les affiche et regroupe ce qui manque sous « Non vérifié ». Les filtres « Avec les enfants » ne gardent qu’un fait confirmé : une absence n’est jamais un oui.
+
+Les pauses viennent de la carte libre (parc, aire de jeux, glace, café à 700 m). Les donner comme proches, jamais comme propres ou ouvertes.
+
 ## Journée type
 
 Une sortie le matin, retour pour la sieste vers 12 h 30, une activité courte après 15 h 30. Pas plus de 90 minutes de route d'un coup. Un seul temps fort par jour.

@@ -52,7 +52,7 @@ export function jugerFichier(marque, ancien, maintenant) {
   return { etat: 'inchange', date: maintenant, marque };
 }
 export const marqueDe = (u) => fetch(u, { method: 'HEAD', headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? [r.headers.get('last-modified'), r.headers.get('content-length')].filter(Boolean).join('|') || null : null)).catch(() => null);
-const autorise = (robots, chemin) => {
+export const autorise = (robots, chemin) => {
   let moi = false, regles = [];
   for (const l of robots.split(/\r?\n/)) { const [k, ...r] = l.split('#')[0].split(':'), v = r.join(':').trim(); if (/^user-agent$/i.test(k.trim())) moi = v === '*' ? true : regles.length && !moi ? moi : false; else if (moi && /^disallow$/i.test(k.trim()) && v) regles.push(v); }
   return !regles.some((r) => chemin.startsWith(r.replace(/\*.*$/, '')) && (r.replace(/\*.*$/, '').length > 1 || r === '/'));

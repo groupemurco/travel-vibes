@@ -1,9 +1,9 @@
 ---
-name: travel-research
+name: travel-intelligence
 description: "Rechercher et documenter un lieu de la péninsule du Yucatán pour le guide (activité, ruine, cénote, parc, resto, plage, transport) : prix, horaires, accès, règles. À utiliser dès qu’il faut ajouter une fiche, compléter un champ « Non vérifié », comparer des prix contradictoires ou répondre « combien ça coûte, est-ce ouvert » avec une source."
 ---
 
-# Recherche de voyage
+# Renseignement de voyage
 
 But : remplir une fiche avec des faits qu'on peut ouvrir et relire. Un champ vide et honnête vaut mieux qu'un champ rempli et faux, parce qu'une famille prend la route sur la foi de ce qui est écrit.
 

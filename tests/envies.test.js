@@ -1,17 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { aVenir } from '../public/js/agenda.js';
+import { aVenir, bornes, calendrier, lesJours, tombe } from '../public/js/agenda.js';
 import { arrets, lienArrets, surLigne } from '../public/js/chemin.js';
 import { clubsDuJour, coucherSoleil, dans, filtresDe, genre, miseClub, service, UNIVERS, unite, valeurClub } from '../public/js/genres.js';
 import { raccourciDe } from '../public/js/recherche.js';
 import { candidats, repondre } from '../public/js/assistant.js';
 import { ambianceDe, THEMES } from '../public/js/images.js';
 import { LIEUX } from '../public/js/ambiance.js';
+import { heureDe, lireDetailYT, lireTulumNow, lireVamos, lireYucatanToday, trouver, villeDe } from '../scripts/agendas.mjs';
+import { BESOINS, dureeMax } from '../public/js/enfants.js';
 import { choisirAnnonces, EVENEMENTS, HEBDO, jugerEvenement } from '../scripts/evenements.mjs';
 const lire = (n) => JSON.parse(fs.readFileSync(new URL(`../public/data/${n}.json`, import.meta.url)));
 const C = lire('contenu').activites, EV = lire('evenements'), LX = lire('lieux').lieux, tulum = { nom: 'Tulum', lat: 20.2114, lon: -87.4654 };
-const objets = [...C.map((x) => ({ cle: `activite:${x.id}`, type: 'activite', id: x.id, nom: x.nom, lat: x.lat, lon: x.lon, region: x.region, x })), ...LX.map((l) => ({ cle: `lieu:${l.i}`, type: 'lieu', id: String(l.i), nom: l.n, lat: l.y, lon: l.x, c: l.c, x: l }))];
+const objets = [...C.map((x) => ({ cle: `activite:${x.id}`, type: 'activite', id: x.id, nom: x.nom, lat: x.lat, lon: x.lon, region: x.region, x })), ...lire('plages').plages.map((x) => ({ cle: `plage:${x.id}`, type: 'plage', id: x.id, nom: x.nom, lat: x.lat, lon: x.lon, region: x.region, x })), ...LX.map((l) => ({ cle: `lieu:${l.i}`, type: 'lieu', id: String(l.i), nom: l.n, lat: l.y, lon: l.x, c: l.c, x: l }))];
 const ctx = (o = {}) => ({ pos: tulum, activites: C, restos: lire('contenu').restos, plages: lire('plages').plages, lieux: LX, tous: objets, decouvertes: [], maintenant: new Date('2027-02-10T15:00:00Z'), heure: 10, minute: 600, age: 2.5, taux: { mxnParCad: 12.6, mxnParUsd: 17.5, date: '2027-02-10' }, prevision: () => ({ pluie: 10, code: 1, tmax: 29 }), classement: () => [], rangDe: () => null, engage: (a) => miseClub(a.club, 17.5)?.mise ?? null, evenements: () => [], ...o });
 
 test('chaque filtre mène à quelque chose, avec une photo et des mots pour Google Maps', () => {
@@ -83,4 +85,36 @@ test('comparer, en chemin et questions sans réponse', () => {
   assert.equal(repondre('Quels arrêts en route vers Bacalar ?', ctx()).chemin, 'Bacalar');
   assert.match(repondre('Où faire du yoga ?', ctx({ tous: [] })).texte, /rien trouvé/);
   assert.match(repondre('Quels événements ce soir ?', ctx()).texte, /aucun événement vérifié/);
+});
+
+test('calendrier : les périodes tombent sur les bons jours', () => {
+  const lundi = '2026-12-28', dimanche = '2027-01-03';
+  assert.deepEqual(bornes('auj', lundi), [lundi, lundi]); assert.deepEqual(bornes('demain', lundi), ['2026-12-29', '2026-12-29']); assert.deepEqual(bornes('semaine', lundi), [lundi, dimanche]);
+  assert.deepEqual(bornes('fin', lundi), ['2027-01-01', dimanche]); assert.deepEqual(bornes('fin', '2027-01-02'), ['2027-01-02', dimanche]); assert.deepEqual(bornes('fin', dimanche), [dimanche, dimanche]);
+  assert.deepEqual(bornes('mois', '2027-02-10'), ['2027-02-10', '2027-02-28']); assert.deepEqual(bornes('mois', lundi), [lundi, '2026-12-31']);
+  assert.deepEqual(bornes('dates', lundi, '2027-02-01', '2027-02-05'), ['2027-02-01', '2027-02-05']); assert.deepEqual(bornes('dates', lundi, '2020-01-01', '2019-01-01'), [lundi, dimanche]);
+});
+test('calendrier : un rendez-vous hebdomadaire revient, une exposition n’est écrite qu’une fois', () => {
+  const l = [{ id: 'h', jours: [2], heure: '20:00' }, { id: 'x', du: '2026-11-01', au: '2027-02-28' }, { id: 'd', du: '2026-12-30', au: '2026-12-30' }, { id: 'm', dates: ['2027-01-02', '2027-02-06'], du: '2027-01-02', au: '2027-02-06' }];
+  const c = calendrier(l, '2026-12-28', '2027-01-03'); assert.deepEqual(c.jours.map(([d, x]) => [d, x.map((e) => e.id).join()]), [['2026-12-29', 'h'], ['2026-12-30', 'd'], ['2027-01-02', 'm']]); assert.deepEqual(c.longs.map((e) => e.id), ['x']);
+  const g = calendrier(l, '2026-12-28', '2027-01-28'); assert.deepEqual(g.semaine.map((e) => e.id), ['h']); assert.ok(!g.jours.some(([, x]) => x.some((e) => e.id === 'h')));
+  assert.ok(tombe(l[3], '2027-02-06') && !tombe(l[3], '2027-01-15')); assert.equal(lesJours([1, 2, 3, 4, 5, 6]), 'Du lundi au samedi'); assert.equal(lesJours([0, 4]), 'Tous les jeudis et dimanches'); assert.equal(lesJours([0, 1, 2, 3, 4, 5, 6]), 'Tous les jours');
+});
+test('agendas publics : une heure, une ville ou un prix absents restent absents', async () => {
+  assert.equal(heureDe('Todos los domingos, de 8 am a 12 pm'), '08:00'); assert.equal(heureDe('8:30 pm'), '20:30'); assert.equal(heureDe('de 8 a 12 pm'), null); assert.equal(heureDe('Entrada libre'), null);
+  assert.equal(villeDe('Parque La Plancha').nom, 'Mérida'); assert.equal(villeDe('Carr. Mérida - Progreso, 97115 Mérida, Yuc.').nom, 'Mérida'); assert.equal(villeDe('Salón de usos múltiples'), null);
+  const carte = (n, d, r = '') => `<article date-start="${d}" date-end="${d}" class="cardEventDB" data-recurrencia="${r}" data-day=""><span class="category">Danza</span><h3 class="title-event">${n}</h3><a href="https://yucatantoday.com/eventos/${n.toLowerCase().replace(/ /g, '-')}?event-start=x" class="full-link"></a></article>`;
+  const liste = carte('Baile A', '2027/ene/05', 'Semana') + carte('Baile A', '2027/ene/12', 'Semana') + carte('Baile B', '2027/feb/02') + carte('Reuniones de Alcohólicos Anónimos', '2027/ene/05') + carte('Vaquería Yucateca', '2027/ene/05'), l = lireYucatanToday(liste);
+  assert.deepEqual(l.map((e) => [e.nom, e.jours, e.du]), [['Baile A', [2], '2027-01-05'], ['Baile B', null, '2027-02-02']]);
+  const detail = '<p><strong>Ubicación</strong></p> <p>Izamal</p><div class="cost"><div class="label"><p>Evento gratuito</p></div></div><div class="description"><p>Hermoso.</p></div>'; assert.deepEqual(lireDetailYT(detail), { lieu: 'Izamal', heure: null, prix: 'Gratuit', ville: 'Izamal' });
+  const tn = lireTulumNow('<li class="geodir-post post-1" data-post-id="1"><h2 class="geodir-entry-title "><a href="u">Live Music at Batey</a></h2><span class="geodir-schedule-start">January 5, 2027, 7:00 pm</span></li>'); assert.deepEqual([tn[0].nom, tn[0].lieu, tn[0].du, tn[0].heure, tn[0].prix], ['Live Music', 'Batey', '2027-01-05', '19:00', null]);
+  assert.equal(lireVamos('<script type="application/ld+json">{"@type":"Event","name":"X","startDate":"2027-01-05","url":"/x","location":{"name":"Y","address":{"addressCountry":"ES"}}}</script>', 'Mérida').length, 0);
+  const pages = { 'https://yucatantoday.com/eventos': liste }, f = async (u) => { if (pages[u]) return pages[u]; if (/yucatantoday/.test(u)) return detail; throw new Error('panne'); }, vieux = { id: 'v', nom: 'V', region: 'Tulum', du: '2027-01-09', au: '2027-01-09', src: ['Tulum Now', 'u'] };
+  const t = await trouver([vieux, { ...vieux, id: 'passe', au: '2026-12-01' }], '2027-01-01', { lire: f }); assert.ok(t.l.some((e) => e.id === 'v')); assert.ok(!t.l.some((e) => e.id === 'passe')); assert.equal(t.l.find((e) => e.nom === 'Baile B').region, 'Izamal'); assert.match(t.etat['Tulum Now'], /panne/);
+});
+test('événements trouvés : chacun a une page, une date et une ville', () => { for (const e of lire('agenda').trouves ?? []) { assert.match(e.src[1], /^https:/, e.id); assert.match(e.du, /^\d{4}-\d\d-\d\d$/); assert.ok(e.region && e.lat && e.approx, e.nom); assert.ok(e.jours || e.au >= e.du, e.nom); } });
+test('avec un enfant : un besoin non vérifié n’est jamais comblé', () => {
+  const vide = { type: 'activite', x: { types: [], enfant: { v: 'oui' } } }; for (const [k, [, f]] of Object.entries(BESOINS)) assert.ok(!f(vide, null), k);
+  assert.ok(BESOINS.toilettes[1](vide, { bon: { toilettes: { t: 'Propres, à l’entrée' } } })); assert.ok(!BESOINS.toilettes[1](vide, { bon: { toilettes: { t: 'Peu nombreuses' } } }));
+  for (const [t, m] of [['1 h 30 à 2 h', 120], ['30 à 90 min', 90], ['2 à 3 h', 180], ['Une journée', 480], [null, null]]) assert.equal(dureeMax(t), m, t);
 });

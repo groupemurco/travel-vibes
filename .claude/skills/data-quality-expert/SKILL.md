@@ -1,6 +1,6 @@
 ---
-name: data-freshness
-description: "Garder les données du guide à jour et dater chaque information : collectes hébergées, contrôle hebdomadaire des sources, vieillissement, pannes. À utiliser pour ajouter une source automatique, comprendre un statut périmé, modifier .github/workflows/guide.yml ou scripts/collecte.mjs."
+name: data-quality-expert
+description: "Garantir que chaque donnée du guide est exacte, sourcée, datée et sans doublon : collectes hébergées, contrôle hebdomadaire des sources, vieillissement, pannes. À utiliser pour ajouter une source automatique, comprendre un statut périmé, modifier .github/workflows/guide.yml ou scripts/collecte.mjs."
 ---
 
 # Fraîcheur des données
@@ -25,6 +25,21 @@ But : que l'application reste juste pendant des mois sans qu'un ordinateur perso
 5. Chaque valeur affichée porte sa date de vérification.
 
 6. Trois échecs de suite ou un retard ouvrent une alerte GitHub (`scripts/surveillance.mjs`). Les délais tolérés sont dans `public/js/fraicheur.js`, seul endroit à modifier.
+
+## Trois niveaux de preuve, jamais mélangés
+
+| Niveau | Exemple | Ce que l’écran dit |
+|---|---|---|
+| Relu | Fiche de `contenu.mjs`, événement de `evenements.mjs` | La source et sa date |
+| Trouvé automatiquement | Événements de `agendas.mjs` | « Le guide ne l’a pas vérifié », avec la page à ouvrir |
+| Carte libre | `lieux.json` | « Aucun avis vérifié : confirme avant d’y aller » |
+
+## Doublons et bruit
+
+- Un événement relu à la main l’emporte : son titre va dans `CONNUS` de `scripts/agendas.mjs`.
+- Une salle sans ville nommée est écartée, pas devinée. Ajouter la salle à `SALLES` après avoir vérifié où elle est.
+- Un nom de la carte libre qui n’est pas un lieu à visiter se filtre dans `scripts/lieux.mjs`, avec un test.
+- Une traduction automatique fausse se corrige dans `FR`, jamais dans le fichier de données.
 
 ## Ajouter une source
 

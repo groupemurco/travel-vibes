@@ -61,7 +61,9 @@ async function traduirePresse() {
 }
 let erreurVue = false; const rafraichirErreur = () => { if (!erreurVue) { erreurVue = true; rafraichir(); } };
 // Ne remplace pas l'écran pendant une saisie.
-const rafraichir = () => { const a = document.activeElement; if (!(a?.matches?.('main input, main textarea, main select'))) dessiner(); };
+// Un réaffichage pendant que le doigt touche l'écran ferait disparaître le bouton visé : il attend que le doigt se lève.
+let doigt = false, retenu = false;
+const rafraichir = () => { if (doigt) { retenu = true; return; } const a = document.activeElement; if (!(a?.matches?.('main input, main textarea, main select'))) dessiner(); };
 const aller = async (v) => { await fermer(); if (page() === v) dessiner(true); else location.hash = v; if (v === 'chercher') setTimeout(() => $('main input[type=search]')?.focus({ preventScroll: true }), 40); };
 
 // Un point touché sur la carte montre d'abord un aperçu : la carte reste visible.
@@ -153,6 +155,7 @@ const A = {
   aller: aller, fermer, fiche: (v, b) => fiche(v, b.dataset.j), lieu: feuilleLieu, filtres: feuilleFiltres, itineraire: feuilleItineraire, question: demander,
   sos: () => feuille(h`<div class="fiche">${tete('Urgences', 'Touche un numéro pour appeler.')}<div>${V.tels(D.urgences.numeros)}</div><div><h3>Soins les plus proches</h3><ul class="liste">${V.procheDe(['hopital', 'clinique'], 4).map((o) => ligne(o))}</ul></div></div>`, 'Urgences'),
   jour: (v) => { E.jour = +v; dessiner(); }, f: (v) => { const i = v.indexOf(':'), k = v.slice(0, i), x = v.slice(i + 1); E.f[k] = E.f[k] === x && k !== 'com' ? '' : x; if (k === 'u') E.f.fu = ''; dessiner(); }, // Toucher la carte active la retire.
+  regler: (v) => { const [k, x] = v.split(':'); E.f[k] = x; dessiner(); }, besoin: (v) => { const l = (E.f.b ?? '').split(',').filter(Boolean); E.f.b = (l.includes(v) ? l.filter((x) => x !== v) : [...l, v]).join(','); dessiner(); },
   groupe: (v) => { E.f.groupe = v; dessiner(); if (['tresors', 'incontournables'].includes(v) && C.carte?.getZoom() > 9) C.centrer(position(), 9); }, centrer: () => { if (!E.gps) demarrerGps(true); C.centrerMoi(); },
   sansfiltre: () => { E.filtres = { km: 0, prix: 0, qualite: 0, ouvert: false }; fermer(); dessiner(); },
   gps: () => { E.choix = null; sauver('choix'); demarrerGps(true); fermer(); dessiner(); },
@@ -161,7 +164,7 @@ const A = {
   maison: (v) => { if (v === 'gps') E.maison = { lat: E.gps.lat, lon: E.gps.lon }; else if (v === 'carte') { if (!C.carte) { fermer(); aller('carte'); dire('Place la maison au centre de la carte, puis reviens ici.'); return; } const c = C.carte.getCenter(); E.maison = { lat: c.lat, lon: c.lng }; } else E.maison = null; fermer(); enr(E.maison ? 'Maison enregistrée sur cet appareil.' : 'Maison effacée.', 'maison'); dessiner(); },
   favori: (v, b) => { const on = !E.favoris.has(v); if (on) E.favoris.add(v); else E.favoris.delete(v); enr(on ? 'Gardé. Tu le retrouves dans Planifier.' : 'Retiré de tes favoris.', 'favoris'); document.querySelectorAll('[data-a="favori"]').forEach((x) => { if (x.dataset.v === v) { x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); } }); if (on) b.classList.add('bat'); if (page() === 'plan') dessiner(); },
   section: allerSection, finApercu: () => { C.choisir(''); apercu(null); },
-  raccourci: (v) => { const [p, f = ''] = v.split('|'); if (p === 'activites') Object.assign(E.f, { u: '', fu: '', type: '' }); for (const x of f.split(';')) { const i = x.indexOf(':'); if (i > 0) E.f[x.slice(0, i)] = x.slice(i + 1); } aller(p); },
+  raccourci: (v) => { const [p, f = ''] = v.split('|'); if (p === 'activites') Object.assign(E.f, { u: '', fu: '', type: '', b: '', plus: '', ev: '', evt: '' }); for (const x of f.split(';')) { const i = x.indexOf(':'); if (i > 0) E.f[x.slice(0, i)] = x.slice(i + 1); } aller(p); },
   comparer: (v) => comparaison((m) => m.ajouterComparaison(v.split('|'))), compareRetirer: (v) => comparaison((m) => m.retirerComparaison(v)),
   chemin: (v) => { const o = tous().get(v); chemin((R) => R.ouvrirChemin(o, o.nom)); }, cheminVers: (v) => { const [lat, lon, nom] = v.split('|'); chemin((R) => R.ouvrirChemin({ lat: +lat, lon: +lon }, nom)); }, cheminNom: (v) => { const r = REGIONS.find((x) => x.nom === v); chemin((R) => R.ouvrirChemin(r, r.nom)); },
   cheminOu: () => { const p = E.gps && regionDe(E.gps) ? E.gps : position(); chemin((R) => R.choisirDestination(REGIONS.filter((r) => distanceKm(p, r) > 15))); }, cheminTheme: (v) => chemin((R) => R.regler('theme', v)), cheminMax: (v) => chemin((R) => R.regler('max', v)), cheminArret: (v) => chemin((R) => R.basculerArret(v)),
@@ -262,6 +265,8 @@ addEventListener('message', (e) => {
 const lienRecu = () => { if (!location.hash.startsWith('#partage=')) return null; const x = lirePartage(location.hash.slice(9)); history.replaceState(null, '', location.pathname); return x ?? 'illisible'; };
 const lienAbime = () => dire('Ce lien de partage est incomplet. Demande qu’on te le renvoie.');
 addEventListener('hashchange', () => { const x = lienRecu(); fermer(false); dessiner(true); if (x === 'illisible') lienAbime(); else if (x) montrerPartage(x); });
+addEventListener('pointerdown', () => { doigt = true; }, { passive: true, capture: true });
+for (const g of ['pointerup', 'pointercancel']) addEventListener(g, () => setTimeout(() => { doigt = false; if (retenu) { retenu = false; rafraichir(); } }, 60), { passive: true, capture: true });
 for (const g of ['pointerdown', 'wheel', 'keydown']) addEventListener(g, () => { cible = null; }, { passive: true, capture: true });
 
 // Android propose l'installation en un toucher ; l'iPhone passe toujours par le menu Partager.

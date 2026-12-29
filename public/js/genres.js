@@ -15,6 +15,9 @@ export const unite = (a) => a?.unite ?? (a?.club ? (a.club.rendu === 0 ? 'Chaise
 export const parPersonne = (a) => ['bienetre', 'sport', 'soiree', 'cafe'].includes(genre(a)) && !a.club;
 
 const t = (...k) => (o) => o.type === 'activite' && k.some((x) => o.x.types.includes(x)), c = (...k) => (o) => k.includes(o.c), ou = (...f) => (o) => f.some((g) => g(o)), nom = (re) => (o) => o.type !== 'plage' && re.test(o.nom);
+// Gratuit seulement si une source l'écrit : entrée à zéro, plage publique sans droit d'accès connu.
+export const libre = (o) => (o.type === 'plage' ? !o.x.prix && /publique|gratuit/i.test(o.x.acces ?? '') : o.type === 'activite' ? o.x.types.includes('gratuit') || o.x.prix?.adulte === 0 : o.type === 'lieu' && (['parc', 'jeux', 'vue'].includes(o.c) || o.x.f === 0));
+const calme = (o) => (o.type === 'plage' ? (o.x.enfant ?? 0) >= 8 : o.type === 'activite' && o.x.enfant.v === 'oui' && /patauge|genoux|peu profond|basse|eau calme|sans vagues|bassin/i.test(o.x.enfant.raison));
 // Univers : [dessin, nom, filtres]. Filtre : [nom, test, mots pour Google Maps].
 export const UNIVERS = {
   visiter: ['ruines', 'Visiter', {}],
@@ -25,12 +28,23 @@ export const UNIVERS = {
     coucher: ['Coucher du soleil', t('coucher'), 'bar sunset'], bar: ['Bars', ou((o) => o.type === 'activite' && genre(o.x) === 'soiree', c('bar')), 'cocktail bar'], sable: ['Sur la plage', (o) => o.type === 'activite' && o.x.types.includes('beachclub'), 'beach bar'], rooftop: ['Sur un toit', ou(t('rooftop'), nom(/rooftop|roof\b|terraza/i)), 'rooftop bar'],
     musique: ['Musique et spectacles', ou(t('musique'), c('spectacle')), 'música en vivo'], danse: ['Danser', ou(t('danse'), c('nuit')), 'salsa'], cafe: ['Cafés', ou((o) => o.type === 'activite' && genre(o.x) === 'cafe' && !o.x.types.includes('jus'), c('cafe')), 'café de especialidad'], jus: ['Jus et smoothies', ou(t('jus'), c('jus'), (o) => /juice|smoothie/.test(o.x.k ?? '')), 'jugos smoothies'] }, 'bar'],
   forme: ['lotus', 'Bien-être', {
-    yoga: ['Yoga et pilates', ou(t('yoga'), c('yoga'), nom(/\byoga|pilates|meditat/i)), 'yoga pilates'], massage: ['Massages et spas', ou(t('massage'), c('spa')), 'spa masaje'], gym: ['Gyms', ou(t('gym'), c('gym')), 'gimnasio'], padel: ['Padel et tennis', ou(t('padel'), c('padel', 'tennis')), 'padel tenis'], sport: ['Autres sports', c('sport'), 'centro deportivo'] }, 'yoga gimnasio spa'],
+    yoga: ['Yoga et pilates', ou(t('yoga'), c('yoga'), nom(/\byoga|pilates|meditat/i)), 'yoga pilates'], massage: ['Massages et spas', ou(t('massage'), c('spa')), 'spa masaje'], gym: ['Gyms', ou(t('gym'), c('gym')), 'gimnasio'], padel: ['Padel et tennis', ou(t('padel'), c('padel', 'tennis')), 'padel tenis'], golf: ['Golf et équitation', c('golf', 'equitation'), 'golf'], eau: ['Plongée et nautisme', c('nautique'), 'buceo kayak paddle'], sport: ['Autres sports', c('sport', 'piscine'), 'centro deportivo'] }, 'yoga gimnasio spa'],
+  enfants: ['balancoire', 'Avec les enfants', {
+    jeux: ['Aires de jeux', ou(c('jeux', 'jeuxint'), (o) => o.x.club?.enfants === 'jeux'), 'parque infantil'], animaux: ['Animaux', ou((o) => t('animaux')(o) && o.x.enfant.v === 'oui', c('zoo', 'ferme')), 'zoológico acuario'], eau: ['Eau peu profonde', calme, 'playa poco profunda'],
+    abri: ['À l’abri', ou((o) => o.type === 'activite' && o.x.pluie && !service(o.x), c('jeuxint', 'musee', 'biblio')), 'juegos infantiles interior'], atelier: ['Ateliers', (o) => t('atelier')(o) && o.x.enfant.v !== 'non', 'taller para niños'], parc: ['Grands parcs', ou((o) => t('parc')(o) && !service(o.x), c('eauparc', 'parctheme')), 'parque acuático'] }, 'actividades para niños'],
+  ateliers: ['vase', 'Ateliers', {
+    cuisine: ['Cuisine', t('cuisine'), 'clase de cocina mexicana'], poterie: ['Poterie et peinture', ou(t('poterie'), c('atelier')), 'taller de cerámica pintura'], chocolat: ['Chocolat', t('chocolat'), 'taller de chocolate'], danse: ['Danse', ou((o) => t('danse')(o) && t('atelier')(o), c('danse')), 'clases de baile salsa'] }, 'talleres clases'],
+  gratuit: ['velo.1', 'Activités gratuites', {
+    plage: ['Plages', (o) => o.type === 'plage' && libre(o), 'playa pública'], parc: ['Parcs et jeux', c('parc', 'jeux'), 'parque'], voir: ['À visiter', (o) => o.type === 'activite' && libre(o) && !t('plage')(o), 'gratis'], vue: ['Points de vue', c('vue'), 'mirador'], lecture: ['Bibliothèques', c('biblio'), 'biblioteca'] }, 'actividades gratis'],
+  pluie: ['pluie.1', 'Journées de pluie', {
+    jeux: ['Jeux intérieurs', c('jeuxint'), 'juegos infantiles interior'], musee: ['Musées', ou((o) => o.type === 'activite' && o.x.pluie && t('culture')(o), c('musee')), 'museo'], cinema: ['Cinémas', c('cinema'), 'cine'], atelier: ['Ateliers', ou(t('atelier'), c('atelier')), 'talleres'], massage: ['Spas', ou(t('massage'), c('spa')), 'spa masaje'], lecture: ['Bibliothèques', c('biblio'), 'biblioteca'] }, 'actividades bajo techo'],
+  moment: ['soleil', 'Un moment de libre', {}, 'actividades'],
   petits: ['balancoire', 'Petits plaisirs', {
     jeux: ['Aires de jeux', c('jeux'), 'parque infantil'], parc: ['Parcs et promenades', ou(t('promenade'), c('parc', 'vue')), 'parque'], douceur: ['Glaces et pâtisseries', c('glace', 'douceur', 'boulangerie'), 'helados pastelería'], artisanat: ['Artisanat et boutiques', ou(c('artisanat'), (o) => o.g === 'acheter'), 'artesanías'],
     cuisine: ['Cours de cuisine', t('cuisine'), 'clase de cocina mexicana'], poterie: ['Poterie et peinture', ou(t('poterie'), c('atelier')), 'taller de cerámica pintura'], chocolat: ['Chocolat', t('chocolat'), 'taller de chocolate'], velo: ['Vélo', ou(t('velo'), c('velo')), 'renta de bicicletas'], danse: ['Cours de danse', ou(t('danse'), c('danse')), 'clases de baile salsa'], ferme: ['Animaux et fermes', ou((o) => t('animaux')(o) && !t('plage', 'nautique')(o), c('ferme')), 'granja animales'] }, 'actividades'],
   agenda: ['fanion', 'Événements', {}],
 };
+const SOINS = new Set(['toilettes', 'clinique', 'hopital', 'pharmacie', 'police', 'transport', 'essence', 'banque']);
 export const filtresDe = (u) => UNIVERS[u]?.[2] ?? {};
 // Tout ce qui appartient à un univers, ou à un seul de ses filtres.
 export function dans(u, f) {
@@ -39,6 +53,10 @@ export function dans(u, f) {
   if (u === 'visiter') return (o) => o.type === 'activite' && !service(o.x);
   if (u === 'forme') return ou(...Object.values(l).map((x) => x[1]));
   if (u === 'soir') return ou(t('soiree', 'cafe', 'coucher', 'rooftop'), c('bar', 'nuit', 'jus', 'spectacle'));
+  if (u === 'enfants') return ou((o) => o.type === 'activite' && !service(o.x) && o.x.enfant.v !== 'non', (o) => o.x.club?.enfants === 'jeux', c('jeux', 'jeuxint', 'zoo', 'ferme', 'eauparc', 'parctheme'));
+  if (u === 'ateliers') return ou(t('atelier'), c('atelier', 'danse'));
+  if (u === 'gratuit') return (o) => libre(o) && !SOINS.has(o.c) && (o.type !== 'lieu' || !!o.nom);
+  if (u === 'pluie') return ou((o) => o.type === 'activite' && (o.x.pluie || o.x.types.includes('pluie')), t('atelier'), c('jeuxint', 'musee', 'cinema', 'atelier', 'biblio'));
   if (u === 'petits') return ou(t('atelier', 'promenade', 'velo'), c('jeux', 'artisanat', 'douceur', 'glace', 'atelier', 'danse', 'velo', 'ferme'), (o) => o.c === 'parc' && !!o.nom);
   return () => false;
 }

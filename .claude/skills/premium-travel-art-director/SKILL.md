@@ -57,6 +57,17 @@ Sources permises, dont l’usage commercial est libre : Wikimedia Commons (CC0, 
 - Les rubriques sont des photos avec leur nom dessous, en deux colonnes. Rien d’autre sur la carte.
 - Étiquettes en phrase, sans majuscules d’étiquette, points médians ni flèches.
 
+## Ce que les meilleures applications enseignent
+
+| Référence | Principe | Dans Travel Vibes |
+|---|---|---|
+| Airbnb | La photo vend, une barre fixe garde l’action à portée | Galerie pleine largeur, « Itinéraire » toujours visible |
+| Google Maps | Point, aperçu, puis détail | Carte d’aperçu sous le pouce avant la fiche |
+| Guide Michelin | Une phrase d’expert, un prix, sans bruit | Verdict et prix en tête |
+| Wanderlog | Lieu, carte et plan sont reliés | « Planifier » dans chaque fiche |
+
+On retient le principe. Copier une disposition, une icône ou une palette est interdit : c’est reconnaissable et cela n’appartient pas au guide.
+
 ## Mouvement
 
 Le mouvement explique d’où vient ce qui arrive. Une fiche monte du bas en 280 ms ; une photo se fond quand elle est chargée ; un bouton s’enfonce au toucher. Aucune entrée en cascade au défilement. `prefers-reduced-motion` coupe tout.

@@ -77,7 +77,7 @@ function guidee(o, { apercu, milieu = '', avant = '', infos }) {
 const sortie = (o) => guidee(o, {
   apercu: h`<p>${o.x.desc}</p>${famille() ? toutPetitBloc(o) : ''}`,
   milieu: h`${clubBref(o)}${rendezVousDe(o.cle)}`,
-  avant: grille([heures(o), o.x.types.includes('coucher') && ['Coucher du soleil', `Vers ${heureDe(coucherSoleil(o, isoJour(0)))} aujourd’hui`], ['Durée', o.x.duree], ['Âge minimum', o.x.ageMin?.v, o.x.ageMin]], o),
+  avant: grille([heures(o), o.x.types.includes('coucher') && ['Coucher du soleil', `Vers ${heureDe(coucherSoleil(o, isoJour(0)))} aujourd’hui`], ...(famille() ? [] : [['Durée', o.x.duree], ['Âge minimum', o.x.ageMin?.v, o.x.ageMin]])], o),
   infos: grille([['Stationnement', o.x.stationnement?.v, o.x.stationnement], ['Site officiel', lien(o.x.lien, 'Réserver ou vérifier')]], o),
 });
 function table(o) {
@@ -110,7 +110,7 @@ function decouverte(o) {
 }
 function lieu(o) {
   const x = o.x;
-  return h`${disparu(o) ? h`<p class="alerte">Ce lieu n’est plus dans les données du guide. Tu l’avais gardé, alors il reste ici. Vérifie qu’il existe encore avant d’y aller.</p>` : ''}${gestes(o)}${repere(o) ? h`<section class="bloc"><h3>Repérée par ${repere(o).g.length} guides</h3><p>${repere(o).g.map(([n, u], i) => h`${i ? ', ' : ''}<a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>`)}.</p><p class="mini">Trouvée automatiquement le ${quand(repere(o).vu.slice(0, 10))}. Aucune fiche complète encore : confirme l’horaire avant d’y aller.</p></section>` : ''}${blocGoogle(o)}<dl>${rang('Heures', x.h ? enFrancais(x.h) : null)}${rang('Téléphone', x.t ? appel(x.t) : null)}${x.w ? rang('Site', h`<a href="${x.w}" target="_blank" rel="noopener noreferrer">Ouvrir le site</a>`) : ''}${x.a ? rang('Adresse', x.a) : ''}${x.k ? rang('Cuisine', capital(x.k.replace(/[;_]/g, ' '))) : ''}${o.c === 'resto' ? rang('Chaise haute', x.b ? { yes: 'Oui', no: 'Non' }[x.b] ?? null : null) : ''}${x.r ? rang('Accès roulant', { yes: 'Oui', no: 'Non', limited: 'En partie' }[x.r] ?? null) : ''}${rang('Source', h`OpenStreetMap<span class="mini">${x.d ? `Fiche modifiée le ${quand(x.d)}. ` : ''}Confiance moyenne : appelle avant un long trajet.</span>`)}</dl>${maNote(o)}`;
+  return h`${disparu(o) ? h`<p class="alerte">Ce lieu n’est plus dans les données du guide. Tu l’avais gardé, alors il reste ici. Vérifie qu’il existe encore avant d’y aller.</p>` : ''}${gestes(o)}${repere(o) ? h`<section class="bloc"><h3>Nommé par ${repere(o).g.length} guides</h3><p>${repere(o).g.map(([n, u], i) => h`${i ? ', ' : ''}<a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>`)}.</p><p class="mini">Trouvée automatiquement le ${quand(repere(o).vu.slice(0, 10))}. Aucune fiche complète encore : confirme l’horaire avant d’y aller.</p></section>` : ''}${blocGoogle(o)}<dl>${rang('Heures', x.h ? enFrancais(x.h) : null)}${rang('Téléphone', x.t ? appel(x.t) : null)}${x.w ? rang('Site', h`<a href="${x.w}" target="_blank" rel="noopener noreferrer">Ouvrir le site</a>`) : ''}${x.a ? rang('Adresse', x.a) : ''}${x.k ? rang('Cuisine', capital(x.k.replace(/[;_]/g, ' '))) : ''}${o.c === 'resto' ? rang('Chaise haute', x.b ? { yes: 'Oui', no: 'Non' }[x.b] ?? null : null) : ''}${x.r ? rang('Accès roulant', { yes: 'Oui', no: 'Non', limited: 'En partie' }[x.r] ?? null) : ''}${rang('Source', h`OpenStreetMap<span class="mini">${x.d ? `Fiche modifiée le ${quand(x.d)}. ` : ''}Confiance moyenne : appelle avant un long trajet.</span>`)}</dl>${maNote(o)}`;
 }
 
 // Une fiche de restaurant ouverte avant la carte des plats se complète quand elle arrive.

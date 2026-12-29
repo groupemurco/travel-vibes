@@ -25,6 +25,28 @@ export const FILTRES = [ // [mots, univers, filtre, nom dans la phrase]
 ];
 const EN = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4 };
 
+// Ce qui tient vraiment dans un trou de l'horaire : la route aller et retour, le temps sur place, l'heure de fermeture, la pluie et la noirceur.
+const PLACES = [['jeux', 40, 58], ['jeuxint', 60, 44], ['zoo', 75, 46], ['ferme', 60, 40], ['musee', 50, 30], ['glace', 25, 36], ['parc', 40, 34], ['boulangerie', 20, 22], ['cafe', 40, 26], ['biblio', 40, 16], ['atelier', 60, 24], ['cinema', 120, 12]];
+const ABRI = ['jeuxint', 'musee', 'glace', 'boulangerie', 'cafe', 'biblio', 'atelier', 'cinema'], DEHORS = ['jeux', 'parc', 'zoo', 'ferme'], JOUR = ['musee', 'biblio', 'atelier', 'zoo', 'ferme'];
+export function dansLeTemps(ctx, { pos, temps, petit, n = 4 }) {
+  const now = ctx.minute ?? ctx.heure * 60, meteo = ctx.prevision(0, pos), nuit = now + 45 > coucherSoleil(pos, iso(ctx, 0)), pluie = meteo?.pluie >= 60 || meteo?.code >= 61, chaud = now >= 660 && now <= 930, l = [];
+  for (const s of ctx.suggerer({ pos, jour: 0, temps, age: petit ? Math.min(ctx.age ?? 2.5, 5) : ctx.age, n: 12 })) {
+    const o = ctx.tous.find((x) => x.type === s.type && String(x.id) === String(s.id)); if (!o) continue;
+    const f = o.type === 'activite' ? fenetre(o.x.horaires?.v, dow(ctx, 0)) : null, t = trajet(pos, o); if (f === 'ferme' || (f && (now + t.auto < f[0] || now + t.auto + 15 > f[1])) || (nuit && !s.abri && !f)) continue;
+    l.push({ o, s: s.s + (Array.isArray(f) ? 15 : 0), t, place: s.total - 2 * t.auto });
+  }
+  const par = {}, rayon = Math.min(20, temps / 3);
+  for (const o of ctx.tous) {
+    const p = o.type === 'lieu' && PLACES.find(([c]) => c === o.c); if (!p || Math.abs(o.lat - pos.lat) > 0.25 || Math.abs(o.lon - pos.lon) > 0.25 || /sans nom/i.test(o.nom ?? '') || (DEHORS.includes(o.c) && (pluie || nuit)) || (o.c === 'cinema' && !nuit && !pluie) || (petit && o.c === 'cinema')) continue;
+    const t = trajet(pos, o); if (t.traversier || t.auto > rayon || 2 * t.auto + p[1] > temps) continue;
+    const ou = o.x.h ? ouvert(o.x.h, ctx.maintenant, fuseau(o)) : null; if (ou === false || (ou == null && JOUR.includes(o.c) && (now < 570 || now + p[1] > 1050))) continue; // Sans horaire publié, un musée le soir est une porte close.
+    const abri = ABRI.includes(o.c); (par[o.c] ??= []).push({ o, t, place: p[1], ou, s: p[2] + (petit ? 0 : ['jeux', 'jeuxint', 'glace'].includes(o.c) ? -40 : 12) + (ou ? 10 : 0) + ((chaud || pluie) && abri ? 18 : 0) - (chaud && DEHORS.includes(o.c) ? 26 : 0) - t.auto * 1.2 });
+  }
+  for (const x of Object.values(par)) x.sort((a, b) => b.s - a.s).slice(0, 2).forEach((y, i) => l.push({ ...y, s: y.s - i * 12 }));
+  const vus = new Set(), noms = new Set(); // Un même endroit revient parfois sous deux fiches.
+  return { top: l.sort((a, b) => b.s - a.s).filter((x) => !vus.has(x.o.cle) && vus.add(x.o.cle) && !noms.has(x.o.nom) && noms.add(x.o.nom)).slice(0, n), nuit, pluie, chaud };
+}
+
 export function envie(q, c, ctx, { pos, ou, quand }) {
   if (!ctx.tous) return null;
   const jour = c.jour, region = c.region, max = c.minutes ?? 45, manger = /manger|resto|souper|tacos?\b/.test(q), moment = /matin/.test(q) ? 540 : /apres[- ]midi/.test(q) ? 900 : /soir/.test(q) ? 1170 : jour === 0 ? null : null, usd = ctx.taux?.mxnParUsd;
@@ -80,13 +102,7 @@ export function envie(q, c, ctx, { pos, ou, quand }) {
   // Les prochaines heures.
   const h = q.match(/(\d|un|une|deux|trois|quatre)?\s*prochaines? heures?/) ?? (/tout de suite|\bmaintenant\b|la,? la/.test(q) && /faire|occuper|aller/.test(q) ? [null, 'deux'] : null);
   if (h && !manger) {
-    const temps = (+h[1] || EN[h[1]] || (h[0]?.includes('heures') ? 2 : 1)) * 60, now = ctx.minute ?? ctx.heure * 60, nuit = now + 45 > soleil, pluie = nuages?.pluie >= 60 || nuages?.code >= 61, chaud = now >= 660 && now <= 930, l = [];
-    const tient = (o, place) => { const t = trajet(pos, o); return !t.traversier && 2 * t.auto + place <= temps ? t : null; };
-    for (const s of ctx.suggerer({ pos, jour: 0, temps, age: petit ? Math.min(ctx.age ?? 2.5, 5) : ctx.age, n: 12 })) { const o = ctx.tous.find((x) => x.type === s.type && String(x.id) === String(s.id)); if (!o) continue; const f = o.type === 'activite' ? fenetre(o.x.horaires?.v, dow(ctx, 0)) : null; if (f === 'ferme' || (f && (now + 20 < f[0] || now + 30 > f[1])) || (nuit && !s.abri && !f)) continue; l.push({ o, s: s.s + (Array.isArray(f) ? 15 : 0), t: trajet(pos, o) }); }
-    const pres = (test, place, n, b) => autour(ctx, test, pos, { max: 20, n, jour: 0, minute: now }).filter((x) => tient(x.o, place)).forEach((x, i) => l.push({ o: x.o, s: b - i * 6 - x.t.auto, t: x.t }));
-    if (petit && !pluie && !nuit) pres(dans('petits', 'jeux'), 40, 2, chaud ? 28 : 58);
-    pres(dans('petits', 'douceur'), 30, 1, chaud || pluie ? 50 : 30); if (!petit) pres(dans('soir', 'cafe'), 40, 1, 34);
-    const vus = new Set(), top = l.filter((x) => !vus.has(x.o.cle) && vus.add(x.o.cle)).sort((a, b) => b.s - a.s).slice(0, 4);
+    const temps = (+h[1] || EN[h[1]] || (h[0]?.includes('heures') ? 2 : 1)) * 60, { top, nuit, pluie, chaud } = dansLeTemps(ctx, { pos, temps, petit });
     if (nuit && top.length < 2) { const s = soiree(); if (s) return s; }
     if (!top.length) return { texte: `Rien de vérifié ne tient en ${fmtMin(temps)} ${ou}${nuit ? ' à cette heure-ci' : ''}. Essaie avec plus de temps, ou demande un café ou une glace.`, cartes: [] };
     return { texte: `Pour les ${temps / 60 > 1 ? `${temps / 60} prochaines heures` : 'soixante prochaines minutes'}, route comprise : ${top[0].o.nom}, à ${fmtMin(top[0].t.auto)} en auto.${top[0].o.type === 'activite' ? ` ${petit ? top[0].o.x.enfant.raison : top[0].o.x.desc}` : ''}${pluie ? ' La pluie est probable : garde un plan à l’abri.' : chaud && petit ? ' Il est midi passé ou presque : cherche l’ombre et apporte de l’eau.' : nuit ? ' Il fera noir bientôt : j’ai écarté ce qui se visite de jour.' : ''}`, cartes: top.map((x) => carte(x.o)) };

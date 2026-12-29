@@ -29,7 +29,7 @@ export function juger(x, reponse, ancien, maintenant) {
   const ok = x.montants.every((n) => montantPresent(reponse.texte, n));
   return ok ? { etat: 'confirme', date: maintenant, essai: maintenant } : { etat: 'change', date: ancien?.etat === 'change' ? ancien.date : maintenant, essai: maintenant };
 }
-const SUIVIS = new Set(['resto', 'cafe', 'glace', 'boulangerie', 'fruiterie', 'marche', 'poissonnerie', 'boucherie', 'bio', 'enfants', 'attraction', 'cenote', 'jeux', 'eauparc', 'yoga', 'gym', 'spa', 'padel', 'club', 'bar', 'jus', 'douceur', 'artisanat', 'atelier', 'danse', 'velo', 'spectacle', 'ferme']);
+const SUIVIS = new Set(['musee', 'zoo', 'parctheme', 'cinema', 'biblio', 'nautique', 'golf', 'equitation', 'jeuxint', 'piscine', 'resto', 'cafe', 'glace', 'boulangerie', 'fruiterie', 'marche', 'poissonnerie', 'boucherie', 'bio', 'enfants', 'attraction', 'cenote', 'jeux', 'eauparc', 'yoga', 'gym', 'spa', 'padel', 'club', 'bar', 'jus', 'douceur', 'artisanat', 'atelier', 'danse', 'velo', 'spectacle', 'ferme']);
 export function nouveaux(avant, apres, deja, maintenant) {
   if (!avant?.length) return deja ?? [];
   const connus = new Set(avant.map((l) => l.i)), noms = new Set(avant.map((l) => `${norm(l.n)}|${l.y.toFixed(2)}|${l.x.toFixed(2)}`)), la = new Set(apres.map((l) => l.i));

@@ -22,6 +22,7 @@ const I = {
   route: 'M12 3l9 9-9 9-9-9zM9 14v-2.500h5.500M12.500 9.500l2 2-2 2',
   partage: 'M12 15V4M8 7.500L12 3.500l4 4M6 11H5v9h14v-9h-1',
   photo: 'M4 7h4l1.500-2h5L16 7h4v12H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  horloge: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.500 2',
   fleche: 'M7 10l5 5 5-5',
   soin: 'M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z',
 };
