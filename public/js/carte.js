@@ -36,6 +36,7 @@ export async function montrerCarte(ouvrir) {
   carte.addControl(new window.maplibregl.AttributionControl({ compact: true }), 'bottom-left');
   carte.addControl(new window.maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
   carte.on('dragstart', () => { suivre = false; });
+  carte.on('moveend', (e) => { if (e.originalEvent) document.dispatchEvent(new CustomEvent('carte-bougee')); }); // Seulement un geste de la personne, pas un déplacement fait par le guide.
   carte.on('error', () => { if (!navigator.onLine && !prete) dire('Hors ligne : seules les zones déjà consultées s’affichent.'); });
   carte.on('styleimagemissing', (e) => { if (!carte.hasImage(e.id)) carte.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) }); });
   carte.on('load', () => {
@@ -59,6 +60,7 @@ export async function montrerCarte(ouvrir) {
   });
   majMoi();
 }
+export const bornesCarte = () => { const b = carte?.getBounds(); return b ? { n: b.getNorth(), s: b.getSouth(), e: b.getEast(), o: b.getWest() } : null; };
 export const choisir = (cle) => { if (prete) carte.setFilter('choisi', ['==', ['get', 'cle'], cle]); };
 export const cacherCarte = () => { $('#carte').hidden = true; };
 export function majCarte() { if (prete) carte.getSource('guide')?.setData(points()); majMoi(); }

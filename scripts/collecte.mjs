@@ -14,7 +14,7 @@ import { compacterVilles } from './villes.mjs';
 import { juger as jugerSynthese, jugerCarte, jugerFichier, jugerMenu, lirePages, marqueDe } from './verifier-sources.mjs';
 import { collecter, DEVISE } from './amadeus.mjs';
 import { choisir, lireFlux, RECHERCHES, traduireTitres } from './presse.mjs';
-import { choisirAnnonces, EVENEMENTS, HEBDO, jugerEvenement, RECHERCHES as ANNONCES } from './evenements.mjs';
+import { choisirAnnonces, EVENEMENTS, HEBDO, PLANS, jugerEvenement, RECHERCHES as ANNONCES } from './evenements.mjs';
 import { FR, trouver } from './agendas.mjs';
 import { consigner, noter } from './journal.mjs';
 import { citer, GUIDES, GUIDES_SORTIES, reperer, repererSorties } from './reperage.mjs';
@@ -160,7 +160,7 @@ const taches = {
   },
   // Relit les pages qui annoncent chaque événement, puis cherche les annonces récentes de la presse. Rien n'est ajouté au calendrier sans relecture humaine.
   async evenements() {
-    const avant = await lire('agenda.json'), maintenant = new Date().toISOString(), tous = [...EVENEMENTS, ...HEBDO], [pages, lus] = await Promise.all([lirePages(tous.map((e) => e.src[1])), Promise.allSettled(ANNONCES.map(fluxPresse))]);
+    const avant = await lire('agenda.json'), maintenant = new Date().toISOString(), tous = [...EVENEMENTS, ...HEBDO, ...PLANS], [pages, lus] = await Promise.all([lirePages(tous.map((e) => e.src[1])), Promise.allSettled(ANNONCES.map(fluxPresse))]);
     const flux = lus.filter((r) => r.status === 'fulfilled').map((r) => r.value), lues = Object.values(pages).filter((p) => p.t).length; if (!lues && !flux.length) throw new Error('aucune source lisible');
     const etats = Object.fromEntries(tous.map((e) => [e.id, jugerEvenement(e, pages[e.src[1]], avant?.etats?.[e.id], maintenant)])), n = (x) => Object.values(etats).filter((e) => e.etat === x).length;
     const presse = flux.length ? await traduireTitres(choisirAnnonces(flux, decoder), avant?.presse, (t) => traduire(t, 'es|fr')) : avant?.presse ?? [];

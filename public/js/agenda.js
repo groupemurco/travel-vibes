@@ -18,6 +18,14 @@ export function aVenir({ liste = [], hebdo = [] } = {}, etats = {}, iso, jours =
     fetes: [...liste, ...auto.filter((x) => !x.jours)].map((e) => (e.dates?.length > 1 ? { ...e, du: e.dates.find((d) => d >= iso) ?? e.au, au: e.dates.find((d) => d >= iso) ?? e.au } : e)).filter((e) => e.au >= iso).map((e) => ({ ...e, date: e.du > iso ? e.du : iso, sur: e.conf && !doute(e) })).sort((a, b) => a.du.localeCompare(b.du)),
   };
 }
+// Bons plans : la prochaine fois où chacun vaut encore, à partir de maintenant. « min » : minutes depuis minuit.
+export function plansAVenir({ plans = [] } = {}, etats = {}, iso, min = 0) {
+  const m = (x) => +x.slice(0, 2) * 60 + +x.slice(3);
+  return plans.filter((e) => !e.au || e.au >= iso).map((e) => {
+    for (let n = 0; n < 8; n++) if (e.jours.includes(jourDe(plus(iso, n))) && !(n === 0 && e.fin && m(e.fin) <= min)) return { ...e, date: plus(iso, n), enCours: n === 0 && !!e.heure && m(e.heure) <= min, sur: e.conf && etats[e.id]?.etat !== 'doute', hebdo: true };
+    return null;
+  }).filter(Boolean).sort((a, b) => (a.date + (a.heure ?? '99')).localeCompare(b.date + (b.heure ?? '99')));
+}
 // L'événement tombe-t-il ce jour-là ?
 export const tombe = (e, d) => (e.jours ? e.jours.includes(jourDe(d)) : e.dates?.length > 1 ? e.dates.includes(d) : e.du <= d && e.au >= d);
 // Les périodes du calendrier. La fin de semaine commence le vendredi.
@@ -37,7 +45,9 @@ export function calendrier(l, du, au) {
 }
 const agenda = () => aVenir(D.evenements ?? {}, D.agenda?.etats, isoJour(0), 7, D.agenda?.trouves);
 const tousEvts = () => { const a = agenda(); return [...a.semaine, ...a.fetes]; };
-export const evenementDe = (id) => tousEvts().find((e) => e.id === id);
+const minutes = () => { const [h, m] = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: fuseau(position()) }).format(new Date()).split(':'); return +h * 60 + +m; };
+export const plans = () => plansAVenir(D.evenements ?? {}, D.agenda?.etats, isoJour(0), minutes());
+export const evenementDe = (id) => tousEvts().find((e) => e.id === id) ?? plans().find((e) => e.id === id);
 const pres = (e, km) => e.lat == null || (distanceKm(position(), e) <= km && !distance(e).traversier);
 // Pour l'accueil : ce soir et demain tout près, puis les fêtes des deux prochaines semaines.
 export function bientot(n = 3) {
@@ -56,7 +66,8 @@ const jourMois = (iso) => new Intl.DateTimeFormat('fr-CA', { day: 'numeric', mon
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const liste2 = (l) => (l.length < 3 ? l.join(' et ') : `${l.slice(0, -1).join(', ')} et ${l.at(-1)}`);
 export function lesJours(j) { const s = [...j].map((x) => (x + 6) % 7).sort((a, b) => a - b), n = (x) => JOURS[(x + 1) % 7]; return s.length === 7 ? 'Tous les jours' : s.length > 2 && s.at(-1) - s[0] === s.length - 1 ? `Du ${n(s[0])} au ${n(s.at(-1))}` : `Tous les ${liste2(s.map((x) => `${n(x)}s`))}`; }
-export const periode = (e) => (e.hebdo ? `${lesJours(e.jours)}${e.heure ? `, ${heure(e.heure)}` : ''}` : e.du === e.au ? `${capital(jourLong(e.du))}${e.heure ? `, ${heure(e.heure)}` : ''}` : `Du ${jourMois(e.du)} au ${jourMois(e.au)}`);
+const horaire = (e) => (e.heure ? (e.fin ? `, de ${heure(e.heure)} à ${heure(e.fin)}` : `, ${heure(e.heure)}`) : '');
+export const periode = (e) => (e.hebdo ? `${lesJours(e.jours)}${horaire(e)}` : e.du === e.au ? `${capital(jourLong(e.du))}${e.heure ? `, ${heure(e.heure)}` : ''}` : `Du ${jourMois(e.du)} au ${jourMois(e.au)}`);
 export const ligneEvenement = (e) => h`<li><button class="ligne evt" data-a="evenement" data-v="${e.id}"><span class="jour"><b>${+e.date.slice(8)}</b>${mois(e.date)}</span><span><h3>${e.nom}</h3><p class="petit">${periode(e)}</p><p class="petit">${e.region ? `${e.lieu}, ${e.region}` : e.lieu}${e.lat == null || (e.approx && distance(e).km < 10) ? '' : `. ${distance(e).traversier ? 'Traversier nécessaire' : fmtKm(distance(e).km)}`}</p>${e.sur ? '' : h`<span class="etat moyen">Date à confirmer</span>`}${e.foule ? h`<span class="etat">Beaucoup de monde</span>` : e.prix && /ratuit/.test(e.prix) ? h`<span class="etat bon">Gratuit</span>` : ''}</span></button></li>`;
 // Dans le calendrier, le jour est déjà écrit au-dessus : une photo et l'heure suffisent.
 const court = (l) => (l.length > 34 && l.includes(',') ? l.split(',')[0] : l);
@@ -64,18 +75,30 @@ const ligneJour = (e) => h`<li><button class="ligne" data-a="evenement" data-v="
 const THEME = { musique: 'notes', danse: 'notes.1', soirée: 'cocktail', repas: 'dejeuner', marché: 'fruits', atelier: 'vase', 'bien-être': 'lotus', spectacle: 'notes', exposition: 'vase', fête: 'notes.1', 'plein air': 'velo', famille: 'balancoire' };
 export const listeEvenements = (l) => h`<ul class="liste">${l.map(ligneEvenement)}</ul>`;
 // Ce qui revient chaque semaine dans un lieu du guide, montré dans sa fiche.
-export function rendezVousDe(cle) { const l = agenda().semaine.filter((e) => e.ref === cle); return l.length ? h`<section><h3>Chaque semaine ici</h3>${listeEvenements(l)}</section>` : ''; }
+export function rendezVousDe(cle) { const l = agenda().semaine.filter((e) => e.ref === cle), p = plans().filter((e) => e.ref === cle); return h`${l.length ? h`<section><h3>Chaque semaine ici</h3>${listeEvenements(l)}</section>` : ''}${p.length ? h`<section><h3>Bon plan</h3><ul class="liste">${p.map(lignePlan)}</ul></section>` : ''}`; }
+// Un bon plan dit d'abord ce qu'on paie, puis quand. Un rabais que la page n'écrit pas reste « à demander ».
+const lignePlan = (e) => h`<li><button class="ligne" data-a="evenement" data-v="${e.id}">${vignetteTheme(THEME[e.theme] ?? 'cocktail', e.id)}<span><h3>${e.nom}</h3><p class="mot">${e.prix ?? 'Rabais à demander sur place'}</p><p class="petit">${e.date === isoJour(0) ? 'Aujourd’hui' : capital(jourLong(e.date))}${horaire(e)}</p><p class="petit">${e.lieu}, ${e.region}</p>${e.enCours ? h`<span class="etat bon">En ce moment</span>` : ''}${e.sur ? '' : h`<span class="etat moyen">À confirmer sur place</span>`}</span></button></li>`;
+const SUJET = [['', 'Événements'], ['plans', 'Bons plans']];
+const onglets = () => h`<div class="puces" role="group" aria-label="Quoi">${SUJET.map(([k, n]) => puce('regler', `evq:${k}`, n, (E.f.evq ?? '') === k))}</div>`;
+function vuePlans() {
+  const r = E.f.ra, tous = plans(), ici = tous.filter((e) => (r === '*' ? true : r ? e.region === r : pres(e, 60))), l = ici.length ? ici : tous, entre = !profil().pret || toutPetit(), adultes = entre && !E.f.eva ? l.filter((e) => e.famille === false).length : 0;
+  return h`${ici.length ? '' : h`<p class="petit">Aucun bon plan vérifié ${r ? `à ${r}` : `près de ${position().nom}`}. Voici ceux du reste de la région.</p>`}<ul class="liste">${l.filter((e) => !(adultes && e.famille === false)).map(lignePlan)}</ul>
+  ${adultes ? h`<p class="petit">${adultes} soirée${adultes > 1 ? 's' : ''} entre adultes masquée${adultes > 1 ? 's' : ''}. <button class="lien" data-a="regler" data-v="eva:1">Montrer</button></p>` : ''}
+  <button class="btn doux large" data-a="raccourci" data-v="activites|u:gratuit">Voir aussi les activités gratuites</button>
+  <p class="mini">Chaque offre vient d’une page ouverte et lue le ${quand(D.evenements.lu)}. Celles du web sont relues chaque jour. Un commerce peut arrêter une offre sans prévenir : demande avant de commander.</p>`;
+}
 export const themesAgenda = () => [...new Set(tousEvts().map((e) => e.theme).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
 export const reglagesAgenda = () => h`<label class="champ">Genre<select data-c="f" data-k="evt"><option value="">Tout</option>${themesAgenda().map((t) => h`<option value="${t}" ${E.f.evt === t ? h`selected` : ''}>${capital(t)}</option>`)}</select></label>`;
 export function vueAgenda(presse) {
   if (!D.evenements || (!D.agenda && !D.complet)) return h`<p class="petit" role="status">Chargement des événements…</p>`;
+  if (E.f.evq === 'plans') return h`${onglets()}${vuePlans()}`;
   const a = agenda(), r = E.f.ra, p = PERIODES[E.f.ev] ? E.f.ev : 'semaine', auj = isoJour(0), [du, au] = bornes(p, auj, E.f.evdu, E.f.evau), adultes = E.f.eva ?? (profil().pret && !toutPetit());
   const ici = (e, km = 60) => (r === '*' ? true : r ? e.region === r || !e.region : pres(e, km)), genre = (e) => !E.f.evt || e.theme === E.f.evt, tout = [...a.semaine, ...a.fetes].filter((e) => genre(e) && ici(e, e.auto || e.hebdo ? 60 : 170));
   const l = tout.filter((e) => adultes || e.famille !== false || !e.auto), c = calendrier(l, du, au), caches = tout.length - l.length, plusTard = l.filter((e) => !e.jours && e.du > au && !e.auto).slice(0, 5), trouves = l.some((e) => e.auto);
   const minute = +new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: fuseau(position()) }).format(new Date()) * 60, fini = (d, e) => d === auj && e.heure && +e.heure.slice(0, 2) * 60 + 120 < minute; // Commencé depuis plus de deux heures.
   c.jours = c.jours.map(([d, x]) => [d, x.filter((e) => !fini(d, e))]).filter(([, x]) => x.length); const vide = !c.jours.length && !c.longs.length && !c.semaine.length;
   const lignes = (x) => h`<ul class="liste">${x.map(ligneJour)}</ul>`;
-  return h`<div class="puces" role="group" aria-label="Période">${Object.entries(PERIODES).map(([k, n]) => puce('regler', `ev:${k}`, n, p === k))}</div>
+  return h`${onglets()}<div class="puces" role="group" aria-label="Période">${Object.entries(PERIODES).map(([k, n]) => puce('regler', `ev:${k}`, n, p === k))}</div>
   ${p === 'dates' ? h`<div class="deux"><label class="champ">Du<input type="date" data-c="f" data-k="evdu" min="${auj}" value="${du}"></label><label class="champ">Au<input type="date" data-c="f" data-k="evau" min="${du}" value="${au}"></label></div>` : ''}
   ${vide ? h`<p class="vide">Rien d’annoncé ${r === '*' ? 'dans la péninsule' : r ? `à ${r}` : `près de ${position().nom}`} pour ces dates. Essaie une période plus longue${r === '*' ? '' : ', ou toute la péninsule'}.</p>${r === '*' ? '' : h`<button class="btn doux large" data-a="f" data-v="ra:*">Voir toute la péninsule</button>`}` : ''}
   ${c.jours.map(([d, x]) => { const n = E.f[`j${d}`] ? 99 : 6; return h`<section class="jour-bloc"><h2>${d === auj ? 'Aujourd’hui' : d === plus(auj, 1) ? 'Demain' : capital(jourLong(d))}</h2>${lignes(x.slice(0, n))}${x.length > n ? h`<button class="btn doux large" data-a="regler" data-v="j${d}:1">${x.length - n} autres ce jour-là</button>` : ''}</section>`; })}
@@ -90,8 +113,8 @@ export function vueAgenda(presse) {
 const maps = (e) => { const nom = `${e.lieu.split(',')[0]}, ${e.region}, México`, q = (x) => new URLSearchParams({ api: 1, ...x }); return { fiche: `https://www.google.com/maps/search/?${q({ query: nom })}`, gps: `https://www.google.com/maps/dir/?${q({ destination: e.approx ? nom : `${e.lat},${e.lon}` })}` }; };
 export function ouvrirEvenement(id) {
   const e = evenementDe(id); if (!e) return; const c = D.agenda?.etats?.[id], t = e.lat != null && distance(e), l = (k, v) => v && h`<div><dt>${k}</dt><dd>${v}</dd></div>`;
-  feuille(() => h`<div class="fiche">${tete(e.nom, periode(e))}${e.d ? h`<p>${e.d}</p>` : ''}${e.vo ? h`<p class="petit">Titre original : ${e.vo}</p>` : ''}${e.auto ? h`<p class="alerte douce">Trouvé automatiquement dans un agenda public. Le guide ne l’a pas vérifié : ouvre la page avant d’y aller.</p>` : ''}${e.sur ? '' : h`<p class="alerte">${c?.etat === 'doute' ? 'La page citée a changé depuis la dernière lecture.' : 'La date officielle n’est pas encore publiée.'} Confirme avant de réserver ou de prendre la route.</p>`}
-    <dl>${l(e.hebdo ? 'Prochaine fois' : 'Quand', e.hebdo ? capital(jourLong(e.date)) : periode(e))}${l('Où', e.region ? `${e.lieu}, ${e.region}` : e.lieu)}${l('Prix', e.prix ?? h`<em class="nv">Non vérifié</em>`)}${t && !(e.approx && t.km < 10) && l('Trajet', t.traversier ? 'Traversier nécessaire' : `${fmtKm(t.km)}, environ ${fmtMin(t.auto)} en auto`)}${l('Avec un tout-petit', e.famille ? (e.auto ? 'Annoncé pour les enfants ou la famille' : 'Oui, en restant à l’écart de la foule') : e.famille === false ? 'Plutôt entre adultes' : h`<em class="nv">Non vérifié</em>`)}${l('Source', h`${ext(e.src[1], e.src[0], '')}<span class="mini">Lue le ${quand(e.auto ? D.agenda.maj : D.evenements.lu)}${c?.etat === 'vu' ? `, toujours en ligne le ${quand(c.date)}` : ''}.</span>`)}</dl>
+  feuille(() => h`<div class="fiche">${tete(e.nom, periode(e))}${e.d ? h`<p>${e.d}</p>` : ''}${e.vo ? h`<p class="petit">Titre original : ${e.vo}</p>` : ''}${e.auto ? h`<p class="alerte douce">Trouvé automatiquement dans un agenda public. Le guide ne l’a pas vérifié : ouvre la page avant d’y aller.</p>` : ''}${e.sur ? '' : h`<p class="alerte">${c?.etat === 'doute' ? 'La page citée a changé depuis la dernière lecture.' : e.plan ? 'L’offre n’est pas confirmée par une page officielle récente.' : 'La date officielle n’est pas encore publiée.'} Confirme avant de réserver ou de prendre la route.</p>`}
+    <dl>${l(e.hebdo ? 'Prochaine fois' : 'Quand', e.hebdo ? capital(jourLong(e.date)) : periode(e))}${l('Où', e.region ? `${e.lieu}, ${e.region}` : e.lieu)}${l(e.plan ? 'Offre' : 'Prix', e.prix ?? h`<em class="nv">Non vérifié</em>`)}${t && !(e.approx && t.km < 10) && l('Trajet', t.traversier ? 'Traversier nécessaire' : `${fmtKm(t.km)}, environ ${fmtMin(t.auto)} en auto`)}${l('Avec un tout-petit', e.famille ? (e.auto ? 'Annoncé pour les enfants ou la famille' : 'Oui, en restant à l’écart de la foule') : e.famille === false ? 'Plutôt entre adultes' : h`<em class="nv">Non vérifié</em>`)}${l('Source', h`${ext(e.src[1], e.src[0], '')}<span class="mini">Lue le ${quand(e.auto ? D.agenda.maj : D.evenements.lu)}${c?.etat === 'vu' ? `, toujours en ligne le ${quand(c.date)}` : ''}.</span>`)}</dl>
     ${e.ref ? h`<button class="btn doux" data-a="fiche" data-v="${e.ref}">Voir la fiche du lieu</button>` : ''}
     <button class="btn doux" data-a="planifierEvt" data-v="${e.id}">${icone('plan')}Planifier</button>${e.lat == null ? '' : boutonsMaps(maps(e))}</div>`, e.nom, { cle: `evt:${id}` });
 }

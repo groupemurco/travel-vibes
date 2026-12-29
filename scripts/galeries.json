@@ -1107,6 +1107,22 @@
    "licence": "CC BY 2.0",
    "legende": "Les couleurs de l’eau",
    "date": "2017"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Bacalar_2020_-_Public_Pontoon_-_Beautiful_Water.jpg/960px-Bacalar_2020_-_Public_Pontoon_-_Beautiful_Water.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Bacalar_2020_-_Public_Pontoon_-_Beautiful_Water.jpg",
+   "auteur": "Bernard DUPONT",
+   "licence": "CC BY-SA 2.0",
+   "legende": "Le long quai au-dessus de la lagune",
+   "date": "2020"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Bacalar_2020_-_Water_Hammock_in_the_Lagoon.jpg/960px-Bacalar_2020_-_Water_Hammock_in_the_Lagoon.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Bacalar_2020_-_Water_Hammock_in_the_Lagoon.jpg",
+   "auteur": "Bernard DUPONT",
+   "licence": "CC BY-SA 2.0",
+   "legende": "Un hamac dans l’eau",
+   "date": "2020"
   }
  ],
  "activite:fuerte": [
@@ -2626,6 +2642,77 @@
    "licence": "CC BY-SA 4.0",
    "legende": "Les yachts devant les maisons",
    "date": "2017-11-26"
+  }
+ ],
+ "activite:kabah": [
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Parquekabah01.JPG/960px-Parquekabah01.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Parquekabah01.JPG",
+   "auteur": "Mauro I. Barea G.",
+   "licence": "CC BY-SA 3.0",
+   "legende": "L’entrée du parc et son sentier"
+  }
+ ],
+ "activite:centenario-merida": [
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Parque_Zool%C3%B3gico_del_Centenario%2C_M%C3%A9rida%2C_Yucat%C3%A1n_%2804%29.jpg/960px-Parque_Zool%C3%B3gico_del_Centenario%2C_M%C3%A9rida%2C_Yucat%C3%A1n_%2804%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Parque_Zool%C3%B3gico_del_Centenario,_M%C3%A9rida,_Yucat%C3%A1n_(04).jpg",
+   "auteur": "Inri",
+   "licence": "CC0",
+   "legende": "La porte est du parc",
+   "date": "2012"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Parque_Zool%C3%B3gico_del_Centenario%2C_M%C3%A9rida%2C_Yucat%C3%A1n_%2820%29.jpg/960px-Parque_Zool%C3%B3gico_del_Centenario%2C_M%C3%A9rida%2C_Yucat%C3%A1n_%2820%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Parque_Zool%C3%B3gico_del_Centenario,_M%C3%A9rida,_Yucat%C3%A1n_(20).jpg",
+   "auteur": "Inri",
+   "licence": "CC0",
+   "legende": "Les allées à l’ombre",
+   "date": "2012"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Parque_Zool%C3%B3gico_del_Centenario%2C_M%C3%A9rida%2C_Yucat%C3%A1n_%2824%29.jpg/960px-Parque_Zool%C3%B3gico_del_Centenario%2C_M%C3%A9rida%2C_Yucat%C3%A1n_%2824%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Parque_Zool%C3%B3gico_del_Centenario,_M%C3%A9rida,_Yucat%C3%A1n_(24).jpg",
+   "auteur": "Inri",
+   "licence": "CC0",
+   "legende": "L’entrée de la volière",
+   "date": "2012"
+  }
+ ],
+ "activite:fuerte-san-miguel": [
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Fuerte_de_San_Miguel%2C_Campeche-_San_Miguel_fortress%2C_Campeche_%2822090871716%29.jpg/960px-Fuerte_de_San_Miguel%2C_Campeche-_San_Miguel_fortress%2C_Campeche_%2822090871716%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Fuerte_de_San_Miguel,_Campeche-_San_Miguel_fortress,_Campeche_(22090871716).jpg",
+   "auteur": "Comisión Mexicana de Filmaciones from México D. F., México",
+   "licence": "CC BY-SA 2.0",
+   "legende": "Les canons face à la mer",
+   "date": "2015"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Fuerte_de_San_Miguel%2C_Campeche-_San_Miguel_fortress%2C_Campeche_%2822013845576%29.jpg/960px-Fuerte_de_San_Miguel%2C_Campeche-_San_Miguel_fortress%2C_Campeche_%2822013845576%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Fuerte_de_San_Miguel,_Campeche-_San_Miguel_fortress,_Campeche_(22013845576).jpg",
+   "auteur": "Comisión Mexicana de Filmaciones from México D. F., México",
+   "licence": "CC BY-SA 2.0",
+   "legende": "Les remparts en fin de journée",
+   "date": "2005"
+  },
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Fuerte_de_San_Miguel%2C_Campeche-_San_Miguel_fortress%2C_Campeche_%2816443113079%29.jpg/960px-Fuerte_de_San_Miguel%2C_Campeche-_San_Miguel_fortress%2C_Campeche_%2816443113079%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Fuerte_de_San_Miguel,_Campeche-_San_Miguel_fortress,_Campeche_(16443113079).jpg",
+   "auteur": "Comisión Mexicana de Filmaciones from México D. F., México",
+   "licence": "CC BY-SA 2.0",
+   "legende": "Le fossé et l’entrée du fort",
+   "date": "2009"
+  }
+ ],
+ "activite:mamitas": [
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Mamita_Beach_-_panoramio.jpg/960px-Mamita_Beach_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Mamita_Beach_-_panoramio.jpg",
+   "auteur": "Alfonzo Buscemi",
+   "licence": "CC BY 3.0",
+   "legende": "La plage Mamitas",
+   "date": "2014"
   }
  ]
 }

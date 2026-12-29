@@ -1,6 +1,6 @@
 import { DESTINATION } from './destination.js';
 import { D, chargerBase, chargerReste, majMeteo, majHeures, majTaux, meteoEnVol, isoJour, relire, traduire } from './donnees.js';
-import { E, sauver, position, region, tous, trouver, contexte, consolider, coutFamille, reindexer } from './etat.js';
+import { E, sauver, position, region, tous, trouver, contexte, consolider, coutFamille, reindexer, nbFiltres, RAPIDES } from './etat.js';
 import { suivreVersion } from './version.js';
 import { ouvrirGoogle, regler, reglerCle, garderTrouvaille, trouvailles } from './google.js';
 import { chercherAutour, decouvrir, ouvrirTrouvaille, voirAutour, autourArrive } from './decouvrir.js';
@@ -22,6 +22,7 @@ import { depense, POSTES, relireDepenses } from './depenses.js';
 import { agrandir, creditArrive } from './decision.js';
 import { allerSection, cartesArrivees, meteoArrivee, ouvrirFiche } from './fiches.js';
 import * as C from './carte.js';
+import { chercherZone } from './zone.js';
 import { NIVEAUX } from './score.js';
 import { evenementDe, ouvrirEvenement } from './agenda.js';
 import { ajouterPhotos, chargerPhotos, nbPhotos, photosDeMoi, rentrerPhotos, retirerPhoto, sortirPhotos } from './mesphotos.js';
@@ -46,7 +47,7 @@ function dessiner(haut = false, auto = false) {
   if (pareil) { if (p === 'carte') C.majCarte(); chargerMeteo(); return; }
   peint = page1; $('#vue').innerHTML = page1;
   document.body.dataset.page = p;
-  if (p === 'carte') { C.montrerCarte(apercu); if (choisie) apercu(choisie); } else { choisie = null; C.cacherCarte(); }
+  if (p === 'carte') { C.montrerCarte(apercu); if (choisie) apercu(choisie); else if (zone) montrerZone(); const z = $('.zone'); if (z) z.hidden = !bougee; } else { choisie = zone = null; bougee = false; C.cacherCarte(); }
   if (haut || courante !== p) scrollTo(0, 0); else { document.querySelectorAll(RANGS_H).forEach((e, i) => { e.scrollLeft = defil[i] ?? 0; }); document.querySelectorAll('main details').forEach((d, i) => { d.open = ouverts[i] ?? false; }); scrollTo(0, y); }
   document.querySelectorAll('main .puces, main .cartes').forEach((z) => { const b = z.querySelector('[aria-pressed=true]:last-of-type, [aria-pressed=true]'); if (b && (b.offsetLeft < z.scrollLeft || b.offsetLeft + b.offsetWidth > z.scrollLeft + z.clientWidth)) z.scrollLeft = b.offsetLeft - 60; });
   if (cible) $(cible)?.scrollIntoView({ block: 'start' });
@@ -69,13 +70,25 @@ let erreurVue = false; const rafraichirErreur = () => { if (!erreurVue) { erreur
 // Ne remplace pas l'écran pendant une saisie.
 // Un réaffichage pendant que le doigt touche l'écran ferait disparaître le bouton visé : il attend que le doigt se lève.
 let doigt = false, retenu = false;
-const rafraichir = () => { if (doigt) { retenu = true; return; } const a = document.activeElement; if (!(a?.matches?.('main input, main textarea, main select'))) dessiner(false, true); };
+const rafraichir = () => { if (doigt) { retenu = true; return; } const a = document.activeElement; if (!(a?.matches?.('main input, main textarea, main select'))) { dessiner(false, true); return; } const z = a.dataset.c === 'plat' && $('#tables'); if (z) z.innerHTML = String(V.tables()); };
 const aller = async (v) => { await fermer(); if (page() === v) dessiner(true); else location.hash = v; if (v === 'chercher') setTimeout(() => $('main input[type=search]')?.focus({ preventScroll: true }), 40); };
 
 // Un point touché sur la carte montre d'abord un aperçu : la carte reste visible.
-let choisie = null;
+let choisie = null, zone = null, bougee = false; // zone : la partie de carte cherchée. bougee : la carte a été déplacée depuis.
+document.addEventListener('carte-bougee', () => { bougee = true; const z = $('.zone'); if (z) z.hidden = false; });
+function montrerZone() {
+  const z = $('#apercu'), { l, guide, carte } = chercherZone(zone), n = l.length; if (!z) return;
+  z.innerHTML = h`<div class="zoneboite"><div class="zt"><b>${n ? `${n} ${n > 1 ? 'lieux' : 'lieu'} ici` : 'Rien de connu ici'}</b>${n ? h`<button class="lien" data-a="zoneTout">Tout voir</button>` : ''}<button class="fermer" data-a="finZone" aria-label="Fermer la recherche">×</button></div>
+    ${n ? h`<ul class="rail">${[...guide, ...carte].slice(0, 20).map(ligneCourte)}</ul>` : h`<p class="petit">${D.complet ? 'Éloigne un peu la carte ou change de genre.' : 'Les commerces se chargent encore. Réessaie dans un instant.'}</p>${nbFiltres() ? h`<button class="btn doux large" data-a="sansfiltre">Effacer les filtres</button>` : ''}`}</div>`;
+  // Les boutons de la carte se posent juste au-dessus, quelle que soit la taille du texte.
+  document.body.style.setProperty('--zone', `${Math.round(innerHeight - z.getBoundingClientRect().top + 8)}px`);
+}
+function feuilleZone() {
+  const { centre, guide, carte } = chercherZone(zone), r = regionDe(centre), bloc = (t, l, max) => (l.length ? h`<section><h3>${t}</h3><ul class="liste">${l.slice(0, max).map(ligneCourte)}</ul>${l.length > max ? h`<p class="petit">Et ${l.length - max} autres. Rapproche la carte pour les voir.</p>` : ''}</section>` : '');
+  feuille(h`<div class="fiche">${tete('Dans cette zone', r ? `Près de ${r}, du centre de la carte vers les bords.` : 'Du centre de la carte vers les bords.')}${bloc('Dans le guide', guide, 40)}${bloc('Aussi sur la carte libre', carte, 30)}<button class="btn doux large" data-a="ville" data-v="${centre.lat.toFixed(5)}|${centre.lon.toFixed(5)}|${r ? `Zone de ${r}` : 'Zone de la carte'}">Placer tout le guide ici</button></div>`, 'Dans cette zone');
+}
 function apercu(cle) {
-  choisie = cle; const o = cle && tous().get(cle), z = $('#apercu'); if (!z) return;
+  choisie = cle; zone = null; const o = cle && tous().get(cle), z = $('#apercu'); if (!z) return;
   z.innerHTML = o ? h`<div class="choisi"><ul class="liste">${ligneCourte(o)}</ul><button class="fermer" data-a="finApercu" aria-label="Fermer l’aperçu">×</button></div>` : '';
 }
 // Ces deux écrans se chargent au premier toucher : l'accueil reste rapide, et le mode hors ligne les garde aussi.
@@ -140,11 +153,11 @@ function feuilleLieu() {
     <div class="pile"><h3>La maison</h3><p class="petit">${E.maison ? 'Enregistrée sur cet appareil. Elle sert de départ quand le GPS est absent.' : 'Enregistre-la une fois sur place. Elle reste sur cet appareil.'}</p><div class="rangee">${E.gps ? h`<button class="btn doux" data-a="maison" data-v="gps">Je suis à la maison</button>` : ''}<button class="btn doux" data-a="maison" data-v="carte">Utiliser le centre de la carte</button>${E.maison ? h`<button class="btn doux" data-a="maison" data-v="">Effacer la maison</button>` : ''}</div></div></div>`, 'Position');
 }
 function feuilleFiltres() {
-  const f = E.filtres, o = (v, t, k) => h`<option value="${v}" ${+f[k] === v ? h`selected` : ''}>${t}</option>`;
+  const f = E.filtres, o = (v, t, k) => h`<option value="${v}" ${+(f[k] ?? 0) === v ? h`selected` : ''}>${t}</option>`;
   feuille(h`<div class="fiche">${tete('Filtres', 'Pour la carte et toutes les listes')}<label class="champ">Distance<select data-c="filtre" data-k="km">${[[0, 'Sans limite'], [2, '2 km'], [5, '5 km'], [15, '15 km'], [50, '50 km']].map(([v, t]) => o(v, t, 'km'))}</select></label>
   <label class="champ">Prix maximum<select data-c="filtre" data-k="prix">${[[0, 'Tous les prix'], [1, 'Prix doux'], [2, 'Prix modéré'], [3, 'Prix élevé']].map(([v, t]) => o(v, t, 'prix'))}</select></label>
   <label class="champ">Qualité minimum<select data-c="filtre" data-k="qualite">${[[0, 'Toutes'], [40, '40 sur 100'], [60, '60 sur 100'], [80, '80 sur 100']].map(([v, t]) => o(v, t, 'qualite'))}</select></label>
-  <label class="coche"><input type="checkbox" data-c="filtre" data-k="ouvert" ${f.ouvert ? h`checked` : ''}><span>Ouvert maintenant, selon l’horaire publié</span></label><p class="mini">Un lieu sans prix, sans note ou sans horaire connu disparaît quand tu utilises le filtre correspondant.</p>
+  ${Object.entries(RAPIDES).map(([k, [n]]) => h`<label class="coche"><input type="checkbox" data-c="filtre" data-k="${k}" ${f[k] ? h`checked` : ''}><span>${n}${k === 'ouvert' ? ', selon l’horaire publié' : ''}</span></label>`)}<p class="mini">Un lieu sans prix, sans note ou sans horaire connu disparaît quand tu utilises le filtre correspondant.</p>
   <div class="rangee"><button class="btn" data-a="fermer">Voir les résultats</button><button class="btn doux" data-a="sansfiltre">Tout effacer</button></div></div>`, 'Filtres');
 }
 function feuilleItineraire() {
@@ -163,7 +176,8 @@ const A = {
   jour: (v) => { E.jour = +v; dessiner(); }, f: (v) => { const i = v.indexOf(':'), k = v.slice(0, i), x = v.slice(i + 1); E.f[k] = E.f[k] === x && k !== 'com' ? '' : x; if (k === 'u') E.f.fu = ''; dessiner(); }, // Toucher la carte active la retire.
   regler: (v) => { const [k, x] = v.split(':'); E.f[k] = x; dessiner(); }, besoin: (v) => { const l = (E.f.b ?? '').split(',').filter(Boolean); E.f.b = (l.includes(v) ? l.filter((x) => x !== v) : [...l, v]).join(','); dessiner(); },
   groupe: (v) => { E.f.groupe = v; dessiner(); if (['tresors', 'incontournables'].includes(v) && C.carte?.getZoom() > 9) C.centrer(position(), 9); }, centrer: () => { if (!E.gps) demarrerGps(true); C.centrerMoi(); },
-  sansfiltre: () => { E.filtres = { km: 0, prix: 0, qualite: 0, ouvert: false }; fermer(); dessiner(); },
+  sansfiltre: () => { E.filtres = {}; fermer(); dessiner(); }, rapide: (v) => { E.filtres[v] = !E.filtres[v]; dessiner(); },
+  zone: () => { zone = C.bornesCarte(); if (!zone) return; choisie = null; C.choisir(''); bougee = false; $('.zone').hidden = true; montrerZone(); }, zoneTout: feuilleZone, finZone: () => { zone = null; $('#apercu').innerHTML = ''; },
   gps: () => { E.choix = null; sauver('choix'); demarrerGps(true); fermer(); dessiner(); },
   ville: (v) => { const [lat, lon, ...n] = v.split('|'); E.choix = { lat: +lat, lon: +lon, nom: n.join('|') }; sauver('choix'); fermer(); if (C.carte) C.centrer(position(), 13); voirDestination(); majHeures(position()).then(rafraichir).catch(() => {}); },
   region: (v) => { E.choix = E.choix === v ? null : v; sauver('choix'); fermer(); if (C.carte && E.choix) C.centrer(position(), 12); voirDestination(); majHeures(position()).then(rafraichir).catch(() => {}); },
@@ -171,7 +185,7 @@ const A = {
   favori: (v, b) => { const on = !E.favoris.has(v); if (on) E.favoris.add(v); else E.favoris.delete(v); enr(on ? 'Gardé. Tu le retrouves dans Planifier.' : 'Retiré de tes favoris.', 'favoris'); document.querySelectorAll('[data-a="favori"]').forEach((x) => { if (x.dataset.v === v) { x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); } }); if (on) b.classList.add('bat'); if (page() === 'plan') dessiner(); },
   section: allerSection, finApercu: () => { C.choisir(''); apercu(null); },
   raccourci: (v) => { const [p, f = ''] = v.split('|'); if (p === 'activites') Object.assign(E.f, { u: '', fu: '', type: '', b: '', plus: '', ev: '', evt: '' }); for (const x of f.split(';')) { const i = x.indexOf(':'); if (i > 0) E.f[x.slice(0, i)] = x.slice(i + 1); } aller(p); },
-  comparer: (v) => comparaison((m) => m.ajouterComparaison(v.split('|'))), compareRetirer: (v) => comparaison((m) => m.retirerComparaison(v)),
+  comparer: (v) => comparaison((m) => m.ajouterComparaison(v.split('|'))), clubs: (v) => { const [c, t] = v.split('#'); comparaison((m) => m.montrerClubs(c.split('|'), t)); }, compareRetirer: (v) => comparaison((m) => m.retirerComparaison(v)),
   chemin: (v) => { const o = tous().get(v); chemin((R) => R.ouvrirChemin(o, o.nom)); }, cheminVers: (v) => { const [lat, lon, nom] = v.split('|'); chemin((R) => R.ouvrirChemin({ lat: +lat, lon: +lon }, nom)); }, cheminNom: (v) => { const r = REGIONS.find((x) => x.nom === v); chemin((R) => R.ouvrirChemin(r, r.nom)); },
   cheminOu: () => { const p = E.gps && regionDe(E.gps) ? E.gps : position(); chemin((R) => R.choisirDestination(REGIONS.filter((r) => distanceKm(p, r) > 15))); }, cheminTheme: (v) => chemin((R) => R.regler('theme', v)), cheminMax: (v) => chemin((R) => R.regler('max', v)), cheminArret: (v) => chemin((R) => R.basculerArret(v)),
   evenement: ouvrirEvenement,
@@ -231,7 +245,7 @@ function montrerVilles(q) {
   $('#villes').innerHTML = q.trim().length < 2 ? '' : l.length ? h`<ul class="liste">${l.map((v) => h`<li><button class="ligne sans" data-a="ville" data-v="${v.lat}|${v.lon}|${v.nom}"><span><h3>${v.nom}</h3><p class="petit">${v.genre}${v.region && v.region !== v.nom ? `, région de ${v.region}` : ''}, à ${fmtKm(v.km)}</p></span></button></li>`)}</ul>` : h`<p class="petit">${D.villes?.length ? 'Aucun endroit de ce nom dans la région du guide. Vérifie l’orthographe.' : 'La liste des villes n’est pas encore téléchargée. Choisis une région ci-dessous.'}</p>`;
 }
 let attente = 0;
-document.addEventListener('input', (e) => { const c = e.target.dataset.c; if (c === 'ville') { montrerVilles(e.target.value); return; } if (c === 'chercher') { E.q = e.target.value; clearTimeout(attente); attente = setTimeout(() => { const z = $('#resultats'); if (z) z.innerHTML = resultats(E.q); }, 90); return; } if (c !== 'mxn' && c !== 'cad') return; const n = nombre(e.target.value), t = D.taux.mxnParCad; $(c === 'mxn' ? '#cad' : '#mxn').value = Number.isFinite(n) ? nb(c === 'mxn' ? n / t : n * t, 2) : ''; });
+document.addEventListener('input', (e) => { const c = e.target.dataset.c; if (c === 'ville') { montrerVilles(e.target.value); return; } if (c === 'plat') { E.f.plat = e.target.value; clearTimeout(attente); attente = setTimeout(() => { const z = $('#tables'); if (z) z.innerHTML = String(V.tables()); }, 120); return; } if (c === 'chercher') { E.q = e.target.value; clearTimeout(attente); attente = setTimeout(() => { const z = $('#resultats'); if (z) z.innerHTML = resultats(E.q); }, 90); return; } if (c !== 'mxn' && c !== 'cad') return; const n = nombre(e.target.value), t = D.taux.mxnParCad; $(c === 'mxn' ? '#cad' : '#mxn').value = Number.isFinite(n) ? nb(c === 'mxn' ? n / t : n * t, 2) : ''; });
 const changer = async (e) => {
   const { c, k, i } = e.target.dataset, v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
   if (c === 'googleTel') { regler({ tel: +v }); dessiner(); } else if (c === 'googleAuto') { regler({ auto: v }); dessiner(); } else if (c === 'age') { reglerProfil({ enfants: profil().enfants.map((a, n) => (n === +i ? +v : a)) }); dire(`Noté : ${texteAge(+v)}.`); } else if (c === 'rythme') reglerProfil({ rythme: v });

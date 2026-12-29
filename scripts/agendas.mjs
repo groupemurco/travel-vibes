@@ -1,9 +1,9 @@
-// Agendas publics lus chaque jour : Yucatán Today, Tulum Now, Vamos Eventos. Gratuits, sans clé, robots.txt respecté.
+// Agendas publics lus chaque jour : Yucatán Today, Tulum Now, Vamos Eventos et le calendrier officiel du Quintana Roo (SITUR-Q). Gratuits, sans clé, robots.txt respecté.
 // Ce qui sort d'ici est « trouvé automatiquement » : le guide montre la date, le lieu et la page, et n'affirme rien d'autre. Un champ absent reste vide.
 import { autorise } from './verifier-sources.mjs';
 import { hache, REGIONS } from '../public/js/geo.js';
 
-const UA = 'guide-riviera-pwa/1.0', YT = 'https://yucatantoday.com', TN = 'https://tulumnow.com', VE = 'https://www.vamoseventos.com';
+const UA = 'guide-riviera-pwa/1.0', YT = 'https://yucatantoday.com', TN = 'https://tulumnow.com', VE = 'https://www.vamoseventos.com', SQ = 'https://siturq.gob.mx';
 const MOIS = { ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6, jul: 7, ago: 8, sep: 9, oct: 10, nov: 11, dic: 12, january: 1, february: 2, march: 3, april: 4, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12 };
 const p2 = (n) => String(n).padStart(2, '0'), sansAccent = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const propre = (t = '') => t.replace(/<[^>]*>/g, ' ').replace(/&#0?38;|&amp;/g, '&').replace(/&#8220;|&#8221;|&quot;/g, '"').replace(/&#8217;|&#0?39;|&rsquo;/g, '’').replace(/&#8211;|&#8212;|&ndash;|&mdash;/g, '-').replace(/&nbsp;|&#160;/g, ' ').replace(/&#x([0-9a-f]+);/gi, (_, x) => String.fromCodePoint(parseInt(x, 16))).replace(/&#(\d+);/g, (_, x) => String.fromCodePoint(+x)).replace(/&([aeiou])acute;/gi, '$1\u0301').replace(/&ntilde;/g, 'ñ').normalize('NFC').replace(/\s+/g, ' ').trim();
@@ -71,23 +71,49 @@ export function lireVamos(html, region) {
     return objet({ cle: url, nom, lang: 'es', region: v.nom, lat: v.lat, lon: v.lon, approx: true, du: date, au: date, dates: [date], jours: null, heure: null, lieu: salle || v.nom, prix: null, theme: theme(nom) ?? 'spectacle', src: ['Vamos Eventos', url] });
   }).filter(Boolean);
 }
+/* ---------- SITUR-Q : calendrier du ministère du Tourisme du Quintana Roo ---------- */
+const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const dateSQ = (t = '') => { const m = /(\d{1,2}) (?:de )?([a-z]+) (?:del? )?(\d{4})/i.exec(t), k = m ? MES.indexOf(m[2].toLowerCase()) : -1; return k < 0 ? null : `${m[3]}-${p2(k + 1)}-${p2(m[1])}`; };
+const MUNICIPES = { 'Benito Juárez': 'Cancún', 'Othón P. Blanco': 'Chetumal', Solidaridad: 'Playa del Carmen' };
+// Congrès, salons professionnels et formations : ce ne sont pas des sorties.
+const PRO = /congreso|convenci[oó]n|cumbre|simposi|webinar|diplomad|capacitaci|certificaci|expo (turismo|construc|industr)|foro |innovation|l[ií]deres|comercio exterior|networking/i;
+export function lireSiturq(html) {
+  return html.split(/<div class="card" data-id="/).slice(1).map((c) => {
+    const g = (re) => re.exec(c)?.[1], nom = propre(g(/card-title[^>]*>([^<]*)/)), cle = g(/\/evento\/([0-9a-f-]{36})/), du = dateSQ(g(/class="date[^>]*>([^<]*)/)), ville = propre(g(/data-municipality="([^"]*)"/)), desc = propre(g(/card-text[^>]*>([\s\S]*?)<\/p>/));
+    return nom && cle && du && !PRO.test(`${nom} ${desc.slice(0, 120)}`) && !HORS.test(nom) && !CONNUS.test(sansAccent(nom)) ? { nom, cle, du, ville: MUNICIPES[ville] ?? ville, desc } : null;
+  }).filter(Boolean);
+}
+// Sans date de fin, la page écrit celle du jour de la lecture : on garde alors un seul jour.
+export function lireDetailSQ(html, du, aujourdhui) {
+  const dates = propre(/events-details[\s\S]*?<span>([\s\S]*?)<\/span>/.exec(html)?.[1]).split(' - ').map(dateSQ), lieu = propre(/Direcci[oó]n:\s*<span[^>]*>([\s\S]*?)<\/span>/.exec(html)?.[1]), h = /Horario:\s*(\d{1,2}):(\d{2})/.exec(html);
+  const a = dates[0] ?? du, z = dates[1] > a && dates[1] !== aujourdhui ? dates[1] : a; return { du: a, au: z, lieu: lieu || null, heure: h && +h[1] < 24 && `${h[1]}${h[2]}` !== '0000' ? `${p2(h[1])}:${h[2]}` : null };
+}
 /* ---------- Collecte ---------- */
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 async function page(u) { const r = await fetch(u, { headers: { 'User-Agent': UA, 'Accept-Language': 'es-MX,es;q=0.9,en;q=0.8' }, signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error(`${r.status} ${u}`); return r.text(); }
 const permis = async (o) => { const t = await fetch(`${o}/robots.txt`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? r.text() : '')).catch(() => ''); return (u) => autorise(t, new URL(u).pathname + new URL(u).search); };
 // « avant » : la dernière liste. Une source en panne garde ses événements encore à venir ; une page de détail n'est relue qu'une fois par semaine.
 export async function trouver(avant = [], aujourdhui, { lire = page, maxDetails = 45, details = {} } = {}) {
-  const etat = {}, garde = (nom) => avant.filter((e) => e.src[0] === nom && (e.jours || e.au >= aujourdhui)), une = async (nom, f) => { try { const l = await f(); if (!l.length) throw new Error('liste vide'); etat[nom] = l.length; return l; } catch (e) { etat[nom] = `panne : ${e.message.slice(0, 80)}`; return garde(nom); } };
+  const etat = {}, garde = (nom) => avant.filter((e) => e.src[0] === nom && (e.jours || e.au >= aujourdhui)), une = async (nom, f) => { try { const l = await f(); if (!l.length) throw new Error('liste vide'); etat[nom] = l.filter(Boolean).length; return l; } catch (e) { etat[nom] = `panne : ${e.message.slice(0, 80)}`; return garde(nom); } };
   const yt = une('Yucatán Today', async () => {
     const ok = lire === page ? await permis(YT) : () => true; if (!ok(`${YT}/eventos`)) throw new Error('robots.txt');
     const l = lireYucatanToday(await lire(`${YT}/eventos`)).filter((e) => e.au >= aujourdhui), vieux = new Date(Date.parse(aujourdhui) - 7 * 864e5).toISOString().slice(0, 10); let n = 0;
     for (const e of l) if ((!details[e.slug] || details[e.slug].lu < vieux) && n < maxDetails && ok(`${YT}/eventos/${e.slug}`)) { n++; try { details[e.slug] = { ...lireDetailYT(await lire(`${YT}/eventos/${encodeURI(decodeURI(e.slug))}`)), lu: aujourdhui }; if (lire === page) await pause(400); } catch { /* repris au prochain passage */ } }
-    const vus = new Set(l.map((e) => e.slug)); for (const k of Object.keys(details)) if (!vus.has(k)) delete details[k];
+    const vus = new Set(l.map((e) => e.slug)); for (const k of Object.keys(details)) if (!k.startsWith('sq:') && !vus.has(k)) delete details[k];
     return l.map((e) => { const d = details[e.slug]; if (!d) return null; const v = villeDe(e.nom, d.lieu) ?? villeDe(d.ville); if (!v) return null;
       const long = !e.jours && e.dates.length < 2 && e.au > e.du; return objet({ cle: e.slug, nom: sansJour(e.nom), lang: 'es', cat: e.cat, region: v.nom, lat: v.lat, lon: v.lon, approx: true, du: e.du, au: e.rec === 'Semana' ? e.dates.at(-1) : e.au, dates: e.dates, jours: e.jours, heure: long || (/brunch/i.test(e.nom) && d.heure > '15') ? null : d.heure, lieu: d.lieu?.replace(/, (\d{5} .*|M[eé]rida, Yuc.*|Yuc\.?.*)$/, '') || v.nom, prix: d.prix, theme: theme(e.cat, e.nom), src: ['Yucatán Today', `${YT}/eventos/${e.slug}`] }); }).filter(Boolean);
   });
   const tn = une('Tulum Now', async () => { if (lire === page && !(await permis(TN))(`${TN}/events/`)) throw new Error('robots.txt'); return lireTulumNow(await lire(`${TN}/events/`)); });
   const ve = une('Vamos Eventos', async () => { const ok = lire === page ? await permis(VE) : () => true, l = []; for (const [s, r] of [['merida', 'Mérida'], ['cancun', 'Cancún'], ['playa-del-carmen', 'Playa del Carmen']]) { if (!ok(`${VE}/${s}`)) continue; l.push(...lireVamos(await lire(`${VE}/${s}`), r)); if (lire === page) await pause(400); } return l; });
-  const vus = new Set(), l = (await Promise.all([yt, tn, ve])).flat().filter((e) => e.jours || e.au >= aujourdhui).filter((e) => { const k = sansAccent(`${e.nom}|${e.region}|${e.du}`).toLowerCase(); return !vus.has(k) && vus.add(k); });
+  const sq = une('Tourisme Quintana Roo', async () => {
+    const ok = lire === page ? await permis(SQ) : () => true; if (!ok(`${SQ}/eventos`)) throw new Error('robots.txt');
+    const tout = lireSiturq(await lire(`${SQ}/eventos`)), recent = new Date(Date.parse(aujourdhui) - 45 * 864e5).toISOString().slice(0, 10), fin = new Date(Date.parse(aujourdhui) + 200 * 864e5).toISOString().slice(0, 10), l = tout.filter((e) => e.du >= recent && e.du <= fin); if (!tout.length) throw new Error('liste vide'); let n = 0;
+    for (const e of l) if (!details[`sq:${e.cle}`] && n < 20 && ok(`${SQ}/evento/${e.cle}`)) { n++; try { details[`sq:${e.cle}`] = lireDetailSQ(await lire(`${SQ}/evento/${e.cle}`), e.du, aujourdhui); if (lire === page) await pause(400); } catch { /* repris au prochain passage */ } }
+    const vus = new Set(l.map((e) => `sq:${e.cle}`)); for (const k of Object.keys(details)) if (k.startsWith('sq:') && !vus.has(k)) delete details[k];
+    const r = l.map((e) => { const d = details[`sq:${e.cle}`]; if (!d || d.au < aujourdhui) return null; const v = villeDe(d.lieu, e.nom) ?? villeDe(e.ville); if (!v) return null;
+      return objet({ cle: e.cle, nom: e.nom, lang: 'es', region: v.nom, lat: v.lat, lon: v.lon, approx: true, du: d.du, au: d.au, dates: d.du === d.au ? [d.du] : undefined, jours: null, heure: d.au === d.du ? d.heure : null, lieu: d.lieu ?? v.nom, prix: null, theme: theme(e.nom), src: ['Tourisme Quintana Roo', `${SQ}/evento/${e.cle}`] }); }).filter(Boolean);
+    return r.length ? r : [null]; // Une liste lue mais sans rien à venir n'est pas une panne.
+  });
+  const vus = new Set(), l = (await Promise.all([yt, tn, ve, sq])).flat().filter(Boolean).filter((e) => e.jours || e.au >= aujourdhui).filter((e) => { const k = sansAccent(`${e.nom}|${e.region}|${e.du}`).toLowerCase(); return !vus.has(k) && vus.add(k); });
   return { l: l.sort((a, b) => a.du.localeCompare(b.du) || (a.heure ?? '99').localeCompare(b.heure ?? '99')), etat, details };
 }

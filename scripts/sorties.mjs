@@ -92,10 +92,10 @@ f('nacional-mahahual', 'Nacional Beach Club', 'Mahahual', 18.71525, -87.70803, [
   { v: 'oui', p: 'Tout compris, et ta chaise porte ton nom.', src: [['Nacional, site officiel', 'https://nacionalbeachclub.com/beach-club/']], plus: ['c:Repas, boissons, serviettes et parasol compris|0', 'c:Quarante places par jour, jamais plus|0'], moins: ['c:Complet souvent d’avance|0'], th: { enfants: 'c:Eau peu profonde et tarif réduit pour les enfants|0' }, bon: { reservation: 'c:Obligatoire|0', heure: 'Un jour sans bateau de croisière' } });
 
 /* ---------- Bacalar, bains de lagune ---------- */
-f('ejidal-magico', 'Balneario Ejidal Mágico', B, 18.6722, -88.3903, ['promenade', 'nautique'], 'Bain public au bord de la lagune : eau d’environ un mètre, glissades, palapas et restaurant.', ['oui', 'Eau d’environ un mètre et fond doux. Garde ton enfant à portée de main.'],
+f('ejidal-magico', 'Balneario Ejidal Mágico', B, 18.6808, -88.3863, ['promenade', 'nautique', 'enfants'], 'Bain public au bord de la lagune : eau d’environ un mètre, glissades, palapas et restaurant.', ['oui', 'Eau d’environ un mètre et fond doux. Garde ton enfant à portée de main.'],
   { approx: true, horaires: s('7 h ou 8 h à 18 h ou 19 h', CB), equipement: ['Vêtement anti-UV', 'Serviettes'] },
   { v: 'oui', p: 'La lagune, version simple et familiale.', src: [CB], plus: ['Glissades et restaurant sur place|0', 'Environ un mètre d’eau|0'], moins: [], t: [60, 150, null], tn: 'De 60 à 150 pesos.|0', bon: { heure: 'En semaine, le matin', restrictions: 'Pas de crème solaire dans la lagune : elle abîme les stromatolites' } });
-f('ecoparque-bacalar', 'Ecoparque Bacalar', B, 18.6687, -88.3936, ['promenade'], 'Longue passerelle au-dessus de la mangrove et de la lagune.', ['prudence', 'Passerelle sans garde-corps : tiens ton enfant par la main.'],
+f('ecoparque-bacalar', 'Ecoparque Bacalar', B, 18.6834, -88.3853, ['promenade'], 'Longue passerelle au-dessus de la mangrove et de la lagune.', ['prudence', 'Passerelle sans garde-corps : tiens ton enfant par la main.'],
   { approx: true, horaires: s('9 h à 18 h ou 18 h 30', CB), duree: '45 min' },
   { v: 'oui', p: 'La plus belle promenade de Bacalar, pour 20 pesos.', src: [CB], plus: ['Vue sur les couleurs de la lagune|0'], moins: ['Aucun garde-corps|0'], t: [20, 20, 10], tn: '20 pesos, 10 pour les enfants et les aînés.|0', bon: { heure: 'À l’ouverture, avant la chaleur', apporter: 'Porte-bébé et chapeau' } });
 
@@ -161,9 +161,6 @@ const CA = ['Hacienda Chekul, cafés de Tulum', 'https://www.haciendachekul.com/
 f('kibok', 'Ki’bok', T, 20.20748, -87.47375, ['cafe'], 'Torréfacteur et café de quartier, dans La Veleta.', ['oui', 'Facile pour un déjeuner rapide.'],
   { horaires: s('Dès 7 h', CA) },
   { v: 'oui', p: 'Le bon café du matin, ouvert dès 7 h.', src: [CA, YN], plus: ['Vrai café de spécialité|0,1'], moins: ['Souvent plein de gens au travail sur leur ordinateur|1'], t: [60, 90, 0], tn: 'Un café en ville : 60 à 90 pesos.|0', bon: { heure: 'Tôt' } });
-f('raw-love', 'Raw Love', T, 20.21015, -87.46524, ['cafe', 'jus'], 'Jus, smoothies et bols de fruits, en ville et sur la plage.', ['oui', 'Des fruits et des smoothies : rarement refusés.'],
-  { horaires: s('8 h à 17 h en ville, 9 h à 18 h à la plage', CA) },
-  { v: 'oui', p: 'Smoothies et bols de fruits, en ville comme à la plage.', src: [CA], plus: ['Deux adresses, dont une sur la plage|0'], moins: [], bon: { heure: 'Pour la collation' } });
 f('matcha-mama', 'Matcha Mama', T, 20.1608, -87.4541, ['cafe', 'jus'], 'Bols de fruits et smoothies sur la route des plages, vers le kilomètre 6.', ['oui', 'Des fruits et des smoothies : rarement refusés.'],
   { approx: true, horaires: s('Tous les jours, 8 h à 18 h', CA) },
   { v: 'selon', p: 'Une pause fraîche entre deux plages.', src: [CA], plus: ['Bols et smoothies aux fruits|0'], moins: [], bon: { heure: 'Avant 10 h' } });
@@ -245,7 +242,7 @@ f('calakmul', 'Calakmul', 'Calakmul', 18.10847, -89.80655, ['ruines', 'culture',
 const CI = ['Civitatis, balade sur la lagune', 'https://civitatis.com/en/isla-aguada/terminos-lagoon-boat-ride'];
 f('isla-aguada', 'Dauphins d’Isla Aguada', 'Isla Aguada', 18.785, -91.49, ['animaux', 'nautique', 'excursion'], 'Deux heures en bateau sur la lagune de Términos, où vivent des dauphins sauvages, avec une pause baignade.', ['prudence', 'Gilet fourni, mais demande une taille d’enfant. Deux heures au soleil.'],
   { approx: true, duree: '2 h', lien: CI[1], equipement: SOLEIL, reservation: 'En ligne, annulation gratuite jusqu’à 48 h avant' },
-  { v: 'oui', p: 'Des dauphins en liberté, pas en bassin.', src: [CI], plus: ['Pause de 40 minutes pour se baigner près d’un îlot|0', 'Gilet de sauvetage compris|0'], moins: ['Le capitaine parle espagnol|0'], dev: 'USD', t: [18.87, 18.87, null], tn: 'À partir de 18,87 $ US par personne. Tarif enfant non trouvé.|0', bon: { reservation: 'Annulation gratuite jusqu’à 48 h avant|0' } });
+  { v: 'oui', p: 'Des dauphins en liberté, pas en bassin.', src: [CI], plus: ['Pause de 40 minutes pour se baigner près d’un îlot|0', 'Gilet de sauvetage compris|0'], moins: ['Le capitaine parle espagnol|0'], dev: 'USD', t: [18.85, 18.85, null], tn: 'À partir de 18,85 $ US par personne. Tarif enfant non trouvé.|0', bon: { reservation: 'Annulation gratuite jusqu’à 48 h avant|0' } });
 const MCM = ['Programa Destinos México, musée', 'https://programadestinosmexico.com/2/es/museos/museo-cultura-maya-chetumal'], PLA = ['Programa Destinos México, planétarium', 'https://programadestinosmexico.com/2/es/museos/planetario-chetumal'];
 f('museo-cultura-maya', 'Museo de la Cultura Maya', 'Chetumal', 18.5042, -88.2957, ['culture', 'pluie'], 'Le grand musée maya de Chetumal, sur plusieurs niveaux autour de l’arbre sacré.', ['oui', 'À l’abri et facile à visiter en une heure.'],
   { horaires: s('Mardi au samedi, 9 h à 17 h ; dimanche, 9 h à 16 h', MCM), duree: '1 h à 1 h 30', pluie: true, lien: MCM[1] },
@@ -329,5 +326,33 @@ f('holbox-yoga', 'Holbox Yoga, à l’hôtel Zomay', H, 21.5228, -87.38316, ['bi
 f('waah-cuisine', 'Cours de cuisine avec le chef de Waah', 'Bacalar', 18.6785, -88.3915, ['atelier', 'cuisine'], 'Trois heures chez le chef : son potager, ses ruches, puis le repas que tu as préparé.', ['prudence', 'Accepté, mais au plein tarif, et trois heures restent longues à cet âge.'],
   { approx: true, duree: '3 h', lien: BF[1], reservation: 'Obligatoire' },
   { v: 'selon', p: 'Un atelier de cuisine privé, mieux avec des enfants d’âge scolaire.', src: [BF], plus: ['c:Potager et miel sur place|0', 'c:Le matériel est fourni|0', 'c:Dix personnes au plus|0'], moins: ['c:Un enfant paie le même prix qu’un adulte|0'], t: [85, 85, 85], tn: 'c:85 $ US par personne, enfants compris.|0', dev: 'USD', bon: { comptant: 'c:Comptant ou virement sans frais, 5,6 % de plus par carte|0' } });
+
+/* ---------- Ajouts du 29 décembre 2026 : sorties d'une heure et vie locale ---------- */
+const UM = ['UMi Tulum, site officiel, octobre 2026', 'https://umitulum.com/es/blog/beach-bar-tulum-cocktail-menu'];
+f('umi', 'UMi Beach Club', T, 20.1436, -87.4603, ['beachclub'], 'Club de plage d’hôtel ouvert à tous, sans rien à dépenser d’avance.', ['prudence', 'Aucune aire de jeux annoncée. En semaine, sans DJ, c’est plus facile avec un petit.'],
+  { approx: true, club: { mise: [0, 0], libre: true, amb: ['calme'], inclus: ['serviette', 'stationnement'] }, horaires: s('Tous les jours, 11 h à 19 h', UM), lien: 'https://umitulum.com/', equipement: CLUB },
+  { v: 'oui', p: 'Une journée de plage sans minimum, serviettes et stationnement compris.', src: [UM], plus: ['c:Ouvert à tous, aucun minimum de consommation|0', 'c:Serviettes et stationnement gratuits|0', 'c:Restaurant ouvert de 8 h à 23 h|0'], moins: ['c:DJ du vendredi au dimanche : plus bruyant|0'], t: [0, 0, null], tn: 'c:Aucun minimum : tu paies seulement ce que tu manges et bois.|0', bon: { heure: 'En semaine pour le calme|0' } });
+const RT = ['Renta en Tulum, où manger', 'https://rentarentulum.com/guia/donde-comer-en-tulum/'], RS = ['Renta en Tulum, faire ses courses', 'https://rentarentulum.com/guia/supermercados-y-compras-en-tulum/'];
+f('allee-sol-oriente', 'Allée des marquesitas', T, 20.2101, -87.4626, ['promenade', 'enfants', 'gratuit'], 'Dès la nuit tombée, une rue de comptoirs de douceurs s’anime derrière le Parque Dos Aguas.', ['oui', 'On goûte, on regarde cuisiner et les jeux du parc sont juste devant.'],
+  { approx: true, duree: '30 min à 1 h', horaires: s('À partir de la tombée de la nuit', RT) },
+  { v: 'oui', p: 'La sortie du soir la plus simple avec un petit : une crêpe roulée et le parc à côté.', src: [RT], plus: ['Marquesitas, maïs et churros faits devant toi|0', 'Presque tout coûte moins de 60 pesos|0', 'Conseillée quand on voyage avec des enfants|0'], moins: ['Comptant seulement|0'], th: { plats: 'Marquesita au fromage à croûte rouge et au caramel de lait|0' }, t: [0, 0, 0], tn: 'La promenade est gratuite. Une gourmandise coûte rarement plus de 60 pesos.|0', bon: { heure: 'Vers 19 h, avec un tour aux jeux du parc', comptant: 'Oui, comptant seulement|0' } });
+f('marche-tulum', 'Marché public Ca’axihil', T, 20.20977, -87.45996, ['promenade', 'gratuit'], 'Fruits, légumes, viande, poisson et petites cuisines de quartier, au centre-ville.', ['oui', 'Une demi-heure de couleurs et de fruits à goûter, le matin.'],
+  { approx: true, duree: '30 à 45 min', horaires: s('Surtout le matin ; les comptoirs se vident en milieu d’après-midi', RS) },
+  { v: 'oui', p: 'Les courses comme les gens de Tulum, et moins cher qu’au supermarché.', src: [RS], plus: ['Fruits, viande, poisson et repas du jour au même endroit|0'], moins: ['Beaucoup moins de choix l’après-midi|0'], t: [0, 0, 0], tn: 'Entrée libre.|0', bon: { heure: 'Le matin|0', comptant: 'Prévois du comptant', apporter: 'Un sac solide' } });
+const BM = ['Conoce Bacalar, marché municipal', 'https://conocebacalar.com/que-hacer-en-bacalar/mercado-municipal/'], BP = ['Conoce Bacalar, centre-ville à pied', 'https://conocebacalar.com/que-hacer-en-bacalar/centro/'];
+f('marche-bacalar', 'Marché municipal de Bacalar', B, 18.6828, -88.3921, ['promenade', 'gratuit'], 'Fruits, viandes, tortillas et petites cuisines où l’on déjeune avec les gens du village.', ['oui', 'Une heure suffit : des couleurs, un jus et des tortillas chaudes.'],
+  { approx: true, duree: '45 min', horaires: s('Tous les jours, 7 h 30 à 17 h', BM) },
+  { v: 'oui', p: 'Le vrai Bacalar du matin, avec un déjeuner dès 60 pesos.', src: [BM], plus: ['Déjeuner entre 60 et 100 pesos|0', 'Fruits, viandes et tortillas au même endroit|0'], moins: ['À faire avant midi|0', 'Le nouveau bâtiment de la Calle 30 est presque vide : va à l’ancien|0'], t: [0, 0, 0], tn: 'Entrée libre.|0', bon: { heure: 'Avant midi|0', comptant: 'Prévois du comptant' } });
+f('centre-bacalar', 'Centre de Bacalar à pied', B, 18.67765, -88.38845, ['promenade', 'gratuit', 'coucher', 'enfants'], 'Une boucle d’une heure : place centrale, fort vu du dehors, église au grand ceiba et quais publics.', ['oui', 'Courte, sans billet, avec des bancs. Tiens ton enfant par la main sur les quais.'],
+  { duree: '1 h' },
+  { v: 'oui', p: 'La plus belle heure gratuite du village, à faire quand la chaleur tombe.', src: [BP], plus: ['Tout est à moins de dix minutes à pied|0', 'Quais publics gratuits au bout des rues|0', 'Marquesitas sur la place le soir|0'], moins: ['Peu de monde et beaucoup de soleil en plein jour|0', 'Le fort est fermé le lundi|0'], t: [0, 0, 0], tn: 'Promenade gratuite. Le fort a son propre billet.|0', bon: { heure: 'En fin d’après-midi, pour finir sur la place|0' } });
+const PF = ['Playa Food, visite et menu photographié, octobre 2026', 'https://playadelcarmenfood.com/es/places/panificacion-castillo/'];
+f('panificacion-castillo', 'Panificación Castillo', P, 20.6367, -87.06676, ['cafe'], 'Boulangerie de quartier : brioches, gâteaux et café à prix local.', ['oui', 'Une brioche et un chocolat chaud : la pause facile.'],
+  { horaires: s('Tous les jours, 7 h à 22 h', ['OpenStreetMap', 'https://www.openstreetmap.org/']) },
+  { v: 'oui', p: 'Un café à 25 pesos et une pointe de tarte à 28, à deux pas de la mer.', src: [PF], plus: ['Café filtre à 25 pesos, chocolat chaud à 35|0', 'Grand choix de gâteaux entiers, dès 330 pesos|0'], moins: [], th: { valeur: 'Excellente|0' }, bon: { heure: 'Le matin, quand le pain sort' } });
+const HT = ['Holbox Island Tours, tables de l’île, janvier 2026', 'https://holboxislandtours.com/restaurants/best-holbox-restaurants-2026-complete-guide'];
+f('jardin-holbox', 'Le Jardin Panadería', H, 21.5223, -87.38129, ['cafe'], 'Petite boulangerie française de l’île : croissants, pains au chocolat, omelettes et bon café.', ['oui', 'Un pain au chocolat règle bien des matins.'],
+  {},
+  { v: 'oui', p: 'La meilleure adresse de l’île pour un café et une viennoiserie, selon un guide local.', src: [HT], plus: ['Vraies viennoiseries et spéciaux du jour|0', 'Omelettes et bagels aussi|0'], moins: ['Heures variables : vérifie avant un long détour|0'], bon: { heure: 'Le matin' } });
 
 export const SORTIES = L;

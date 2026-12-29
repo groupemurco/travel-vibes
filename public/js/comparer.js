@@ -1,7 +1,7 @@
 // Comparer deux ou trois lieux. Même mesure pour chacun, l'avantage est dit en mots, et l'inconnu reste écrit « Non vérifié ».
 import { D } from './donnees.js';
 import { E, classement, distance, ouvertMaintenant, sauver, suivi, tous } from './etat.js';
-import { feuille, h, tete, dire } from './ui.js';
+import { feuille, h, puce, tete, dire } from './ui.js';
 import { budget, photosDe, somme, synthese, taille, VCOURT, prixCourt } from './decision.js';
 import { vignetteAmbiance } from './images.js';
 import { distanceKm, fmtKm, fmtMin } from './geo.js';
@@ -66,5 +66,18 @@ export function ajouterComparaison(cles) {
   if ([cles].flat().length > 1) E.compare = [];
   for (const c of [cles].flat()) if (tous().has(c) && !E.compare.includes(c)) { E.compare.push(c); if (E.compare.length > MAXI) dehors = E.compare.shift(); }
   sauver('compare'); montrerComparaison(); if (dehors) dire(`${tous().get(dehors)?.nom ?? 'Le premier lieu'} a laissé sa place : trois lieux au plus.`);
+}
+// Tous les beach clubs d'un coup d'œil : une ligne chacun, ce qu'on engage à droite, le reste en mots.
+const TRIC = { valeur: 'Meilleur choix', prix: 'Moins cher', perdu: 'Rien de perdu', mer: 'Plage du jour', piscine: 'Avec piscine', route: 'Le plus proche' };
+export function montrerClubs(cles, tri = 'valeur') {
+  const arg = (m) => somme(m).cad ?? somme(m).mxn;
+  let l = cles.map((c) => tous().get(c)).filter(Boolean).map((o, i) => ({ o, i, m: miseClub(o.x.club, usd()), p: plageDe(o), t: distance(o) }));
+  if (tri === 'piscine') l = l.filter((x) => x.o.x.club.piscine); if (tri === 'perdu') l = l.filter((x) => x.m?.perdu != null);
+  l.sort((a, b) => ({ prix: (a.m?.mise ?? 1e9) - (b.m?.mise ?? 1e9), perdu: a.m?.perdu - b.m?.perdu, mer: (b.p?.note ?? -1) - (a.p?.note ?? -1), route: a.t.km - b.t.km })[tri] || a.i - b.i);
+  const mot = ({ o, m, p }) => { const a = ambianceClub(o.x.club); return [a && `Ambiance ${a}`, o.x.club.piscine && 'piscine', p?.note != null && `plage ${p.note} sur 100`].filter(Boolean).join(', '); };
+  feuille(() => h`<div class="fiche">${tete('Les beach clubs', 'Ce qu’un adulte doit dépenser pour s’installer, et ce qui n’est pas rendu en consommation.')}
+    <div class="puces" role="group" aria-label="Trier">${Object.entries(TRIC).map(([k, n]) => puce('clubs', `${cles.join('|')}#${k}`, n, k === tri))}</div>
+    <ul class="liste clubs">${l.map((x) => h`<li><button data-a="fiche" data-v="${x.o.cle}"><span><b>${x.o.nom}</b><span class="petit">${x.o.region}. ${mot(x)}</span></span><span class="somme">${x.m ? (x.m.mise ? arg(x.m.mise) : 'Libre') : h`<em class="nv">Non vérifié</em>`}${x.m?.mise ? h`<span class="mini">${x.m.perdu == null ? 'retour inconnu' : x.m.perdu ? `${arg(x.m.perdu)} perdus` : 'tout se consomme'}</span>` : ''}</span></button></li>`)}</ul>
+    <p class="mini">« Libre » : on paie seulement ce qu’on commande. Plage notée aujourd’hui à la plage voisine. Une piscine absente n’est pas mentionnée par nos sources.</p></div>`, 'Beach clubs', { cle: 'clubs' });
 }
 export function retirerComparaison(c) { E.compare = E.compare.filter((x) => x !== c); sauver('compare'); montrerComparaison(); }

@@ -13,6 +13,20 @@ export const FRUITS = {
   11: { l: ['Mandarine', 'Goyave', 'Orange', 'Papaye', 'Lime', 'Fraise'], s: 'Fundación Grupo Azpro, calendrier national', u: 'https://www.ms.fundaciongazpro.org.mx/nutrinotas/frutas-de-temporada-en-mexico/' },
   12: { l: ['Mandarine', 'Goyave', 'Chérimole', 'Sapotille (chicozapote)', 'Ananas', 'Papaye'], s: 'Fundación Grupo Azpro, calendrier national', u: 'https://www.ms.fundaciongazpro.org.mx/nutrinotas/frutas-de-temporada-en-mexico/' },
 };
+// Où faire les courses, ville par ville, d'après des guides locaux ouverts et lus.
+export const EPICERIE = {
+  Tulum: { l: [
+    ['Le marché Ca’axihil', 'Calle Orión Sur, surtout le matin : fruits, légumes, viande, poisson et petites cantines. Garde du comptant.'],
+    ['Pour tout trouver', 'La Comer est le plus grand et le plus récent. Chedraui et Súper Akí restent les plus centraux.'],
+    ['Pour payer moins', 'Mi Bodega Aurrera est donné comme le moins cher.'],
+    ['Eau et sacs', 'La cruche de 20 L coûte de 47 à 60 pesos, sans la consigne. Apporte tes sacs : les magasins n’en donnent pas.'],
+  ], s: 'Rent a Ren Tulum, guide des supermarchés', u: 'https://rentarentulum.com/guia/supermercados-y-compras-en-tulum/', lu: '2026-12-29' },
+  Bacalar: { l: [
+    ['Le marché municipal', 'Avenue 9 et calle 28, tous les jours de 7 h 30 à 17 h. Le plus vivant est le matin.'],
+    ['Les épiceries', 'Súper Akí, de 7 h à 22 h, accepte les cartes. Willys et Dunosusa dépannent.'],
+    ['Les grandes surfaces', 'Aucune à Bacalar : il faut aller à Chetumal, à près de 40 km. Fais tes réserves en chemin.'],
+  ], s: 'Conoce Bacalar', u: 'https://conocebacalar.com/directorio/supermercados/', lu: '2026-12-29' },
+};
 export const LIVRAISON = [
   { nom: 'Rappi', d: 'Épicerie Chedraui et La Comer, pharmacie et restaurants. Page active pour Tulum.', u: 'https://www.rappi.com.mx/tulum/tiendas/marca-chedraui' },
   { nom: 'Uber Eats', d: 'Restaurants, OXXO, 7-Eleven, pharmacies YZA et Chedraui. Page active pour Tulum.', u: 'https://www.ubereats.com/mx-en/city/tulum-qr' },

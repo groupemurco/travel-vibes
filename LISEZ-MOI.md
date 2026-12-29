@@ -73,6 +73,15 @@ Chaque fiche a un bloc « Mettre sur mon GPS » (`public/js/emplacement.js`) : G
 - **Événements** (`scripts/evenements.mjs`) : dates citées par une source, relues à chaque passage. Une date disparue de la page devient « à confirmer » ; une page en panne ne change rien.
 - **Questions** (`envies.js`) : coucher du soleil, rapport qualité-prix, yoga demain, deux prochaines heures, soirée à deux, budget. Tout se calcule sur le téléphone, sans service payant.
 
+## Filtres rapides, zone de la carte et bons plans
+
+- **Filtres rapides** : « Ouvert maintenant », « À moins de 15 minutes », « Gratuit », « Avec les enfants », « Ça vaut le détour » et « Trésors cachés » (`RAPIDES` dans `public/js/etat.js`). Ils se cumulent et suivent d’une page à l’autre. Sans preuve, un lieu ne passe pas : un horaire inconnu n’est jamais « ouvert ».
+- **Horaires écrits en français** : `scripts/heures-fr.mjs` les transforme pour savoir si c’est ouvert. Une phrase comprise à moitié est ignorée.
+- **« Rechercher dans cette zone »** : apparaît quand on déplace la carte (`public/js/zone.js`).
+- **Restaurants** : recherche par plat, budget, ambiance et rapport qualité-prix, à partir des menus et synthèses déjà lus (`public/js/tables.js`).
+- **Bons plans** : `PLANS` dans `scripts/evenements.mjs`. Chaque offre a sa page source, relue automatiquement ; une offre absente de sa page passe « à confirmer ».
+- **Photo d’ouverture** : `scripts/ouverture.mjs` annonce la photo du jour dans `index.html` pour qu’elle s’affiche sans attendre le code.
+
 ## Une autre destination
 
 `public/js/destination.js` réunit ce qui est propre à la région : villes, îles, fuseaux horaires, point de départ, jours de fermeture. Une autre destination commence par ce fichier et par ses propres données dans `public/data/`.

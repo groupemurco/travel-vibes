@@ -1,6 +1,6 @@
 import { DESTINATION } from './destination.js';
 import { budget, prixCourt, synthese } from './decision.js';
-import { miseClub, nature, service } from './genres.js';
+import { libre, miseClub, nature, service } from './genres.js';
 import { chercherEvenements } from './agenda.js';
 import { D, garder, previsionDe, isoJour } from './donnees.js';
 import { distanceKm, regionDe, REGIONS, trajet, fuseau, hache } from './geo.js';
@@ -17,7 +17,7 @@ export const E = {
   favoris: new Set(garder.lire('favoris', [])), visites: garder.lire('visites', {}), observations: garder.lire('observations', []),
   sorties: garder.lire('sorties', []), depenses: relireDepenses(garder.lire('depenses', [])), notes: garder.lire('notes', {}), listes: garder.lire('listes', null),
   rayon: garder.lire('rayon', 25), q: '', idee: garder.lire('idee', { temps: 0, budget: 0 }), compare: garder.lire('compare', []),
-  filtres: { km: 0, prix: 0, qualite: 0, ouvert: false }, jour: 0, f: {}, conv: [], titres: garder.lire('titres', {}), souvenirs: garder.lire('souvenirs', {}), invite: null,
+  filtres: {}, jour: 0, f: {}, conv: [], titres: garder.lire('titres', {}), souvenirs: garder.lire('souvenirs', {}), invite: null,
   perso: garder.lire('perso', []), signalements: garder.lire('signalements', {}),
 };
 export const sauver = (...k) => { for (const x of k) if (!garder.ecrire(x === 'choix' ? 'region' : x, E[x] instanceof Set ? [...E[x]] : E[x])) return false; return true; };
@@ -84,7 +84,7 @@ export const reindexer = () => { index = null; };
 export const trouver = (type, id) => tous().get(`${type}:${id}`) ?? (type === 'lieu' ? tous().get(`perso:${id}`) : undefined);
 export const notePerso = (cle) => { const n = E.notes[cle]; if (!n) return null; const v = [n.f, n.p, n.q].filter(Boolean); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
 export const suivi = (o) => (o.type === 'lieu' || o.type === 'decouverte' || o.type === 'plage' ? null : D.fiches?.osm?.[o.id] ?? null);
-export const ouvertMaintenant = (o) => { const h = o.type === 'lieu' ? o.x.h : o.type === 'decouverte' ? o.x.ho : suivi(o)?.h; return h ? ouvert(h, new Date(), fuseau(o)) : null; };
+export const ouvertMaintenant = (o) => { if (o.x.ferme) return false; const h = o.type === 'lieu' ? o.x.h : o.type === 'decouverte' ? o.x.ho : suivi(o)?.h ?? o.x.h; return h ? ouvert(h, new Date(), fuseau(o)) : null; };
 // Trois niveaux, avec la raison affichée. Sans preuve, aucun niveau.
 export const RANGS = { incontournable: 'Incontournable', populaire: 'Populaire', tresor: 'Trésor caché' };
 const GRANDS = new Set(['Cancún', 'Playa del Carmen', 'Mérida', 'Cozumel', 'Isla Mujeres']);
@@ -124,21 +124,33 @@ export function qualite(o) {
   if (o.type === 'activite') return { oui: 90, prudence: 60, non: 10 }[o.x.enfant.v];
   return null;
 }
-export function passe(o) {
+// Filtres rapides : un toucher, ils se cumulent et suivent partout, listes et carte. Sans preuve, un lieu ne passe pas.
+const PETITS = new Set(['parc', 'jeux', 'jeuxint', 'zoo', 'ferme', 'glace', 'eauparc']);
+export const RAPIDES = {
+  ouvert: ['Ouvert maintenant', (o) => ouvertMaintenant(o) === true],
+  proche: ['À moins de 15 minutes', (o) => { const t = distance(o); return !t.traversier && Math.min(t.auto, t.pied) <= 15; }],
+  gratuit: ['Gratuit', (o) => libre(o)],
+  enfants: ['Avec les enfants', (o) => (o.type === 'activite' ? o.x.enfant.v === 'oui' : o.type === 'plage' ? (o.x.enfant ?? 0) >= 6 : o.type === 'resto' ? o.x.enfant === 'oui' || (o.x.enfant == null && o.x.styles.includes('familial')) : PETITS.has(o.c))],
+  detour: ['Ça vaut le détour', (o) => { const n = notePerso(o.cle); if (n) return n >= 4; const r = rangDe(o)?.e; return o.type === 'resto' ? detour(o.x).note >= 45 : o.type === 'plage' ? (qualite(o) ?? 0) >= 70 : o.type === 'activite' ? synthese(o)?.v === 'oui' && (!!r || synthese(o).src.length >= 3) : r === 'incontournable' || r === 'populaire'; }],
+  tresor: ['Trésors cachés', (o) => rangDe(o)?.e === 'tresor'],
+};
+// « sauf » : les filtres sans objet sur la page affichée, un repas n'étant jamais gratuit.
+export function passe(o, sauf = []) {
   const f = E.filtres;
+  for (const k in RAPIDES) if (f[k] && !sauf.includes(k) && !RAPIDES[k][1](o)) return false;
   if (f.km && distance(o).km > f.km) return false;
   if (f.prix && !(o.prixN != null && o.prixN <= f.prix)) return false;
   if (f.qualite && !((qualite(o) ?? 0) >= f.qualite)) return false;
-  return !(f.ouvert && ouvertMaintenant(o) !== true);
+  return true;
 }
-export const nbFiltres = () => Object.values(E.filtres).filter(Boolean).length;
+export const nbFiltres = (sauf = []) => Object.entries(E.filtres).filter(([k, v]) => v && !sauf.includes(k)).length;
 export const mxnVersCad = (m) => (D.taux ? m / D.taux.mxnParCad : null);
 // Même calcul que la fiche. On retient le haut de la fourchette, pour ne pas dépasser un budget.
 export const coutFamille = (a) => { const b = budget({ cle: `activite:${a.id}`, type: 'activite', x: a }); return b ? Math.round(b.total[1]) : null; };
 export const coutRepas = (r) => { const b = budget({ cle: `resto:${r.id}`, type: 'resto', x: r }); return b ? Math.round(b.total[1]) : null; };
 // Ouvert à une heure future, comptée à l'heure du point de départ ? Horaire suivi chaque semaine, sinon inconnu.
 function ouvertA(o, jour, min) {
-  const x = o.h ?? D.fiches?.osm?.[o.id]?.h; if (!x) return /^le matin/i.test(o.horaires?.v ?? '') && min > 870 ? false : null; // Une table du matin ne sert pas le souper.
+  const x = D.fiches?.osm?.[o.id]?.h ?? o.h; if (o.ferme) return false; if (!x) return /^le matin/i.test(o.horaires?.v ?? '') && min > 870 ? false : null; // Une table du matin ne sert pas le souper.
   return ouvert(x, new Date(+new Date(`${isoJour(jour)}T00:00:00${DESTINATION.decalage}`) + (min - ecart(DESTINATION.fuseau, fuseau(position()))) * 6e4), fuseau(o));
 }
 function affinite() {

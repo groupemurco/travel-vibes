@@ -13,7 +13,7 @@ const LIEU = { resto: 'mole', cafe: 'cafe', glace: 'paleta', boulangerie: 'dejeu
 const premier = (l, v) => l.find(([k]) => v?.includes(k))?.[1];
 export function themeDe(o) {
   if (o.type === 'resto') return premier(STYLE, o.x.styles) ?? 'table';
-  if (o.type === 'activite') { const t = premier(TYPE, o.x.types) ?? 'feuille'; return t === 'club' && o.x.club?.piscine ? 'piscine' : t; }
+  if (o.type === 'activite') { if (/^march[eé]/i.test(o.nom)) return 'fruits'; const t = premier(TYPE, o.x.types) ?? 'feuille'; return t === 'club' && o.x.club?.piscine ? 'piscine' : t; }
   if (o.type === 'plage' || o.c === 'plage') return 'plage';
   if (o.type === 'decouverte') { const t = `${o.x.cat ?? ''} ${o.nom} ${o.x.k ?? ''}`; return o.g === 'manger' ? (/taco/i.test(t) ? 'taco' : /sushi/i.test(t) ? 'sushi' : /fish|sea|maris/i.test(t) ? 'mer' : 'mole') : o.g === 'boire' ? 'cafe' : o.g === 'acheter' ? 'vase' : /c[eé]note/i.test(t) ? 'cenote' : /arch|maya|ruin/i.test(t) ? 'ruines' : /beach|playa/i.test(t) ? 'plage' : 'feuille'; }
   return LIEU[o.c] ?? 'feuille';

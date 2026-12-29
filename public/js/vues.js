@@ -4,7 +4,7 @@ import { nbPhotos } from './mesphotos.js';
 import { photosDe } from './decision.js';
 import { DESTINATION } from './destination.js';
 import { D, previsionDe, isoJour } from './donnees.js';
-import { departPour, E, position, region, idRegion, tous, trouver, passe, distance, classement, qualite, ouvertMaintenant, nbFiltres, mxnVersCad, contexte, TYPES, RANGS, rangDe, notePerso, recents, reperees, sortiesReperees } from './etat.js';
+import { departPour, E, position, region, idRegion, tous, trouver, passe, distance, classement, qualite, ouvertMaintenant, nbFiltres, mxnVersCad, contexte, TYPES, RANGS, rangDe, notePerso, RAPIDES as ECLAIR, recents, reperees, sortiesReperees } from './etat.js';
 import { h, icone, puce, nb, quand, jourLong, jourCourt, ciel, ext, capital } from './ui.js';
 import { ETATS, REGIONS, distanceKm, fmtKm, fmtMin, trajet } from './geo.js';
 import { detour } from './score.js';
@@ -17,7 +17,7 @@ import { reglages } from './google.js';
 import { bilanDepenses, POSTES } from './depenses.js';
 import { emplacement } from './emplacement.js';
 import { bilan, etatSource, NOMS } from './fraicheur.js';
-import { FRUITS, LIVRAISON, TRANSPORT, PHRASES, FAMILLE, LISTE_BASE } from './pratique.js';
+import { EPICERIE, FRUITS, LIVRAISON, TRANSPORT, PHRASES, FAMILLE, LISTE_BASE } from './pratique.js';
 import { APPAREIL } from './appareil.js';
 import { carteRubrique, fichier, ouverture } from './images.js';
 import { profil, toutPetit } from './profil.js';
@@ -26,13 +26,15 @@ import { alertes, PORTES, resumeProfil } from './accueil.js';
 import { clubsDuJour, dans, filtresDe, genre, service, UNIVERS } from './genres.js';
 import { chercherEvenements, deRegion, evenementDe, listeEvenements, reglagesAgenda, vueAgenda } from './agenda.js';
 import { versMaps } from './decouvrir.js';
+import { AMBIANCES, BUDGETS, parPlat, PLATS, repasAdulte, valeurTable } from './tables.js';
+import { parMxn } from './decision.js';
 
 // Un prix de plus de 30 jours ne veut plus rien dire : l'activité est retirée.
 const aReserver = () => (D.reservables?.liste ?? []).filter((o) => Date.now() - Date.parse(o.vu) < 30 * 864e5);
 export const segments = () => h`<button class="retour" data-a="aller" data-v="explorer">${icone('fleche')}Explorer</button>`;
 // La porte d'entrée : tout ce que le guide couvre, en photos. Une rubrique s'ouvre d'un toucher, et son bouton ramène ici.
 // Les idées qui se décident en une minute, avant les grandes rubriques.
-const RAPIDES = [['balancoire', 'Avec les enfants', 'activites|u:enfants'], ['club', 'Beach clubs', 'activites|u:clubs'], ['fanion.1', 'Événements', 'activites|u:agenda'], ['vase', 'Ateliers', 'activites|u:ateliers'], ['velo.1', 'Activités gratuites', 'activites|u:gratuit'], ['pluie.1', 'Journées de pluie', 'activites|u:pluie']];
+const RAPIDES = [['balancoire', 'Avec les enfants', 'activites|u:enfants'], ['club', 'Beach clubs', 'activites|u:clubs'], ['fanion.1', 'Événements', 'activites|u:agenda;evq:'], ['cocktail', 'Bons plans', 'activites|u:agenda;evq:plans'], ['partage', 'Chercher un plat', 'restos|plat:'], ['vase', 'Ateliers', 'activites|u:ateliers'], ['velo.1', 'Activités gratuites', 'activites|u:gratuit'], ['pluie.1', 'Journées de pluie', 'activites|u:pluie']];
 const TEMPS = [[60, 'Une heure'], [120, 'Deux heures'], [240, 'Une demi-journée'], [480, 'La journée']];
 const ENTREES = [['plage', 'Plages du jour', 'plages|', , true], ...PORTES.filter(([, n]) => n !== 'Beach clubs'), ['paleta', 'Petits plaisirs', 'activites|u:petits'], ['van.1', 'En chemin', '', 'cheminOu'], ['c-kiosco-de-colores-en-coyoac-n', 'Nouveaux lieux', 'decouvrir|']];
 export function explorer() {
@@ -55,17 +57,21 @@ const affiner = ([k], contenu, plus) => h`<details class="affiner" data-garder="
 // Les enfants décident de ce qui est masqué au départ. Sans réponse, le guide suppose un tout-petit.
 const petit = () => toutPetit() || !profil().pret;
 const attenteLieux = () => (D.complet ? '' : h`<p class="petit" role="status">Chargement des commerces et des découvertes…</p>`);
-const boutonFiltres = () => puce('filtres', '', nbFiltres() ? `Filtres (${nbFiltres()})` : 'Filtres', nbFiltres() > 0);
+const boutonFiltres = (sauf = []) => { const n = nbFiltres(sauf); return puce('filtres', '', n ? `Filtres (${n})` : 'Filtres', n > 0); };
+// Un toucher, sans ouvrir de feuille. Les mêmes choix suivent d'une page à l'autre et sur la carte.
+const SANS_REPAS = ['gratuit'], SANS_COMMERCE = ['gratuit', 'enfants', 'detour', 'tresor'], SANS_PLAGE = ['ouvert'];
+const eclair = (sauf = []) => h`<div class="puces eclair" role="group" aria-label="Filtres rapides">${Object.entries(ECLAIR).filter(([k]) => !sauf.includes(k)).map(([k, [n]]) => puce('rapide', k, n, !!E.filtres[k]))}</div>`;
+const rien = (t, sauf = []) => h`<p class="vide">${t}</p>${nbFiltres(sauf) ? h`<button class="btn doux large" data-a="sansfiltre">Effacer les filtres</button>` : ''}`;
 
 // Un titre se lit en français. L'article s'ouvre traduit par Google quand son adresse directe est connue.
 const nouvelle = (a) => { const fr = a.fr ?? E.titres?.[a.titre], tr = a.direct && `https://translate.google.com/translate?sl=es&tl=fr&u=${encodeURIComponent(a.url)}`, media = a.media ?? ''; return h`<li><a class="tel" href="${tr || a.url}" target="_blank" rel="noopener noreferrer"><span><span ${fr ? '' : h`lang="es"`}>${fr ?? a.titre}</span><span class="mini">${media}, ${quand(a.date)}. ${tr ? 'S’ouvre en français' : 'Article en espagnol'}${fr ? '' : ', titre pas encore traduit'}</span></span></a></li>`; };
 export function plages() {
-  const j = E.jour, l = classement(j).map((c) => ({ c, o: trouver('plage', c.plage.id) })).filter(({ o }) => passe(o));
+  const j = E.jour, l = classement(j).map((c) => ({ c, o: trouver('plage', c.plage.id) })).filter(({ o }) => passe(o, SANS_PLAGE));
   const r = E.f.rp, v = l.filter(({ o }) => (r === '*' ? true : r ? o.region === r : dansRayon(o)));
   const loin = v.length || r ? [] : l.map((x) => ({ ...x, km: distanceKm(position(), x.o) })).sort((a, b) => a.km - b.km).slice(0, 3);
   return h`<div class="bloc">${segments('plages')}<h1>Plages du jour</h1><p class="petit">Note sur 100, recalculée à chaque ouverture. Prévisions reçues ${age(D.meteo?.recu)}.</p></div>
-  <div class="bloc pile"><div class="puces" role="group" aria-label="Jour">${[0, 1, 2, 3, 4, 5, 6].map((n) => puce('jour', n, ['Aujourd’hui', 'Demain'][n] ?? jourCourt(isoJour(n)), n === j))}${boutonFiltres()}</div>${affiner(['rp'], h`${selRegion('rp')}${r ? '' : h`<div><p class="petit" style="margin-bottom:.375rem">Rayon autour de ${position().nom}, à vol d’oiseau</p>${rayons()}</div>`}`, r ? '' : `${E.rayon} km autour`)}
-  <div><h2 class="cache">Résultats</h2>${v.length ? v.map((x, i) => lignePlage(x.c, j, i)) : loin.length ? h`<p class="petit" style="margin-bottom:.75rem">Aucune plage à moins de ${E.rayon} km. Les plus proches :</p>${loin.map((x) => lignePlage(x.c, j))}` : h`<p class="petit">Aucune plage ne correspond. Retire un filtre ou change de région.</p>`}</div>
+  <div class="bloc pile"><div class="puces" role="group" aria-label="Jour">${[0, 1, 2, 3, 4, 5, 6].map((n) => puce('jour', n, ['Aujourd’hui', 'Demain'][n] ?? jourCourt(isoJour(n)), n === j))}${boutonFiltres(SANS_PLAGE)}</div>${eclair(SANS_PLAGE)}${affiner(['rp'], h`${selRegion('rp')}${r ? '' : h`<div><p class="petit" style="margin-bottom:.375rem">Rayon autour de ${position().nom}, à vol d’oiseau</p>${rayons()}</div>`}`, r ? '' : `${E.rayon} km autour`)}
+  <div><h2 class="cache">Résultats</h2>${v.length ? v.map((x, i) => lignePlage(x.c, j, i)) : loin.length ? h`<p class="petit" style="margin-bottom:.75rem">Aucune plage à moins de ${E.rayon} km. Les plus proches :</p>${loin.map((x) => lignePlage(x.c, j))}` : rien('Aucune plage ne correspond. Retire un filtre ou change de région.', SANS_PLAGE)}</div>
   ${v.some((x) => x.c.plage.auto) ? h`<p class="mini">« Pas encore évaluée » : plage trouvée automatiquement. Sa note ne tient pas compte de l’abri ni de la profondeur.</p>` : ''}
   ${j > 2 ? h`<p class="alerte">Au-delà de trois jours, les sargasses ne sont pas prévisibles : elles sont retirées de la note.</p>` : ''}</div>
   <section class="bloc pile"><h2>Sargasses, à la source</h2><p class="petit">L’estimation satellite voit les algues au large, pas celles déjà sur le sable. Image ${D.sargasses ? `du ${quand(D.sargasses.image)}` : 'non disponible'}. Quand tu arrives sur une plage, note ce que tu vois dans sa fiche : ton observation passe avant tout le reste pendant 24 heures.</p>
@@ -89,20 +95,20 @@ function moment() {
 // Le plus proche d'abord, sans que dix parcs voisins cachent le reste.
 const varier = (l, max) => { const n = {}; return l.filter((o) => (n[o.c ?? o.type] = (n[o.c ?? o.type] ?? 0) + 1) <= max); };
 function parUnivers(u) {
-  const f = filtresDe(u)[E.f.fu] ? E.f.fu : '', tout = E.f.tousAges ?? !petit(), haut = h`<div class="bloc">${segments('activites')}${u === 'agenda' ? ouverture('fanion.1', TITRES_U[u]) : h`<h1>${TITRES_U[u]}</h1>`}${PHRASES_U[u] ? h`<p class="petit">${PHRASES_U[u]}</p>` : ''}</div>`;
+  const f = filtresDe(u)[E.f.fu] ? E.f.fu : '', tout = E.f.tousAges ?? !petit(), haut = h`<div class="bloc">${segments('activites')}${u === 'agenda' ? ouverture(E.f.evq === 'plans' ? 'cocktail' : 'fanion.1', E.f.evq === 'plans' ? 'Bons plans' : TITRES_U[u]) : h`<h1>${TITRES_U[u]}</h1>`}${PHRASES_U[u] ? h`<p class="petit">${PHRASES_U[u]}</p>` : ''}</div>`;
   if (u === 'moment') return moment();
-  if (u === 'agenda') return h`${haut}<div class="bloc pile">${affiner(['ra'], h`${selRegion('ra')}${reglagesAgenda()}`, E.f.evt)}${vueAgenda(nouvelle)}</div>`;
-  const test = dans(u, f), reg = E.f.ra, tri = (a, b) => distance(a).km - distance(b).km, kid = ['enfants', 'gratuit', 'pluie', 'ateliers'].includes(u), l0 = [...tous().values()].filter((o) => test(o) && passe(o) && (!kid || comble(o)) && !(kid && !tout && o.x.enfant?.v === 'non')), fiche = (o) => o.type === 'activite' || o.type === 'plage';
+  if (u === 'agenda') return h`${haut}<div class="bloc pile">${affiner(['ra'], h`${selRegion('ra')}${E.f.evq === 'plans' ? '' : reglagesAgenda()}`, E.f.evq === 'plans' ? '' : E.f.evt)}${vueAgenda(nouvelle)}</div>`;
+  const sansU = { gratuit: ['gratuit'], enfants: ['enfants'] }[u] ?? [], test = dans(u, f), reg = E.f.ra, tri = (a, b) => distance(a).km - distance(b).km, kid = ['enfants', 'gratuit', 'pluie', 'ateliers'].includes(u), l0 = [...tous().values()].filter((o) => test(o) && passe(o, sansU) && (!kid || comble(o)) && !(kid && !tout && o.x.enfant?.v === 'non')), fiche = (o) => o.type === 'activite' || o.type === 'plage';
   const masques = u === 'clubs' && !tout ? l0.filter((o) => o.x.enfant?.v === 'non').length : 0, note = {};
   const poids = (o) => distance(o).km + (o.x.enfant?.v === 'prudence' ? 40 : 0);
   let l = parRegion(l0.filter((o) => fiche(o) && !(masques && o.x.enfant.v === 'non')), 'ra').sort((a, b) => (u === 'soir' && !f ? (genre(a.x) === 'cafe') - (genre(b.x) === 'cafe') : 0) || (u === 'enfants' ? poids(a) - poids(b) : tri(a, b)));
   if (u === 'clubs') { const parId = new Map(l.map((o) => [o.id, o])); l = clubsDuJour(l.map((o) => o.x), { classement: classement(0), usd: D.taux?.mxnParUsd, petit: petit(), km: (a) => distance(parId.get(a.id)).km }).map((c) => { note[c.a.id] = c; return parId.get(c.a.id); }); }
   const osm0 = varier(parRegion(l0.filter((o) => !fiche(o) && !distance(o).traversier && (reg || distance(o).km <= 40)), 'ra').sort(tri), f ? 90 : E.f.plus ? 25 : 5), osm = osm0.slice(0, E.f.plus ? 80 : 15), gratuits = u === 'gratuit' && !f ? chercherEvenements({ pos: position(), region: reg && reg !== '*' ? reg : null, jours: 7 }).filter((e) => /ratuit/.test(e.prix ?? '')).slice(0, 4) : [], mots = (f && filtresDe(u)[f][2]) || UNIVERS[u][3];
   const plus = (o) => { const c = note[o.id]; return c ? h`<p class="petit">${c.valeur != null ? h`<b>${c.valeur} sur 100</b> en qualité-prix. ` : 'Prix non vérifié. '}${c.mer ? `Plage voisine : ${c.mer.note} sur 100 aujourd’hui.` : ''}</p>` : kid ? atouts(o) : ''; };
-  return h`${haut}<div class="bloc pile"><div class="puces" role="group" aria-label="Préciser">${Object.entries(filtresDe(u)).map(([k, [n]]) => puce('f', `fu:${k}`, n, f === k))}</div>
-  ${gratuits.length ? h`<section><h2>Gratuit cette semaine</h2>${listeEvenements(gratuits)}</section>` : ''}${affiner(['ra'], h`${selRegion('ra')}${kid ? puceBesoins() : ''}${u === 'clubs' ? h`<label class="coche"><input type="checkbox" data-c="f" data-k="tousAges" ${tout ? h`checked` : ''}><span>Montrer aussi ceux réservés aux adultes</span></label>` : ''}${boutonFiltres()}`, [kid && besoins().length && `${besoins().length} besoin${besoins().length > 1 ? 's' : ''}`, nbFiltres() && `${nbFiltres()} filtres`].filter(Boolean).join(', '))}
-  ${kid && besoins().length ? h`<p class="petit">Un lieu dont le renseignement n’est pas vérifié est masqué.</p>` : ''}<h2 class="cache">Résultats</h2>${l.length > 1 && u === 'clubs' ? h`<button class="btn doux large" data-a="comparer" data-v="${l.slice(0, 3).map((o) => o.cle).join('|')}">Comparer les ${Math.min(3, l.length)} premiers</button>` : ''}
-  ${l.length ? h`<ul class="liste">${l.map((o) => ligne(o, plus(o)))}</ul>` : h`<p class="vide">Aucune adresse vérifiée ne correspond${reg ? ' dans cette région' : ' près d’ici'}.${osm.length ? ' Voici ce que la carte libre connaît.' : ''}</p>`}${masques ? h`<p class="petit">${masques} club${masques > 1 ? 's réservés' : ' réservé'} aux adultes masqué${masques > 1 ? 's' : ''}.</p>` : ''}</div>
+  return h`${haut}<div class="bloc pile"><div class="puces" role="group" aria-label="Préciser">${Object.entries(filtresDe(u)).map(([k, [n]]) => puce('f', `fu:${k}`, n, f === k))}</div>${eclair(sansU)}
+  ${gratuits.length ? h`<section><h2>Gratuit cette semaine</h2>${listeEvenements(gratuits)}</section>` : ''}${affiner(['ra'], h`${selRegion('ra')}${kid ? puceBesoins() : ''}${u === 'clubs' ? h`<label class="coche"><input type="checkbox" data-c="f" data-k="tousAges" ${tout ? h`checked` : ''}><span>Montrer aussi ceux réservés aux adultes</span></label>` : ''}${boutonFiltres(sansU)}`, [kid && besoins().length && `${besoins().length} besoin${besoins().length > 1 ? 's' : ''}`, nbFiltres(sansU) && `${nbFiltres(sansU)} filtre${nbFiltres(sansU) > 1 ? 's' : ''}`].filter(Boolean).join(', '))}
+  ${kid && besoins().length ? h`<p class="petit">Un lieu dont le renseignement n’est pas vérifié est masqué.</p>` : ''}<h2 class="cache">Résultats</h2>${l.length > 1 && u === 'clubs' ? h`<div class="rangee"><button class="btn doux" data-a="clubs" data-v="${l.map((o) => o.cle).join('|')}">Tout comparer</button><button class="btn doux" data-a="comparer" data-v="${l.slice(0, 3).map((o) => o.cle).join('|')}">Les ${Math.min(3, l.length)} premiers</button></div>` : ''}
+  ${l.length ? h`<ul class="liste">${l.map((o) => ligne(o, plus(o)))}</ul>` : rien(`Aucune adresse vérifiée ne correspond${reg ? ' dans cette région' : ' près d’ici'}.${osm.length ? ' Voici ce que la carte libre connaît.' : ''}`, sansU)}${masques ? h`<p class="petit">${masques} club${masques > 1 ? 's réservés' : ' réservé'} aux adultes masqué${masques > 1 ? 's' : ''}.</p>` : ''}</div>
   ${attenteLieux()}${osm.length ? h`<section class="bloc"><h2>Aussi sur la carte</h2><p class="petit">Tirés de cartes et de guides libres, du plus proche au plus loin. Aucun avis vérifié : confirme avant d’y aller.</p>${kid ? h`<ul class="liste">${osm.map((o) => ligne(o, '', true))}</ul>` : liste(osm, '')}${!E.f.plus && osm.length === 15 ? h`<button class="btn doux large" data-a="regler" data-v="plus:1">En montrer plus</button>` : ''}</section>` : ''}
   <div class="bloc">${versMaps(mots, f ? filtresDe(u)[f][0] : TITRES_U[u])}</div>`;
 }
@@ -118,8 +124,8 @@ export function activites() {
   const ordre = { incontournable: 0, tresor: 1, populaire: 2 };
   const dec = t && !TD[t] ? [] : parRegion([...tous().values()].filter((o) => o.type === 'decouverte' && ['voir', 'faire'].includes(o.g) && passe(o) && okR(o) && (!t || TD[t].test(`${o.x.cat ?? ''} ${o.nom} ${o.x.d ?? ''}`))), 'ra').sort((a, b) => (ordre[a.x.e] ?? 3) - (ordre[b.x.e] ?? 3) || distance(a).km - distance(b).km).slice(0, 25);
   return h`<div class="bloc">${segments('activites')}<h1>Activités</h1><p class="petit">${l.length} sorties vérifiées, de la plus proche à la plus loin${tout ? '' : '. Celles déconseillées à un tout-petit sont masquées'}.</p></div>
-  <div class="bloc pile"><div class="puces" role="group" aria-label="Type">${Object.entries(TYPES).map(([v, n]) => puce('f', `type:${v}`, n, t === v))}</div>
-  ${affiner(['ra'], h`<div class="deux">${selRegion('ra')}${selRang()}</div><label class="coche"><input type="checkbox" data-c="f" data-k="tousAges" ${tout ? h`checked` : ''}><span>Montrer aussi celles déconseillées à un tout-petit</span></label>${boutonFiltres()}`, [t && TYPES[t].toLowerCase(), nbFiltres() && `${nbFiltres()} filtres`].filter(Boolean).join(', '))}<h2 class="cache">Résultats</h2>${liste(l, 'Aucune sortie vérifiée ne correspond. Retire un filtre ou change de région.')}</div>
+  <div class="bloc pile"><div class="puces" role="group" aria-label="Type">${Object.entries(TYPES).map(([v, n]) => puce('f', `type:${v}`, n, t === v))}</div>${eclair()}
+  ${affiner(['ra'], h`<div class="deux">${selRegion('ra')}${selRang()}</div><label class="coche"><input type="checkbox" data-c="f" data-k="tousAges" ${tout ? h`checked` : ''}><span>Montrer aussi celles déconseillées à un tout-petit</span></label>${boutonFiltres()}`, [t && TYPES[t].toLowerCase(), nbFiltres() && `${nbFiltres()} filtre${nbFiltres() > 1 ? 's' : ''}`].filter(Boolean).join(', '))}<h2 class="cache">Résultats</h2>${l.length ? liste(l, '') : rien('Aucune sortie vérifiée ne correspond. Retire un filtre ou change de région.')}</div>
   ${surCarte.length ? h`<section class="bloc"><h2>Aussi sur la carte</h2><p class="petit">À moins de 60 km, d’après OpenStreetMap. Pas encore vérifiés par le guide.</p><ul class="liste">${surCarte.map((o) => ligne(o, '', true))}</ul></section>` : ''}
   ${dec.length ? h`<section class="bloc"><h2>Aussi à découvrir</h2><p class="petit">Trouvés automatiquement sur Wikivoyage et Wikidata. Le guide n’a pas évalué s’ils conviennent à un tout-petit.</p>${liste(dec, '')}</section>` : ''}`;
 }
@@ -134,33 +140,45 @@ export function reservables() {
 const NSTYLES = { michelin: 'Michelin', tacos: 'Tacos', sushi: 'Sushi', authentique: 'Mexicain', 'fruits de mer': 'Fruits de mer', steakhouse: 'Grillades', 'déjeuner': 'Déjeuner', familial: 'En famille', gastronomique: 'Grande table', vue: 'Vue sur l’eau', detour: 'Le détour' };
 const DSTYLES = { michelin: 'table', tacos: 'taco', sushi: 'sushi', authentique: 'mole', 'fruits de mer': 'mer', steakhouse: 'feu', 'déjeuner': 'dejeuner', familial: 'partage', gastronomique: 'table.3', vue: 'plage.1', detour: 'mole.3' };
 const OSM = { sushi: /sushi|japanese/, tacos: /taco/, authentique: /mexican|regional|yucat|local/, 'fruits de mer': /seafood|fish/, steakhouse: /steak|argentin|grill/, 'déjeuner': /breakfast|brunch/ };
-export function restos() {
-  const s = E.f.style ?? '', prox = E.f.tri === 'distance', rg = E.f.rang ?? '', okR = (o) => !rg || rangDe(o)?.e === rg;
-  const local = (o) => o.x.styles.some((x) => x === 'mexicain' || x === 'tacos') && !o.x.styles.includes('gastronomique');
-  let l = parRegion([...tous().values()].filter((o) => o.type === 'resto' && passe(o) && okR(o) && (!s || (s === 'michelin' ? o.x.michelin : s === 'authentique' ? local(o) : s === 'detour' ? detour(o.x).note >= 45 : s === 'vue' ? o.x.vue : o.x.styles.includes(s)))), 'rr', 60);
-  l.sort((a, b) => (prox ? distance(a).km - distance(b).km : qualite(b) - qualite(a)));
-  const reg = E.f.rr && E.f.rr !== '*' ? REGIONS.find((r) => r.nom === E.f.rr) : position(), re = OSM[s];
-  const dec = s && !re ? [] : parRegion([...tous().values()].filter((o) => o.type === 'decouverte' && ['manger', 'boire'].includes(o.g) && passe(o) && okR(o) && (!re || re.test(`${o.x.k ?? ''} ${o.nom} ${o.x.d ?? ''}`.toLowerCase()))), 'rr', 60).map((o) => ({ o, km: distance(o).km })).sort((a, b) => (rangDe(b.o) ? 1 : 0) - (rangDe(a.o) ? 1 : 0) || a.km - b.km).slice(0, 12).map((x) => x.o);
-  const osm = rg || (s && !re) ? [] : [...tous().values()].filter((o) => o.type === 'lieu' && (o.c === 'resto' || (o.c === 'cafe' && s === 'déjeuner')) && passe(o) && (!re || re.test(o.x.k ?? '') || re.test(o.nom.toLowerCase()))).map((o) => ({ o, t: trajet(reg, o) })).filter((x) => !x.t.traversier).sort((a, b) => a.t.km - b.t.km).slice(0, 15).map((x) => x.o);
-  const rep = rg || (s && !re) ? [] : parRegion(reperees().filter((o) => passe(o) && (!re || re.test(o.x.k ?? '') || re.test(o.nom.toLowerCase()))), 'rr', 60).sort((a, b) => distance(a).km - distance(b).km).slice(0, 10);
-  return h`<div class="bloc">${segments('restos')}<h1>Gastronomie</h1><p class="petit">Classés selon le Guide Michelin 2026 et des guides indépendants, sans les étoiles Google.${s === 'detour' ? ' Ici, seulement les plus recommandés.' : ''}</p></div>
-  <div class="bloc pile"><div class="cartes" role="group" aria-label="Cuisine">${Object.entries(DSTYLES).map(([v, d]) => carteRubrique(d, NSTYLES[v], 'f', `style:${v}`, s === v))}</div>
-  ${affiner(['rr'], h`<div class="deux">${selRegion('rr')}<label class="champ">Trier par<select data-c="f" data-k="tri"><option value="">Recommandations</option><option value="distance" ${prox ? h`selected` : ''}>Distance</option></select></label>${selRang()}</div>${boutonFiltres()}`, [s && NSTYLES[s].toLowerCase(), prox && 'par distance', nbFiltres() && `${nbFiltres()} filtres`].filter(Boolean).join(', '))}
-  <h2 class="cache">Résultats</h2>${liste(l, 'Aucun restaurant du guide ne correspond ici.')}</div>
+// Ce qui change pendant qu'on écrit : seulement les résultats, pour garder le clavier ouvert.
+export function tables() {
+  const s = E.f.style ?? '', q = (E.f.plat ?? '').trim(), tri = E.f.tri ?? '', rg = E.f.rang ?? '', okR = (o) => !rg || rangDe(o)?.e === rg, max = +E.f.budget || 0, amb = AMBIANCES[E.f.amb]?.[1], serre = max || amb;
+  const local = (o) => o.x.styles.some((x) => x === 'mexicain' || x === 'tacos') && !o.x.styles.includes('gastronomique'), ok = (o) => passe(o, SANS_REPAS) && okR(o);
+  let l = parRegion([...tous().values()].filter((o) => o.type === 'resto' && !o.x.ferme && ok(o) && (!s || (s === 'michelin' ? o.x.michelin : s === 'authentique' ? local(o) : s === 'detour' ? detour(o.x).note >= 45 : s === 'vue' ? o.x.vue : o.x.styles.includes(s))) && (!max || (repasAdulte(o) ?? 1e9) <= max) && (!amb || amb(o))), 'rr', 60);
+  const plat = q.length > 2 ? parPlat(l, q, D.cartes) : null; if (plat) l = l.filter((o) => plat.has(o.cle));
+  const force = (o) => { const x = plat?.get(o.cle); return x?.dit ? 3 : x?.r ? 2 : x?.p ? 1 : 0; }, v = tri === 'valeur' ? new Map(l.map((o) => [o.cle, valeurTable(o) ?? -1])) : null;
+  l.sort((a, b) => (tri === 'distance' ? distance(a).km - distance(b).km : v ? v.get(b.cle) - v.get(a.cle) : force(b) - force(a) || qualite(b) - qualite(a)));
+  const plus = (o) => { const x = plat?.get(o.cle), p = x?.p?.[0]; return x?.n ? h`<p class="duree">${x.n}${p ? `, ${nb(p)} MXN${D.taux ? ` (${nb(Math.round(parMxn(p)))} $ CA)` : ''}` : ''}</p>` : x?.dit ? h`<p class="duree">On y recommande : ${x.dit[0].toLowerCase()}${x.dit.slice(1)}</p>` : ''; };
+  const reg = E.f.rr && E.f.rr !== '*' ? REGIONS.find((r) => r.nom === E.f.rr) : position(), mot = plat ? norm(q).split(/[^a-z0-9]+/)[0] : '', re = mot ? new RegExp(mot.slice(0, 7)) : OSM[s], vaste = !rg && !serre && (!s || OSM[s]);
+  const dec = serre || (s && !re) ? [] : parRegion([...tous().values()].filter((o) => o.type === 'decouverte' && ['manger', 'boire'].includes(o.g) && ok(o) && (!re || re.test(norm(`${o.x.k ?? ''} ${o.nom} ${o.x.d ?? ''}`)))), 'rr', 60).map((o) => ({ o, km: distance(o).km })).sort((a, b) => (rangDe(b.o) ? 1 : 0) - (rangDe(a.o) ? 1 : 0) || a.km - b.km).slice(0, 12).map((x) => x.o);
+  const osm = !vaste ? [] : [...tous().values()].filter((o) => o.type === 'lieu' && (o.c === 'resto' || (o.c === 'cafe' && s === 'déjeuner')) && ok(o) && (!re || re.test(o.x.k ?? '') || re.test(norm(o.nom)))).map((o) => ({ o, t: trajet(reg, o) })).filter((x) => !x.t.traversier).sort((a, b) => a.t.km - b.t.km).slice(0, 15).map((x) => x.o);
+  const rep = !vaste ? [] : parRegion(reperees().filter((o) => ok(o) && (!re || re.test(o.x.k ?? '') || re.test(norm(o.nom)))), 'rr', 60).sort((a, b) => distance(a).km - distance(b).km).slice(0, 10);
+  return h`<div class="bloc"><h2 class="cache">Résultats</h2>${plat && l.length ? h`<p class="petit">${l.length} table${l.length > 1 ? 's' : ''} pour « ${q} ». ${tri ? '' : 'Celles où on le recommande passent d’abord.'}</p>` : ''}${tri === 'valeur' ? h`<p class="petit">Les recommandations des guides, rapportées au prix d’un repas. Un prix inconnu passe à la fin.</p>` : ''}${l.length ? h`<ul class="liste">${l.map((o) => ligne(o, plus(o)))}</ul>` : rien(plat ? `Aucune table du guide ne sert « ${q} » ici, d’après les menus lus.${osm.length ? ' La carte libre en connaît peut-être.' : ' Essaie un autre mot ou une autre région.'}` : 'Aucun restaurant du guide ne correspond ici.', SANS_REPAS)}</div>
   ${rep.length ? h`<section class="bloc"><h2>Repérées pour toi</h2><p class="petit">Absentes du guide, mais nommées par au moins deux guides indépendants. La recherche recommence chaque lundi.</p>${liste(rep, '')}</section>` : ''}
   ${dec.length ? h`<section class="bloc"><h2>Décrits par des voyageurs</h2><p class="petit">Trouvés automatiquement sur Wikivoyage. Un trésor caché y est décrit comme local, familial ou peu connu.</p>${liste(dec, '')}</section>` : ''}
   <section class="bloc"><h2>Encore plus de choix</h2><p class="petit">Cherche d’autres tables autour de toi, sans compte ni frais.</p><button class="btn doux large" data-a="aller" data-v="decouvrir">Trouver de nouveaux lieux</button></section>
   ${osm.length ? h`<section class="bloc"><h2>Aussi dans le coin</h2><p class="petit">Tirés d’OpenStreetMap, du plus proche au plus loin. Aucun avis vérifié.</p>${liste(osm, '')}</section>` : ''}`;
 }
+const TRIS = { '': 'Recommandations', valeur: 'Qualité-prix', distance: 'Distance' };
+export function restos() {
+  const s = E.f.style ?? '', q = E.f.plat ?? '', opt = (k, l) => h`<select data-c="f" data-k="${k}">${l.map(([v, t]) => h`<option value="${v}" ${(E.f[k] ?? '') === String(v) ? h`selected` : ''}>${t}</option>`)}</select>`, prix = (m) => `Jusqu’à ${m} MXN${D.taux ? ` (${Math.round(parMxn(m))} $ CA)` : ''}`;
+  return h`<div class="bloc">${segments('restos')}<h1>Gastronomie</h1><p class="petit">Classés selon le Guide Michelin 2026 et des guides indépendants, sans les étoiles Google.${s === 'detour' ? ' Ici, seulement les plus recommandés.' : ''}</p></div>
+  <div class="bloc pile"><input type="search" data-c="plat" value="${q}" aria-label="Chercher un plat ou une cuisine" placeholder="Un plat, une cuisine…" autocomplete="off" autocorrect="off" enterkeyhint="search">
+  <div class="puces" role="group" aria-label="Plats">${PLATS.map((n) => puce('f', `plat:${n}`, n, q === n))}</div>
+  <div class="cartes" role="group" aria-label="Cuisine">${Object.entries(DSTYLES).map(([v, d]) => carteRubrique(d, NSTYLES[v], 'f', `style:${v}`, s === v))}</div>${eclair(SANS_REPAS)}
+  ${affiner(['rr'], h`<div class="deux">${selRegion('rr')}<label class="champ">Trier par${opt('tri', Object.entries(TRIS))}</label><label class="champ">Un repas, par adulte${opt('budget', [['', 'Tous les prix'], ...BUDGETS.map((m) => [m, prix(m)])])}</label><label class="champ">Ambiance${opt('amb', [['', 'Toutes'], ...Object.entries(AMBIANCES).map(([k, [n]]) => [k, n])])}</label>${selRang()}</div>${boutonFiltres(SANS_REPAS)}`, [s && NSTYLES[s].toLowerCase(), E.f.budget && `moins de ${E.f.budget} MXN`, AMBIANCES[E.f.amb]?.[0].toLowerCase(), { valeur: 'qualité-prix', distance: 'par distance' }[E.f.tri], nbFiltres(SANS_REPAS) && `${nbFiltres(SANS_REPAS)} filtre${nbFiltres(SANS_REPAS) > 1 ? 's' : ''}`].filter(Boolean).join(', '))}</div>
+  <div id="tables">${tables()}</div>`;
+}
 const COM = [['fruiterie,marche', 'Fruits et marchés'], ['supermarche', 'Supermarchés'], ['bio', 'Bio'], ['boucherie', 'Boucheries'], ['poissonnerie', 'Poissonneries'], ['boulangerie', 'Boulangeries'], ['pharmacie', 'Pharmacies'], ['enfants', 'Enfants'], ['eau', 'Eau potable'], ['buanderie', 'Buanderies'], ['depanneur', 'Dépanneurs'], ['essence', 'Essence'], ['banque', 'Banques'], ['glace', 'Crème glacée']];
 export function commerces() {
   const c = E.f.com ?? COM[0][0], cats = c.split(','), now = local(new Date(), DESTINATION.fuseau), m = +now.iso.slice(5, 7), fr = FRUITS[m];
-  const l = [...tous().values()].filter((o) => (o.type === 'lieu' || o.type === 'decouverte') && cats.includes(o.c) && passe(o) && !distance(o).traversier).map((o) => ({ o, d: distance(o).km, n: notePerso(o.cle) ?? 0, f: ouvertMaintenant(o) }))
+  const l = [...tous().values()].filter((o) => (o.type === 'lieu' || o.type === 'decouverte') && cats.includes(o.c) && passe(o, SANS_COMMERCE) && !distance(o).traversier).map((o) => ({ o, d: distance(o).km, n: notePerso(o.cle) ?? 0, f: ouvertMaintenant(o) }))
     .sort((a, b) => (b.n >= 4) - (a.n >= 4) || a.d + (a.f === false ? 3 : 0) - (b.d + (b.f === false ? 3 : 0))).filter((x, i) => i < 6 || x.d < 25 || x.n >= 4).slice(0, 25).map((x) => x.o);
   return h`<div class="bloc">${segments('commerces')}${ouverture({ supermarche: 'epicerie', bio: 'epicerie.1', glace: 'paleta.1' }[c] ?? 'fruits.1', 'Vie locale')}<p class="petit" style="margin-top:.75rem">Autour de ${position().nom}, les plus proches d’abord.</p></div>
-  <div class="bloc pile"><div class="puces" role="group" aria-label="Commerce">${boutonFiltres()}${COM.map(([v, n]) => puce('f', `com:${v}`, n, v === c))}</div>
+  <div class="bloc pile"><div class="puces" role="group" aria-label="Commerce">${COM.map(([v, n]) => puce('f', `com:${v}`, n, v === c))}</div>${eclair(SANS_COMMERCE)}
+  ${EPICERIE[region()] ? h`<details class="courses"><summary>Où faire l’épicerie à ${region()}</summary><div class="pile">${EPICERIE[region()].l.map(([n, d]) => h`<div><h3>${n}</h3><p>${d}</p></div>`)}<p class="mini"><a href="${EPICERIE[region()].u}" target="_blank" rel="noopener noreferrer">${EPICERIE[region()].s}</a>, lu le ${quand(EPICERIE[region()].lu)}.</p></div></details>` : ''}
   <p class="petit">Note tes commerces après une visite : ceux à 4 ou plus passent en tête.</p>
-  ${attenteLieux()}<h2 class="cache">Résultats</h2>${liste(l, 'Rien trouvé ici dans cette catégorie. Essaie une autre catégorie ou la carte.')}</div>
+  ${attenteLieux()}<h2 class="cache">Résultats</h2>${l.length ? liste(l, '') : rien('Rien trouvé ici dans cette catégorie. Essaie une autre catégorie ou la carte.', SANS_COMMERCE)}</div>
   <section class="bloc pile"><h2>Fruits de saison</h2>${h`<p>${fr.l.join(', ')}.</p><p class="mini"><a href="${fr.u}" target="_blank" rel="noopener noreferrer">${fr.s}</a>, liste nationale. Au marché, demande ce qui vient de la péninsule.</p>`}</section>
   ${region() !== 'Tulum' ? '' : h`<section class="bloc"><h2>Marché du samedi à Tulum</h2><p>« Frutas y Verduras », Plaza 26, de 8 h à 13 h. Des producteurs mayas et ruraux y vendent directement.</p><p class="mini"><a href="https://tulumtimes.com/tulum-community-market-economy-revival" target="_blank" rel="noopener noreferrer">The Tulum Times</a>, mis à jour le 17 juillet 2026. Confirme qu’il a toujours lieu avant d’y aller.</p></section>
   <section class="bloc"><h2>Livraison à Tulum</h2>${LIVRAISON.map((x) => h`<a class="tel" href="${x.u}" target="_blank" rel="noopener noreferrer"><span><h3>${x.nom}</h3><span class="petit">${x.d}</span></span></a>`)}<p class="mini">L’offre dépend de l’adresse exacte. Vérifie dans l’appli.</p></section>`}`;
@@ -198,7 +216,7 @@ export function destination() {
   ${bloc('Aussi à découvrir', autres, 'Documentés, sans preuve suffisante pour les classer.')}
   ${bloc('Nouveau dans le coin', neuf, 'Ajoutés à OpenStreetMap depuis moins de 60 jours. Ils ne viennent pas forcément d’ouvrir.')}`;
 }
-export const surcarte = () => h`<h1 class="cache">Carte</h1><div class="surcarte"><div class="puces" role="group" aria-label="Lieux affichés">${boutonFiltres()}${Object.entries(GROUPES).filter(([v]) => v !== 'miens' || E.perso.length).map(([v, [n]]) => puce('groupe', v, n, (E.f.groupe ?? 'essentiel') === v))}</div></div><button class="trouver" data-a="centrer" aria-label="Me trouver">${icone('viser')}</button><div id="apercu" aria-live="polite"></div>`;
+export const surcarte = () => h`<h1 class="cache">Carte</h1><div class="surcarte"><div class="puces" role="group" aria-label="Lieux affichés">${boutonFiltres()}${Object.entries(GROUPES).filter(([v]) => (v !== 'miens' || E.perso.length) && (v !== 'tresors' || E.f.groupe === v)).map(([v, [n]]) => puce('groupe', v, n, (E.f.groupe ?? 'essentiel') === v))}</div>${eclair()}<button class="zone" data-a="zone" hidden>${icone('loupe')}Rechercher dans cette zone</button></div><button class="trouver" data-a="centrer" aria-label="Me trouver">${icone('viser')}</button><div id="apercu" aria-live="polite"></div>`;
 
 export function sortie(s) {
   const cad = s.budget ? mxnVersCad(s.budget) : null, reste = (s.apporter ?? []).filter((x) => !x.ok).length;
