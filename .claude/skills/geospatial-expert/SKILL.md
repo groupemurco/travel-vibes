@@ -19,7 +19,8 @@ But : qu’un point mène à la bonne porte et qu’un temps de route soit tenab
 
 ## Règles
 
-- **Deux liens distincts.** « Voir sur Google Maps » ouvre la fiche de l’établissement par son nom et sa ville. « Itinéraire » ouvre la navigation. Un bouton ne fait jamais l’autre.
+- **Deux liens distincts.** « Voir sur Google Maps » ouvre un seul lieu, jamais une liste : la fiche directe (`?cid=`) inscrite dans `scripts/maps-liens.json`, sinon le point exact. « Itinéraire » ouvre la navigation. Un bouton ne fait jamais l’autre.
+- **Trouver un lien direct** : `node scripts/verifier-maps.mjs sortie.json 1/1 activite:id,resto:id`, regarder le nom et l’écart, puis inscrire le numéro. Seulement pour les fiches du guide et les commerces du quotidien, jamais en masse. On garde le numéro du lien, rien d’autre de Google.
 - **Position de l’établissement**, pas de la ville. Sans position précise : `approx: true`, et l’application n’affiche ni distance courte ni temps de marche.
 - **Les îles se rejoignent en bateau.** Aucun temps de route vers Cozumel, Isla Mujeres ou Holbox : on mène au quai.
 - **Deux heures officielles.** Le Quintana Roo est à l’heure de Cancún, le Yucatán et Campeche une heure plus tôt. Une heure d’ouverture se lit avec `fuseau(lieu)`.

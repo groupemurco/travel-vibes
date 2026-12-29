@@ -4,7 +4,7 @@ const cles = ['resto:arca', 'resto:kisin', 'activite:coba', 'activite:holbox-tra
 test('chaque fiche : voir l’établissement et préparer le trajet sont deux boutons distincts', async ({ page }) => {
   const err = await ouvrir(page);
   for (const k of cles) {
-    await fiche(page, k); const b = page.locator('dialog .placer'), bas = page.locator('dialog .barre'); await expect(bas.getByRole('link', { name: 'Voir sur Google Maps' })).toHaveAttribute('href', /google\.com\/maps\/search\/\?api=1&query=[^&]{4,}/); await expect(bas.getByRole('link', { name: 'Itinéraire' })).toHaveAttribute('href', /google\.com\/maps\/dir\/\?api=1&destination=(?!.*dir_action)/); await expect(page.locator('dialog a[href*="dir_action"]')).toHaveCount(0);
+    await fiche(page, k); const b = page.locator('dialog .placer'), bas = page.locator('dialog .barre'); await expect(bas.getByRole('link', { name: 'Voir sur Google Maps' })).toHaveAttribute('href', /maps\.google\.com\/\?cid=\d+$|google\.com\/maps\/search\/\?api=1&query=-?\d+\.\d+%2C-?\d+\.\d+$/); await expect(bas.getByRole('link', { name: 'Itinéraire' })).toHaveAttribute('href', /google\.com\/maps\/dir\/\?api=1&destination=(?!.*dir_action)/); await expect(page.locator('dialog a[href*="dir_action"]')).toHaveCount(0);
     await expect(b.getByRole('link', { name: 'Waze' })).toHaveAttribute('href', /waze\.com\/ul\?(ll|q)=(?!.*navigate)/); await propre(page); await page.locator('dialog [data-a="fermer"]').first().click(); await expect(page.locator('dialog[open]')).toHaveCount(0);
   }
   expect(err).toEqual([]);

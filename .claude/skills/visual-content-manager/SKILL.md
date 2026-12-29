@@ -20,7 +20,7 @@ Interdites : Google Images, Instagram, TripAdvisor, site du restaurant sans acco
 1. `node scripts/photos-commons.mjs [filtre]` réunit les photos libres des catégories de Wikimedia Commons, classées par lieu par ses bénévoles. Ajouter une catégorie à la liste du script au besoin.
 2. Regarder chaque candidate. Une catégorie ne prouve pas le sujet : « Beaches of Tulum » contient des photos de Cozumel. Lire le titre et la description.
 3. Garder de deux à six images qui répondent à des questions différentes : à quoi ça ressemble, où l'on se baigne, comment on y accède, ce qu'on mange.
-4. Inscrire le choix et la légende dans `scripts/galeries-choix.json`, puis lancer `node scripts/galeries-choisies.mjs` et `node scripts/contenu.mjs`.
+4. Inscrire le choix et la légende dans `scripts/galeries-choix.json`, puis lancer `node scripts/galeries-choisies.mjs`, `python -I scripts/copies.py` (copies légères pour les données mobiles) et `node scripts/contenu.mjs`.
 
 ## Critères de qualité
 

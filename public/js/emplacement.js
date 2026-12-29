@@ -1,6 +1,6 @@
 // L'emplacement de chaque lieu, prêt pour un GPS. Liens publics « Maps URLs », Waze et « geo: » : gratuits, sans clé ni compte.
 import { etatDe, ile, regionDe } from './geo.js';
-import { garder } from './donnees.js';
+import { D, garder } from './donnees.js';
 // Le nom affiché dans Google Maps, quand la fiche porte un nom français. Facultatif ensuite : la ville, une adresse publiée, ou le quai de départ.
 // « pos » : aucun nom fiable dans Google Maps, on envoie le point exact.
 export const LIEUX_MAPS = {
@@ -22,14 +22,18 @@ export function parcours(l) {
   const n = l.map((o) => { const e = emplacement(o); return e.parNom ? e.nom : e.point; });
   return n.length > 1 && n.length <= 4 ? lien('dir', { destination: n.at(-1), waypoints: n.slice(0, -1).join('|'), travelmode: 'driving' }) : null;
 }
+// Le lien direct d'un établissement : Google ouvre cette fiche-là, jamais une liste.
+const direct = (cid) => `https://maps.google.com/?cid=${cid}`;
 const court = (n) => (+n).toFixed(5);
-// Le guide connaît assez ses propres fiches pour envoyer leur nom. Un commerce ou une découverte automatique part avec son point exact : un nom courant tomberait sur le voisin.
+// Une fiche dont le nom a été retrouvé dans Google part avec ce nom. Tout le reste part avec son point exact : un nom courant tomberait sur le voisin.
 // Deux gestes, jamais confondus : « fiche » montre l'établissement (photos, avis, renseignements), « gps » prépare le trajet sans démarrer la navigation.
 export function emplacement(o) {
   const e = LIEUX_MAPS[o.cle] ?? {}, id = garder.lire('google', {}).lieux?.[o.cle], etat = etatDe(o.region ?? regionDe(o)), ville = e.v ?? o.region ?? regionDe(o) ?? '', lat = e.lat ?? o.lat, lon = e.lon ?? o.lon, approx = !!o.x?.approx && e.lat == null;
   const nom = [e.m ?? o.nom, e.a ?? (o.type === 'lieu' ? o.x?.a : null), ville, ville === etat ? '' : etat].filter(Boolean).join(', '), point = `${court(lat)},${court(lon)}`;
-  const parNom = !e.pos && (approx || !!e.a || o.type === 'activite' || (o.type === 'plage' && !o.x?.auto)), dest = parNom ? nom : point;
-  return { nom, point, lat, lon, approx, parNom, adresse: e.a ?? null, source: e.s ?? null, note: e.note ?? null, copie: approx ? nom : point.replace(',', ', '),
-    fiche: lienMaps(e.pos ? point : nom, id), gps: lien('dir', { destination: dest, ...(id && { destination_place_id: id }), ...(!ile({ lat, lon }) && { travelmode: 'driving' }) }),
+  const cid = D.maps?.[o.cle] ?? null, precis = !!(cid || id),
+    parNom = !e.pos && (approx || !!e.a || (!!(cid || e.m) && (o.type === 'activite' || (o.type === 'plage' && !o.x?.auto)))), dest = parNom ? nom : point, muet = /sans nom/.test(o.nom);
+  // Sans lien direct, une recherche par nom ouvre souvent une liste. Le point exact, lui, est toujours un seul endroit.
+  return { nom, point, lat, lon, approx, parNom, precis, recherche: precis || muet || e.pos ? null : lienMaps(nom), adresse: e.a ?? null, source: e.s ?? null, note: e.note ?? null, copie: approx ? nom : point.replace(',', ', '),
+    fiche: cid ? direct(cid) : id ? lienMaps(nom, id) : lienMaps(approx && !e.pos ? nom : point), gps: lien('dir', { destination: dest, ...(id && { destination_place_id: id }), ...(!ile({ lat, lon }) && { travelmode: 'driving' }) }),
     waze: `https://waze.com/ul?${approx ? `q=${encodeURIComponent(nom)}` : `ll=${point}`}`, plans: `https://maps.apple.com/?daddr=${encodeURIComponent(approx ? nom : point)}`, geo: approx ? `geo:0,0?q=${encodeURIComponent(nom)}` : `geo:${point}?q=${point}(${encodeURIComponent(o.nom)})` };
 }

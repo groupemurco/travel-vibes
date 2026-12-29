@@ -31,7 +31,7 @@ export function autour(test, { km, ouvert } = choix()) {
   const p = position(), cites = new Set(reperees().map((o) => o.cle)), rang = (o) => (cites.has(o.cle) ? 1 : PREUVE[o.type]);
   return [...tous().values()].filter((o) => test(o) && distanceKm(p, o) <= km && !distance(o).traversier && (!ouvert || ouvertMaintenant(o) === true)).sort((a, b) => rang(a) - rang(b) || distanceKm(p, a) - distanceKm(p, b));
 }
-export const versMaps = (q, nom) => h`<a class="versgoogle" href="${lienMaps(`${q} ${position().nom}`)}" target="_blank" rel="noopener noreferrer"><b>${nom} dans Google Maps</b><span>Photos, notes et avis récents</span></a>`;
+export const versMaps = (q, nom) => h`<a class="versgoogle" href="${lienMaps(`${q} ${position().nom}`)}" target="_blank" rel="noopener noreferrer"><b>${nom} : chercher plus large</b><span>Ouvre une liste de résultats dans Google Maps</span></a>`;
 export function decouvrir(segments) {
   const c = choix(), pos = position(), t = trouvailles(), g = lireGoogle(), groupe = (n, l) => h`<div class="bloc"><h2>${n}</h2><div class="cartes" role="group" aria-label="${n}">${l.map((k) => carteRubrique(RUBRIQUES[k][0], RUBRIQUES[k][1], 'autour', k))}</div></div>`;
   const cites = reperees().filter((o) => !distance(o).traversier && distance(o).km <= 60).sort((a, b) => distance(a).km - distance(b).km).slice(0, 6), neufs = recents().slice(0, 6), gardes = t.toReversed().map((x) => h`<li><button class="ligne sans" data-a="googleLieu" data-v="${x.id}"><span><h3>${x.nom}</h3><p class="petit">${g.cle ? 'Note, heures et itinéraire' : 'Ouvrir dans Google Maps'}</p></span></button></li>`);

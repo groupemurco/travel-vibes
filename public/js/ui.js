@@ -29,7 +29,8 @@ const I = {
 export const icone = (n) => h`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n] ?? I.lieu}"/></svg>`;
 
 const TZ = DESTINATION.fuseau;
-export const nb = (x, d = 0) => Number(x).toLocaleString('fr-CA', { maximumFractionDigits: d });
+const nombres = {};
+export const nb = (x, d = 0) => (nombres[d] ??= new Intl.NumberFormat('fr-CA', { maximumFractionDigits: d })).format(Number(x));
 export const jourLong = (iso) => new Intl.DateTimeFormat('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
 export const jourCourt = (iso) => new Intl.DateTimeFormat('fr-CA', { weekday: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
 export function quand(d) {
@@ -62,6 +63,7 @@ export function fermer(historique = true) {
   history.go(-n); return retour;
 }
 export const enRetour = () => retour;
+export const feuilleOuverte = () => (D().open ? pile.at(-1)?.cle : undefined);
 export function preparerFeuille() { // La touche Retour du système passe d'abord par le dialogue lui-même.
   history.replaceState(null, '');
   addEventListener('popstate', (e) => { const n = e.state?.f ?? 0; if (retour || pile.length <= n) return; pile = pile.slice(0, n); if (n) peindre(pile.at(-1)); else if (D().open) D().close(); });

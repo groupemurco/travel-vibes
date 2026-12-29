@@ -16,7 +16,7 @@ const PREMIER = ['plages', 'contenu', 'sargasses', 'taux', 'statut', 'cyclones',
 export async function chargerBase() {
   const v = await lireTout(PREMIER);
   if (!v.contenu || !v.plages) throw new Error('Données de base absentes');
-  Object.assign(D, { plages: v.plages.plages, activites: v.contenu.activites, restos: v.contenu.restos, urgences: v.contenu.urgences, releves: v.contenu.releves, redige: v.contenu.redige, sargasses: v.sargasses, taux: v.taux, statut: v.statut ?? {}, cyclones: v.cyclones, fiches: v.fiches, photosPlages: v.contenu.photosPlages, heros: v.contenu.heros ?? [], michelin: v.michelin, syntheses: v.syntheses ?? {}, galeries: v.galeries ?? {} });
+  Object.assign(D, { plages: v.plages.plages, activites: v.contenu.activites, restos: v.contenu.restos, urgences: v.contenu.urgences, releves: v.contenu.releves, redige: v.contenu.redige, copies: new Set(v.contenu.copies ?? []), maps: v.contenu.maps ?? {}, poidsPhoto: v.contenu.poidsPhoto ?? 60, sargasses: v.sargasses, taux: v.taux, statut: v.statut ?? {}, cyclones: v.cyclones, fiches: v.fiches, photosPlages: v.contenu.photosPlages, heros: v.contenu.heros ?? [], michelin: v.michelin, syntheses: v.syntheses ?? {}, galeries: v.galeries ?? {} });
   // La météo collectée par le service hébergé affiche la plage du jour tout de suite, avec sa vraie date. La prévision fraîche la remplace ensuite.
   if (v.meteo) semer(v.meteo);
 }
@@ -65,7 +65,8 @@ export async function majHeures(pos) {
   garder.ecrire('heures', D.heures); return true;
 }
 export async function majTaux() { const j = await json('https://api.frankfurter.dev/v1/latest?base=CAD&symbols=MXN,USD'); if (j.rates?.MXN > 1) D.taux = { maj: new Date().toISOString(), date: j.date, mxnParCad: j.rates.MXN, mxnParUsd: j.rates.USD > 0 ? +(j.rates.MXN / j.rates.USD).toFixed(4) : D.taux?.mxnParUsd, source: 'Banque centrale européenne, via Frankfurter' }; }
-export const isoJour = (n) => local(new Date(Date.now() + n * 864e5), DESTINATION.fuseau).iso;
+let minute = 0, jours = {}; // Demandé des centaines de fois par écran : une réponse par minute suffit.
+export const isoJour = (n) => { const m = Math.floor(Date.now() / 6e4); if (m !== minute) { minute = m; jours = {}; } return jours[n] ??= local(new Date(Date.now() + n * 864e5), DESTINATION.fuseau).iso; };
 // Une prévision qui arrive n'est pas une donnée manquante : l'écran le dit autrement.
 export const meteoEnRoute = (id) => !D.meteo?.points?.[id] && !D.erreurs.meteo && navigator.onLine;
 export const previsionDe = (id, jour) => D.meteo?.points?.[id]?.jours?.[isoJour(jour)] ?? null;

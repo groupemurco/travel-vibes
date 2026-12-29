@@ -6,9 +6,9 @@ import { h, ext, nb } from './ui.js';
 import { emplacement, lienMaps } from './emplacement.js';
 // Google met la clé de démonstration en pause après 100 demandes par jour. Le guide s'arrête avant, et partage ce nombre entre les téléphones.
 export const PLAFOND_JOUR = 90, TELEPHONES = [1, 2, 3, 4];
-const pacifique = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' });
+let pacifique = null;
 // Google remet ses compteurs à zéro à minuit, heure du Pacifique : le guide compte de la même façon.
-export const jourGoogle = (t = new Date()) => pacifique.format(t);
+export const jourGoogle = (t = new Date()) => (pacifique ??= new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' })).format(t);
 const mois = () => jourGoogle().slice(0, 7);
 export const lireGoogle = () => garder.lire('google', {});
 export const telephones = () => { const t = lireGoogle().tel; return TELEPHONES.includes(t) ? t : 2; };
@@ -35,12 +35,15 @@ export const oterTrouvaille = (id) => garder.ecrire('trouvailles', trouvailles()
 
 export { lienMaps };
 export const mapsDe = (o) => emplacement(o).fiche;
-const versMaps = (u, titre = 'Voir sur Google Maps') => h`<a class="versgoogle" href="${u}" target="_blank" rel="noopener noreferrer"><b>${titre}</b><span>Photos, avis et renseignements de l’établissement</span></a>`;
+function versMaps(o) {
+  const e = emplacement(o), dit = e.precis ? 'Ses photos, ses avis et ses heures' : e.approx ? 'Google peut proposer plusieurs lieux de ce nom' : 'Son point exact sur la carte';
+  return h`<a class="versgoogle" href="${e.fiche}" target="_blank" rel="noopener noreferrer"><b>Voir sur Google Maps</b><span>${dit}</span></a>${e.recherche && !e.approx ? h`<p class="petit">Pour ses avis, ${ext(e.recherche, 'cherche son nom dans Google', '')}. Plusieurs résultats peuvent apparaître.</p>` : ''}`;
+}
 export function blocGoogle(o) {
-  const g = lireGoogle(), u = mapsDe(o);
-  if (!g.cle) return h`<div class="google">${versMaps(u)}</div>`;
-  if (plein()) return h`<div class="google"><p class="petit">Limite atteinte pour aujourd’hui : rien de plus n’est demandé à Google.</p>${versMaps(u)}</div>`;
-  return h`<div class="google" ${g.auto ? h`data-auto` : ''}><h3>En direct de Google</h3><button class="btn doux large" data-a="google" data-v="${o.cle}">Voir la note, les prix et les heures</button>${versMaps(u)}</div>`;
+  const g = lireGoogle();
+  if (!g.cle) return h`<div class="google">${versMaps(o)}</div>`;
+  if (plein()) return h`<div class="google"><p class="petit">Limite atteinte pour aujourd’hui : rien de plus n’est demandé à Google.</p>${versMaps(o)}</div>`;
+  return h`<div class="google" ${g.auto ? h`data-auto` : ''}><h3>En direct de Google</h3><button class="btn doux large" data-a="google" data-v="${o.cle}">Voir la note, les prix et les heures</button>${versMaps(o)}</div>`;
 }
 export function cadreGoogle(titre, params) { const f = document.createElement('iframe'); f.title = titre; f.src = `google.html#${new URLSearchParams(params)}`; return f; }
 export const ouvrirGoogle = (o, bouton) => bouton.replaceWith(cadreGoogle(`Note, prix et heures Google de ${o.nom}`, { m: 'fiche', c: o.cle, q: `${o.nom}, ${o.region ?? ''}, México`, lat: o.lat, lon: o.lon, t: o.type, ...(o.x?.approx && { ap: 1 }) }));

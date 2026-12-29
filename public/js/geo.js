@@ -35,5 +35,6 @@ export function fuseau({ lat, lon }) {
   const x = lat >= LIMITE[0][0] ? LIMITE[0][1] : b[1] + (Math.max(lat, b[0]) - b[0]) / (a[0] - b[0]) * (a[1] - b[1]);
   return lon < x ? X.limite.ouest : X.fuseau;
 }
-export const fmtKm = (km) => (km < 1 ? `${Math.round(km * 100) * 10} m` : `${km.toLocaleString('fr-CA', { maximumFractionDigits: km < 10 ? 1 : 0 })} km`);
+const formats = {}, ecrire = (km, d) => (formats[d] ??= new Intl.NumberFormat('fr-CA', { maximumFractionDigits: d })).format(km);
+export const fmtKm = (km) => (km < 1 ? `${Math.round(km * 100) * 10} m` : `${ecrire(km, km < 10 ? 1 : 0)} km`);
 export const fmtMin = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`);

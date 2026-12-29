@@ -17,7 +17,8 @@ export const GENRES = {
 const TERRES = new Set(['Bacalar', 'Chetumal', 'Felipe Carrillo Puerto', 'Valladolid', 'Mérida', 'Izamal', 'Uxmal', 'Calakmul']);
 const SANS = { cenote: new Set(['Isla Mujeres', 'Holbox']) };
 // Les endroits où l'on passe le plus de temps d'abord. Le reste vaut 1.
-const POIDS = { Tulum: 3, 'Playa del Carmen': 2, Akumal: 2, Cancún: 2, Valladolid: 2, Mérida: 2, Bacalar: 2, Cozumel: 2, Holbox: 2, 'Isla Mujeres': 2 };
+// L’ordre voulu : la base d’abord, puis les villes voisines, puis les escales. Les autres régions comptent pour 1.
+const POIDS = { Tulum: 5, Akumal: 4, 'Playa del Carmen': 3.5, Holbox: 3, Bacalar: 2.6, Mahahual: 2.6, Cozumel: 2.2, 'Isla Mujeres': 2.2, Cancún: 1.8, 'Puerto Morelos': 1.8, Valladolid: 1.4, Mérida: 1.4 };
 export function couvrir({ activites, restos, plages, lieux, evenements }) {
   const fiches = [...activites.map((x) => ({ ...x, genre: 'activite' })), ...restos.map((x) => ({ ...x, types: null, genre: 'resto' })), ...plages.map((x) => ({ ...x, types: null, genre: 'plage', region: x.region ?? regionDe(x) })), ...evenements.map((x) => ({ genre: 'fete', region: x.region }))];
   const parVille = new Map(REGIONS.map((r) => [r.nom, { f: [], l: [] }])); for (const x of fiches) parVille.get(x.region)?.f.push(x); for (const l of lieux) parVille.get(regionDe({ lat: l.y, lon: l.x }))?.l.push(l);

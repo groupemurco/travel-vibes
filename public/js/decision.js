@@ -5,7 +5,9 @@ import { E, tous, distance, rangDe } from './etat.js';
 import { capital, feuille, h, nb, quand, icone } from './ui.js';
 import { aCombien, libelleAge, profil, toutPetit, total } from './profil.js';
 import { ambianceDe, AMBIANCE, fichier, vignetteAmbiance } from './images.js';
-import { fmtKm, fmtMin } from './geo.js';
+import { fmtKm, fmtMin, hache } from './geo.js';
+import { photosDeMoi } from './mesphotos.js';
+import { economie } from './reseau.js';
 import { mapsDe } from './google.js';
 import { faitsEnfant } from './enfants.js';
 import { ambianceClub, genre, miseClub, parPersonne, service, unite, valeurClub } from './genres.js';
@@ -13,10 +15,14 @@ import { ambianceClub, genre, miseClub, parPersonne, service, unite, valeurClub 
 export const synthese = (o) => { const s = D.syntheses?.[o.cle]; return s?.ref ? D.syntheses[s.ref] : s ?? null; };
 const cleSynthese = (o) => D.syntheses?.[o.cle]?.ref ?? o.cle;
 export function photosDe(o) {
-  const g = D.galeries?.[o.cle] ?? D.galeries?.[cleSynthese(o)]; if (g?.length) return g;
-  const p = o.x.photo ?? (o.type === 'plage' ? D.photosPlages?.[o.id] : null); return p ? [p] : [];
+  const g = D.galeries?.[o.cle] ?? D.galeries?.[cleSynthese(o)], p = o.x.photo ?? (o.type === 'plage' ? D.photosPlages?.[o.id] : null), moi = photosDeMoi(o.cle);
+  const l = g?.length ? g : p ? [p] : []; return moi.length ? [...l, ...moi] : l;
 }
-export const taille = (u, w) => u.replace(/\/\d+px-/, `/${w}px-`);
+// Le guide sert une copie légère de ses photos. L'original de Wikimedia, trois à cinq fois plus lourd, ne sert qu'en plein écran, hors données mobiles.
+const connues = new Map();
+const copie = (u) => { if (!D.copies?.size) return null; let k = connues.get(u); if (k === undefined) { k = hache(u); if (!D.copies.has(k)) k = null; connues.set(u, k); } return k; };
+export function taille(u, w) { const k = copie(u), l = w > 960 && economie() ? 960 : w; return k && l <= 960 ? `photos/l/${k}${l <= 500 ? '-s' : ''}.webp` : u.replace(/\/\d+px-/, `/${l}px-`); }
+export const enListe = (u) => taille(u, economie() ? 500 : 960);
 
 /* ---------- Argent ---------- */
 export const parMxn = (m) => (D.taux ? m / D.taux.mxnParCad : null);
@@ -63,23 +69,26 @@ const preuve = (x) => (x.c ? h`<span class="pv c">Confirmé</span>` : x.s?.lengt
 const coeur = (o) => h`<button class="coeur ${favori(o) ? 'on' : ''}" data-a="favori" data-v="${o.cle}" aria-pressed="${favori(o)}" aria-label="Garder ${o.nom} en favori">${icone('coeur')}</button>`;
 const favori = (o) => E.favoris.has(o.cle);
 export const titre = (o, sous) => h`<div class="titre"><h2>${o.nom}</h2><p>${sous}</p></div>`;
-const credit = (p) => h`${p.legende ? h`<b>${p.legende}.</b> ` : ''}${p.date ? `${p.date.slice(0, 4)}. ` : ''}Photo : ${p.auteur}, <a href="${p.page}" target="_blank" rel="noopener noreferrer">${p.licence}</a>`;
+const credit = (p) => (p.moi ? h`Ta photo, ${quand(p.date)}` : h`${p.legende ? h`<b>${p.legende}.</b> ` : ''}${p.date ? `${p.date.slice(0, 4)}. ` : ''}Photo : ${p.auteur}, <a href="${p.page}" target="_blank" rel="noopener noreferrer">${p.licence}</a>`);
 const mentionAmbiance = (o) => { const a = ambianceDe(o); return a.legende ? h`${a.legende}. Ce n’est pas ${o.nom} : aucune photo libre du lieu n’a été trouvée. Photo : ${a.auteur}, <a href="${a.page}" target="_blank" rel="noopener noreferrer">${a.licence}</a>` : `Ce n’est pas une photo de ${o.nom}.`; };
 // Les crédits arrivent après le premier écran : une fiche déjà ouverte les reçoit alors.
 export const creditArrive = () => { const f = document.querySelector('#feuille [data-ambiance]'), o = f && tous().get(f.dataset.ambiance); if (o) f.innerHTML = mentionAmbiance(o); };
 export function galerie(o) {
   const l = photosDe(o), haut = h`<div class="outils">${coeur(o)}<button class="fermer" data-a="fermer" aria-label="Fermer">×</button></div>`;
   if (!l.length) { const a = ambianceDe(o); return h`<div class="galerie ambiance-g"><div class="bande"><figure><img src="${fichier(a.id, true)}" alt="Photo d’ambiance, pas une photo de ${o.nom}" fetchpriority="high"><figcaption data-ambiance="${o.cle}">${mentionAmbiance(o)}</figcaption></figure></div>${AMBIANCE}${haut}</div>`; }
-  return h`<div class="galerie"><div class="bande" data-galerie tabindex="0" role="group" aria-label="${l.length > 1 ? `${l.length} photos de ${o.nom}, à faire glisser` : `Photo de ${o.nom}`}">${l.map((p, i) => h`<figure><button data-a="agrandir" data-v="${o.cle}" data-i="${i}" aria-label="Voir la photo en plein écran"><img src="${taille(p.url, 960)}" alt="${p.legende ?? o.nom}" ${i ? h`loading="lazy"` : h`fetchpriority="high"`}></button><figcaption>${credit(p)}</figcaption></figure>`)}</div>${haut}${l.length > 1 ? h`<span class="compte" aria-hidden="true">1 sur ${l.length}</span>` : ''}</div>`;
+  return h`<div class="galerie"><div class="bande" data-galerie tabindex="0" role="group" aria-label="${l.length > 1 ? `${l.length} photos de ${o.nom}, à faire glisser` : `Photo de ${o.nom}`}">${l.map((p, i) => h`<figure><button data-a="agrandir" data-v="${o.cle}" data-i="${i}" aria-label="Voir la photo en plein écran"><img ${i ? 'data-tard' : 'src'}="${taille(p.url, 960)}" alt="${p.legende ?? o.nom}" ${i ? '' : h`fetchpriority="high"`}></button><figcaption>${credit(p)}</figcaption></figure>`)}</div>${haut}${l.length > 1 ? h`<span class="compte" aria-hidden="true">1 sur ${l.length}</span>` : ''}</div>`;
 }
 // Plein écran : la photo entière, sa légende, et le bouton Retour ramène à la fiche.
 export function agrandir(o, i) {
   const l = photosDe(o);
-  feuille(() => h`<div class="visio"><div class="bande" data-galerie tabindex="0" role="group" aria-label="Photos de ${o.nom}, à faire glisser">${l.map((p) => h`<figure><img src="${taille(p.url, 1280)}" alt="${p.legende ?? o.nom}"><figcaption>${credit(p)}</figcaption></figure>`)}</div><div class="outils"><button class="fermer" data-a="retour" aria-label="Revenir à la fiche">×</button></div><span class="compte" aria-hidden="true">${i + 1} sur ${l.length}</span></div>`, `Photos de ${o.nom}`, { cle: `photos:${o.cle}`, apres: (d) => { const z = d.querySelector('.bande'); z.scrollLeft = i * z.clientWidth; suivreGalerie(z); } });
+  feuille(() => h`<div class="visio"><div class="bande" data-galerie tabindex="0" role="group" aria-label="Photos de ${o.nom}, à faire glisser">${l.map((p, k) => h`<figure><img ${k === i ? 'src' : 'data-tard'}="${taille(p.url, 1280)}" alt="${p.legende ?? o.nom}"><figcaption>${credit(p)}${p.moi ? h`<button class="puce" data-a="retirerPhoto" data-v="${p.id}">Effacer cette photo</button>` : ''}</figcaption></figure>`)}</div><div class="outils"><button class="fermer" data-a="retour" aria-label="Revenir à la fiche">×</button></div><span class="compte" aria-hidden="true">${i + 1} sur ${l.length}</span></div>`, `Photos de ${o.nom}`, { cle: `photos:${o.cle}`, apres: (d) => { const z = d.querySelector('.bande'); z.scrollLeft = i * z.clientWidth; suivreGalerie(z); } });
 }
 export function suivreGalerie(z) {
-  const c = z?.parentElement.querySelector('.compte'); if (!c) return;
-  z.addEventListener('scroll', () => { c.textContent = `${Math.round(z.scrollLeft / z.clientWidth) + 1} sur ${z.children.length}`; }, { passive: true });
+  if (!z) return; const c = z.parentElement.querySelector('.compte'), un = z.querySelector('img[src]');
+  // Une photo n'est téléchargée que juste avant d'être vue. Sur données mobiles, la deuxième attend même le premier geste.
+  const voir = () => { const n = Math.round(z.scrollLeft / (z.clientWidth || 1)); for (const k of [n, n + 1, n - 1]) { const i = z.children[k]?.querySelector('img[data-tard]'); if (i) { i.src = i.dataset.tard; i.removeAttribute('data-tard'); } } if (c) c.textContent = `${n + 1} sur ${z.children.length}`; };
+  z.addEventListener('scroll', voir, { passive: true }); z.addEventListener('pointerdown', voir, { passive: true, once: true });
+  if (!economie() && un) { if (un.complete) voir(); else un.addEventListener('load', voir, { once: true }); }
 }
 
 /* ---------- Verdict et repères ---------- */

@@ -10,6 +10,7 @@ import { norm } from './assistant.js';
 import { affinites, plusJeune, profil, traits } from './profil.js';
 import { relireDepenses } from './depenses.js';
 import { depuisSouvenir, rattacher } from './souvenirs.js';
+import { clesPhotos, deplacerPhotos } from './mesphotos.js';
 
 export const E = {
   gps: null, gpsEtat: 'inconnu', choix: garder.lire('region', null), maison: garder.lire('maison', null),
@@ -17,6 +18,7 @@ export const E = {
   sorties: garder.lire('sorties', []), depenses: relireDepenses(garder.lire('depenses', [])), notes: garder.lire('notes', {}), listes: garder.lire('listes', null),
   rayon: garder.lire('rayon', 25), q: '', idee: garder.lire('idee', { temps: 0, budget: 0 }), compare: garder.lire('compare', []),
   filtres: { km: 0, prix: 0, qualite: 0, ouvert: false }, jour: 0, f: {}, conv: [], titres: garder.lire('titres', {}), souvenirs: garder.lire('souvenirs', {}), invite: null,
+  perso: garder.lire('perso', []), signalements: garder.lire('signalements', {}),
 };
 export const sauver = (...k) => { for (const x of k) if (!garder.ecrire(x === 'choix' ? 'region' : x, E[x] instanceof Set ? [...E[x]] : E[x])) return false; return true; };
 const BASE = DESTINATION.depart;
@@ -35,7 +37,7 @@ export const idRegion = (pos = position()) => `r:${regionDe(pos) ?? BASE.nom}`;
 const niveauPrix = (a) => { const p = a.prix; if (a.types.includes('gratuit')) return 0; if (p?.adulte == null) return null; return p.adulte === 0 ? 0 : p.adulte < 200 ? 1 : p.adulte < 600 ? 2 : p.adulte < 1500 ? 3 : 4; };
 export const CATS = {
   resto: 'Restaurant', cafe: 'Café', glace: 'Crème glacée', boulangerie: 'Boulangerie', buanderie: 'Buanderie', supermarche: 'Supermarché', eauparc: 'Parc aquatique', cenote: 'Cénote', attraction: 'Attraction', eau: 'Eau potable', essence: 'Station d’essence', depanneur: 'Dépanneur', hopital: 'Hôpital', clinique: 'Clinique ou médecin', banque: 'Banque ou guichet', transport: 'Transport', boucherie: 'Boucherie', pharmacie: 'Pharmacie', plage: 'Plage', toilettes: 'Toilettes', police: 'Police', poissonnerie: 'Poissonnerie', fruiterie: 'Fruiterie', marche: 'Marché', enfants: 'Magasin pour enfants', jeux: 'Aire de jeux', bio: 'Épicerie bio',
-  yoga: 'Yoga', gym: 'Gym', spa: 'Massage et spa', padel: 'Padel', tennis: 'Tennis', sport: 'Centre sportif', club: 'Beach club', bar: 'Bar', nuit: 'Boîte de nuit', jus: 'Bar à jus', spectacle: 'Salle de spectacle', atelier: 'Atelier', danse: 'École de danse', velo: 'Vélo', douceur: 'Pâtisserie', artisanat: 'Artisanat', parc: 'Parc', vue: 'Point de vue', port: 'Port', ferme: 'Ferme', musee: 'Musée', zoo: 'Zoo ou aquarium', parctheme: 'Parc d’attractions', cinema: 'Cinéma', biblio: 'Bibliothèque', nautique: 'Plongée et nautisme', golf: 'Golf', equitation: 'Équitation', jeuxint: 'Jeux intérieurs', piscine: 'Piscine',
+  yoga: 'Yoga', gym: 'Gym', spa: 'Massage et spa', padel: 'Padel', tennis: 'Tennis', sport: 'Centre sportif', club: 'Beach club', bar: 'Bar', nuit: 'Boîte de nuit', jus: 'Bar à jus', spectacle: 'Salle de spectacle', atelier: 'Atelier', danse: 'École de danse', velo: 'Vélo', douceur: 'Pâtisserie', artisanat: 'Artisanat', parc: 'Parc', vue: 'Point de vue', port: 'Port', ferme: 'Ferme', musee: 'Musée', zoo: 'Zoo ou aquarium', parctheme: 'Parc d’attractions', cinema: 'Cinéma', biblio: 'Bibliothèque', nautique: 'Plongée et nautisme', golf: 'Golf', equitation: 'Équitation', jeuxint: 'Jeux intérieurs', piscine: 'Piscine', autre: 'Endroit à toi',
 };
 export const TYPES = { cenote: 'Cénotes', ruines: 'Ruines mayas', animaux: 'Animaux', plage: 'Plages', nautique: 'Sur l’eau', parc: 'Parcs', excursion: 'Excursions', culture: 'Culture', gratuit: 'Gratuit', pluie: 'Jour de pluie' };
 
@@ -49,7 +51,7 @@ export function tous() {
   for (const r of D.restos) index.set(`resto:${r.id}`, { cle: `resto:${r.id}`, type: 'resto', id: r.id, nom: r.nom, lat: r.lat, lon: r.lon, cat: 'Restaurant', region: r.region, prixN: r.prixNiveau, x: r });
   // Un restaurant déjà dans le guide n'est pas répété à partir de la carte.
   const connus = new Set(D.restos.map((r) => `${norm(r.nom)}|${r.lat.toFixed(2)}|${r.lon.toFixed(2)}`));
-  const places = new Set(D.restos.map((r) => `${r.lat.toFixed(2)}|${r.lon.toFixed(2)}`)), double = (l) => { const p = `${l.y.toFixed(2)}|${l.x.toFixed(2)}`; return places.has(p) && connus.has(`${norm(l.n)}|${p}`); };
+  const carreau = (y, x) => Math.round(y * 100) * 1e5 + Math.round(x * 100), places = new Set(D.restos.map((r) => carreau(r.lat, r.lon))), double = (l) => places.has(carreau(l.y, l.x)) && connus.has(`${norm(l.n)}|${l.y.toFixed(2)}|${l.x.toFixed(2)}`);
   const parId = new Map(D.lieux.map((l) => [l.i, l.c])), pris = new Set(Object.values(D.fiches?.osm ?? {}).map((x) => x.i)); // Un lieu déjà raconté par une fiche ne revient pas depuis la carte.
   for (const x of D.decouvertes?.liste ?? []) {
     if (x.i) pris.add(x.i);
@@ -57,24 +59,26 @@ export function tous() {
     index.set(`decouverte:${x.id}`, { cle: `decouverte:${x.id}`, type: 'decouverte', id: x.id, nom: x.n, lat: x.y, lon: x.x, cat: x.cat ?? GENRES[x.g], region: regionDe({ lat: x.y, lon: x.x }), prixN: null, g: x.g, c, x });
   }
   for (const l of D.lieux) if (!pris.has(l.i) && !double(l)) index.set(`lieu:${l.i}`, { cle: `lieu:${l.i}`, type: 'lieu', id: String(l.i), nom: l.n, lat: l.y, lon: l.x, cat: CATS[l.c] ?? 'Lieu', c: l.c, x: l });
+  for (const p of E.perso) index.set(`perso:${p.id}`, { cle: `perso:${p.id}`, type: 'lieu', perso: true, id: p.id, nom: p.nom, lat: p.lat, lon: p.lon, cat: CATS[p.c] ?? CATS.autre, c: p.c, region: regionDe(p), prixN: null, x: { n: p.nom, y: p.lat, x: p.lon, c: p.c, mot: p.t, ajoute: p.date } });
   for (const cle of gardes()) if (!index.has(cle) && E.souvenirs[cle]) { const s = E.souvenirs[cle]; index.set(cle, depuisSouvenir(cle, s, regionDe({ lat: s.y, lon: s.x }))); }
   return index;
 }
-const gardes = () => new Set([...E.favoris, ...Object.keys(E.visites), ...Object.keys(E.notes)]);
+const gardes = () => new Set([...E.favoris, ...Object.keys(E.visites), ...Object.keys(E.notes), ...Object.keys(E.signalements), ...clesPhotos()]);
 // Après chaque chargement complet et chaque geste : ce qui a changé de numéro est suivi, rien n'est effacé.
 export function consolider() {
   const { garde, deplaces } = rattacher(gardes(), E.souvenirs, tous(), norm);
   if (D.lieux.length && D.decouvertes && deplaces.size) {
     E.favoris = new Set([...E.favoris].map((c) => deplaces.get(c) ?? c));
-    for (const k of ['visites', 'notes']) E[k] = Object.fromEntries(Object.entries(E[k]).map(([c, v]) => [deplaces.get(c) ?? c, v]));
+    for (const [de, vers] of deplaces) deplacerPhotos(de, vers).catch(() => {});
+    for (const k of ['visites', 'notes', 'signalements']) E[k] = Object.fromEntries(Object.entries(E[k]).map(([c, v]) => [deplaces.get(c) ?? c, v]));
     E.sorties = E.sorties.map((s) => (deplaces.has(s.ref) ? { ...s, ref: deplaces.get(s.ref) } : s));
-    sauver('favoris', 'visites', 'notes', 'sorties'); E.souvenirs = garde; index = null;
+    sauver('favoris', 'visites', 'notes', 'signalements', 'sorties'); E.souvenirs = garde; index = null;
   } else E.souvenirs = { ...E.souvenirs, ...Object.fromEntries(Object.entries(garde).filter(([c]) => tous().get(c) && !tous().get(c).souvenir)) };
   const g = gardes(); E.souvenirs = Object.fromEntries(Object.entries(E.souvenirs).filter(([c]) => g.has(c))); sauver('souvenirs');
 }
 export const disparu = (o) => !!o.souvenir && D.complet && D.lieux.length > 0 && !!D.decouvertes;
 export const reindexer = () => { index = null; };
-export const trouver = (type, id) => tous().get(`${type}:${id}`);
+export const trouver = (type, id) => tous().get(`${type}:${id}`) ?? (type === 'lieu' ? tous().get(`perso:${id}`) : undefined);
 export const notePerso = (cle) => { const n = E.notes[cle]; if (!n) return null; const v = [n.f, n.p, n.q].filter(Boolean); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
 export const suivi = (o) => (o.type === 'lieu' || o.type === 'decouverte' || o.type === 'plage' ? null : D.fiches?.osm?.[o.id] ?? null);
 export const ouvertMaintenant = (o) => { const h = o.type === 'lieu' ? o.x.h : o.type === 'decouverte' ? o.x.ho : suivi(o)?.h; return h ? ouvert(h, new Date(), fuseau(o)) : null; };
@@ -139,10 +143,10 @@ function affinite() {
   return (type, id) => { const o = trouver(type, id); return o && type !== 'decouverte' ? Math.max(-20, Math.min(25, traits(o).reduce((a, t) => a + (s[t] ?? 0), 0) * 6)) : 0; };
 }
 export function contexte() {
-  const pos = position();
+  const pos = position(), ouverts = (t, l) => l.filter((x) => !E.signalements[`${t}:${x.id}`]?.q.includes('ferme')); // Un lieu que tu signales fermé n'est plus proposé.
   return { pos, gps: !!pos.gps, age: plusJeune() ?? (profil().pret ? 99 : 2.5), maintenant: new Date(), heure: local(new Date(), DESTINATION.fuseau).heure, minute: local(new Date(), DESTINATION.fuseau).min,
     synthese, service, prixDe: (a) => prixCourt(tous().get(`activite:${a.id}`)), engage: (a) => miseClub(a.club, D.taux?.mxnParUsd)?.mise ?? null, evenements: chercherEvenements,
-    plages: D.plages, activites: D.activites, restos: D.restos, cartes: D.cartes, lieux: D.lieux, taux: D.taux, villes: D.villes, cout: coutFamille, coutRepas, ouvertA, affin: affinite(), prevues: new Set(E.sorties.filter((s) => s.date >= isoJour(0) && s.ref).map((s) => s.ref)), decouvertes: [...tous().values()].filter((o) => o.type === 'decouverte'), rang: (t, id) => rangDe(trouver(t, id))?.e, tous: [...tous().values()], rangDe, faits: new Set(Object.keys(E.visites).filter((k) => k.startsWith('activite:')).map((k) => k.slice(9))), dernier: E.dernier, prevision: (j, p) => previsionDe(idRegion(p), j), classement };
+    plages: ouverts('plage', D.plages), activites: ouverts('activite', D.activites), restos: ouverts('resto', D.restos), cartes: D.cartes, lieux: D.lieux, taux: D.taux, villes: D.villes, cout: coutFamille, coutRepas, ouvertA, affin: affinite(), prevues: new Set(E.sorties.filter((s) => s.date >= isoJour(0) && s.ref).map((s) => s.ref)), decouvertes: [...tous().values()].filter((o) => o.type === 'decouverte'), rang: (t, id) => rangDe(trouver(t, id))?.e, tous: [...tous().values()], rangDe, faits: new Set(Object.keys(E.visites).filter((k) => k.startsWith('activite:')).map((k) => k.slice(9))), dernier: E.dernier, prevision: (j, p) => previsionDe(idRegion(p), j), classement };
 }
 // Le premier départ assez loin de la destination : ta position, la ville choisie, ou le point de départ du séjour.
 export function departPour(dest, km = 15) {

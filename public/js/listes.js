@@ -4,7 +4,8 @@ import { E, trouver, distance, qualite, ouvertMaintenant, RANGS, rangDe, notePer
 import { h, icone, nb, quand, capital } from './ui.js';
 import { fmtKm, fmtMin } from './geo.js';
 import { detour } from './score.js';
-import { photosDe, prixCourt, synthese, taille, VCOURT } from './decision.js';
+import { photosDe, prixCourt, synthese, enListe, taille, VCOURT } from './decision.js';
+import { signaleFerme } from './signaler.js';
 import { imageAmbiance, vignetteAmbiance } from './images.js';
 import { profil, toutPetit } from './profil.js';
 import { genre, service } from './genres.js';
@@ -25,6 +26,7 @@ const coeur = (o) => h`<button class="coeur ${E.favoris.has(o.cle) ? 'on' : ''}"
 // Deux étiquettes au plus, de la plus utile à la moins utile. Trop d'étiquettes, on n'en lit aucune.
 export function etiquettes(o, n = 2) {
   const ou = ['resto', 'decouverte', 'lieu'].includes(o.type) ? ouvertMaintenant(o) : null, l = [], r = rangDe(o);
+  if (signaleFerme(o.cle)) l.push(etat('mal', 'Fermé, selon toi')); if (o.perso) l.push(etat('', 'À toi'));
   if (ou === false) l.push(etat('mal', 'Fermé maintenant'));
   if (o.type === 'resto' && o.x.michelin) l.push(etat('mich', MICH[o.x.michelin]));
   if (r && !(o.x.michelin === 'etoile')) l.push(badge(o));
@@ -47,8 +49,8 @@ const GUIDE = ['activite', 'resto', 'plage'];
 export function ligne(o, plus, photo) {
   const s = synthese(o), g = GUIDE.includes(o.type), ph = g ? photosDe(o) : [], pc = GUIDE.includes(o.type) ? prixCourt(o) : null, vu = E.visites[o.cle] ? etat('', 'Déjà visité') : '';
   // Un lieu du guide a toujours sa grande image : la sienne, ou une photo d'ambiance qui le dit.
-  if (g) return h`<li class="carte-l"><button class="grande" data-a="fiche" data-v="${o.cle}"><span class="vue">${ph.length ? h`<img src="${taille(ph[0].url, 960)}" alt="${ph[0].legende ?? ''}" loading="lazy" data-cle="${o.cle}">` : imageAmbiance(o, { grand: true })}${tampon(s)}${ph.length > 1 ? h`<span class="compte">${icone('photo')}${ph.length}</span>` : ''}</span><span class="tx"><h3>${o.nom}</h3>${s ? h`<p>${s.p}</p>` : h`<p class="petit">${sousTitre(o)}</p>`}<p class="petit">${s ? `${sousTitre(o)}. ` : ''}${temps(o)}</p>${pc ? h`<p class="li-prix">${pc}</p>` : ''}${etiquettes(o)} ${vu} ${plus}</span></button>${coeur(o)}</li>`;
-  if (o.type === 'lieu') return h`<li class="carte-l"><button class="ligne ${photo ? '' : 'sans'}" data-a="fiche" data-v="${o.cle}">${photo ? vignetteAmbiance(o) : ''}<span><h3>${o.nom}</h3><p class="petit">${o.cat}. ${temps(o)}</p>${repere(o) ? h`<p class="mot">Dans les guides : ${repere(o).g.map(([n]) => n).join(', ')}</p>` : ''}${etiquettes(o)} ${vu} ${plus}</span></button></li>`;
+  if (g) return h`<li class="carte-l"><button class="grande" data-a="fiche" data-v="${o.cle}"><span class="vue">${ph.length ? h`<img src="${enListe(ph[0].url)}" alt="${ph[0].legende ?? ''}" loading="lazy" data-cle="${o.cle}">` : imageAmbiance(o, { grand: true })}${tampon(s)}${ph.length > 1 ? h`<span class="compte">${icone('photo')}${ph.length}</span>` : ''}</span><span class="tx"><h3>${o.nom}</h3>${s ? h`<p>${s.p}</p>` : h`<p class="petit">${sousTitre(o)}</p>`}<p class="petit">${s ? `${sousTitre(o)}. ` : ''}${temps(o)}</p>${pc ? h`<p class="li-prix">${pc}</p>` : ''}${etiquettes(o)} ${vu} ${plus}</span></button>${coeur(o)}</li>`;
+  if (o.type === 'lieu') return h`<li class="carte-l"><button class="ligne ${photo || photosDe(o).length ? '' : 'sans'}" data-a="fiche" data-v="${o.cle}">${photo || photosDe(o).length ? vignette(o) : ''}<span><h3>${o.nom}</h3><p class="petit">${o.cat}. ${temps(o)}</p>${o.x.mot ? h`<p class="mot">${o.x.mot}</p>` : ''}${repere(o) ? h`<p class="mot">Dans les guides : ${repere(o).g.map(([n]) => n).join(', ')}</p>` : ''}${etiquettes(o)} ${vu} ${plus}</span></button></li>`;
   return h`<li class="carte-l"><button class="ligne" data-a="fiche" data-v="${o.cle}">${vignette(o)}<span><h3>${o.nom}</h3><p class="petit">${sousTitre(o)}</p>${s ? h`<p class="mot">${s.p}</p>` : ''}<p class="petit">${temps(o)}</p>${etiquettes(o)} ${vu} ${plus}</span></button></li>`;
 }
 export const liste = (l, vide) => (l.length ? h`<ul class="liste">${l.map((o) => ligne(o))}</ul>` : h`<p class="vide">${vide}</p>`);
@@ -63,5 +65,5 @@ export const rail = (l) => h`<ul class="rail">${l}</ul>`;
 export function lignePlage(c, j = 0, i = 9) {
   const o = trouver('plage', c.plage.id), k = c.composantes, ph = photosDe(o)[0];
   const etiq = [c.plage.eauQualite?.v === false ? etat('mal', 'Eau déclarée non conforme') : '', badge(o), c.plage.auto ? etat('', 'Pas encore évaluée') : ''].filter((x) => x !== '').slice(0, 2), grand = i < 3;
-  return h`<div class="carte-l rang-p ${grand ? 'avec' : ''}">${grand ? h`<button class="grande tete" data-a="fiche" data-v="${o.cle}" data-j="${j}" aria-label="Voir ${c.plage.nom}" tabindex="-1"><span class="vue">${ph ? h`<img src="${taille(ph.url, 960)}" alt="${ph.legende ?? ''}" data-cle="${o.cle}">` : imageAmbiance(o, { grand: true })}</span></button>` : ''}<button class="plage ${grand ? 'suite' : 'photo'}" data-a="fiche" data-v="${o.cle}" data-j="${j}">${grand ? '' : vignette(o)}<span><h3>${c.plage.nom}</h3><p class="petit">${c.plage.region}, ${temps(o).toLowerCase()}</p><p class="petit">${c.vague == null ? (meteoEnRoute(c.plage.id) ? 'Prévisions en chargement' : 'Vagues non disponibles') : k.vagues.valeur}. Sargasses : ${k.sargasses ? k.sargasses.valeur.toLowerCase() : 'non vérifié'}.</p>${etiq}</span>${c.note == null ? h`<span class="n vide">${meteoEnRoute(c.plage.id) ? 'Note en calcul' : c.vague == null && D.erreurs.meteo ? 'Météo sans réponse' : 'Données insuffisantes'}</span>` : h`<span class="n" style="--n:${c.note}%" role="img" aria-label="${c.note} sur 100">${c.note}</span>`}</button>${grand ? coeur(o) : ''}</div>`;
+  return h`<div class="carte-l rang-p ${grand ? 'avec' : ''}">${grand ? h`<button class="grande tete" data-a="fiche" data-v="${o.cle}" data-j="${j}" aria-label="Voir ${c.plage.nom}" tabindex="-1"><span class="vue">${ph ? h`<img src="${enListe(ph.url)}" alt="${ph.legende ?? ''}" data-cle="${o.cle}">` : imageAmbiance(o, { grand: true })}</span></button>` : ''}<button class="plage ${grand ? 'suite' : 'photo'}" data-a="fiche" data-v="${o.cle}" data-j="${j}">${grand ? '' : vignette(o)}<span><h3>${c.plage.nom}</h3><p class="petit">${c.plage.region}, ${temps(o).toLowerCase()}</p><p class="petit">${c.vague == null ? (meteoEnRoute(c.plage.id) ? 'Prévisions en chargement' : 'Vagues non disponibles') : k.vagues.valeur}. Sargasses : ${k.sargasses ? k.sargasses.valeur.toLowerCase() : 'non vérifié'}.</p>${etiq}</span>${c.note == null ? h`<span class="n vide">${meteoEnRoute(c.plage.id) ? 'Note en calcul' : c.vague == null && D.erreurs.meteo ? 'Météo sans réponse' : 'Données insuffisantes'}</span>` : h`<span class="n" style="--n:${c.note}%" role="img" aria-label="${c.note} sur 100">${c.note}</span>`}</button>${grand ? coeur(o) : ''}</div>`;
 }

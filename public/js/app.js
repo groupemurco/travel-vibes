@@ -4,7 +4,7 @@ import { E, sauver, position, region, tous, trouver, contexte, consolider, coutF
 import { suivreVersion } from './version.js';
 import { ouvrirGoogle, regler, reglerCle, garderTrouvaille, trouvailles } from './google.js';
 import { chercherAutour, decouvrir, ouvrirTrouvaille, voirAutour, autourArrive } from './decouvrir.js';
-import { h, $, icone, feuille, fermer, preparerFeuille, tete, dire, nb, capital, jourLong } from './ui.js';
+import { h, $, icone, feuille, feuilleOuverte, fermer, preparerFeuille, tete, dire, nb, capital, jourLong } from './ui.js';
 import { ETATS, REGIONS, regionDe, fmtKm, fuseau, distanceKm } from './geo.js';
 import { repondre, itineraire } from './assistant.js';
 import { chercherVilles } from './villes.js';
@@ -24,6 +24,8 @@ import { allerSection, cartesArrivees, meteoArrivee, ouvrirFiche } from './fiche
 import * as C from './carte.js';
 import { NIVEAUX } from './score.js';
 import { evenementDe, ouvrirEvenement } from './agenda.js';
+import { ajouterPhotos, chargerPhotos, nbPhotos, photosDeMoi, rentrerPhotos, retirerPhoto, sortirPhotos } from './mesphotos.js';
+import { reglerPhotos } from './reseau.js';
 
 const VUES = { accueil, chercher: recherche, destination: V.destination, explorer: V.explorer, carte: V.surcarte, plages: V.plages, activites: V.activites, restos: V.restos, commerces: V.commerces, reservables: V.reservables, decouvrir: () => decouvrir(V.segments), plan: V.plan, pratique: V.pratique, assistant: V.assistant };
 const ONG = [['accueil', 'Accueil'], ['carte', 'Carte'], ['explorer', 'Explorer'], ['plan', 'Planifier'], ['pratique', 'Pratique']];
@@ -34,12 +36,15 @@ let courante = null, cible = null; // cible : section à garder à l'écran pend
 const fiche = (cle, j = 0) => { const o = tous().get(cle); if (o) ouvrirFiche(o, +j); else dire('Ce lieu n’est plus dans les données.'); };
 
 const RANGS_H = 'main .puces, main .cartes, main .rail';
-function dessiner(haut = false) {
+let peint = '';
+function dessiner(haut = false, auto = false) {
   const p = page(), pos = position();
   $('#entete').innerHTML = h`<button class="ou" data-a="lieu" aria-label="Autour de ${pos.nom}. ${pos.note}. Changer"><span>${pos.gps ? 'Autour de toi' : 'Autour de'}</span><b>${pos.nom}${icone('fleche')}</b></button><button class="loupe" data-a="aller" data-v="chercher">${icone('loupe')}<span>Chercher, demander</span></button><button class="rond sos" data-a="sos" aria-label="Urgences">SOS</button>`;
   $('#onglets').innerHTML = h`${ONG.map(([v, t]) => { const on = v === p || (v === 'explorer' && EXP.includes(p)); return h`<button data-a="aller" data-v="${v}" ${on ? h`aria-current="page"` : ''}>${icone(v)}${t}</button>`; })}`;
   const y = scrollY, defil = [...document.querySelectorAll(RANGS_H)].map((e) => e.scrollLeft), ouverts = [...document.querySelectorAll('main details')].map((d) => d.open);
-  $('#vue').innerHTML = VUES[p]();
+  const page1 = String(VUES[p]()), pareil = auto && !haut && courante === p && page1 === peint; // Une donnée relue sans changement ne redessine rien : la page ne tremble pas et la pile s'use moins.
+  if (pareil) { if (p === 'carte') C.majCarte(); chargerMeteo(); return; }
+  peint = page1; $('#vue').innerHTML = page1;
   document.body.dataset.page = p;
   if (p === 'carte') { C.montrerCarte(apercu); if (choisie) apercu(choisie); } else { choisie = null; C.cacherCarte(); }
   if (haut || courante !== p) scrollTo(0, 0); else { document.querySelectorAll(RANGS_H).forEach((e, i) => { e.scrollLeft = defil[i] ?? 0; }); document.querySelectorAll('main details').forEach((d, i) => { d.open = ouverts[i] ?? false; }); scrollTo(0, y); }
@@ -50,6 +55,7 @@ function dessiner(haut = false) {
 // Demande la météo qui manque à l'écran : une autre région, un rayon plus large, toute la péninsule.
 let voulue = null; // Une plage ouverte loin d'ici demande aussi sa prévision.
 document.addEventListener('meteo-voulue', (e) => { voulue = e.detail; chargerMeteo(); });
+document.addEventListener('endroit-ici', (e) => carnet((m) => m.formEndroit({ p: e.detail, note: 'Position prise là où tu as appuyé sur la carte.' })));
 let relance = 0; // Après un refus ou une coupure, un seul nouvel essai est programmé à la fois.
 function chargerMeteo(force = false) { const r = E.f.rp; return majMeteo(position(), (x) => x.id === voulue || page() === 'plages' && (r === '*' || (r && D.plages.find((y) => y.id === x.id)?.region === r)), force).then((ok) => { if (ok) { rafraichir(); meteoArrivee(); if (voulue) chargerMeteo(); } return ok; }).catch(() => { rafraichirErreur(); meteoArrivee(true); clearTimeout(relance); relance = setTimeout(() => { if (!document.hidden) chargerMeteo(); }, 185e3); return false; }); }
 // Si le service hébergé n'a pas pu traduire un titre, le téléphone essaie une fois et garde le résultat.
@@ -63,7 +69,7 @@ let erreurVue = false; const rafraichirErreur = () => { if (!erreurVue) { erreur
 // Ne remplace pas l'écran pendant une saisie.
 // Un réaffichage pendant que le doigt touche l'écran ferait disparaître le bouton visé : il attend que le doigt se lève.
 let doigt = false, retenu = false;
-const rafraichir = () => { if (doigt) { retenu = true; return; } const a = document.activeElement; if (!(a?.matches?.('main input, main textarea, main select'))) dessiner(); };
+const rafraichir = () => { if (doigt) { retenu = true; return; } const a = document.activeElement; if (!(a?.matches?.('main input, main textarea, main select'))) dessiner(false, true); };
 const aller = async (v) => { await fermer(); if (page() === v) dessiner(true); else location.hash = v; if (v === 'chercher') setTimeout(() => $('main input[type=search]')?.focus({ preventScroll: true }), 40); };
 
 // Un point touché sur la carte montre d'abord un aperçu : la carte reste visible.
@@ -74,7 +80,7 @@ function apercu(cle) {
 }
 // Ces deux écrans se chargent au premier toucher : l'accueil reste rapide, et le mode hors ligne les garde aussi.
 const plusTard = (charger) => (f) => charger().then(f, () => dire('Cette page ne s’ouvre pas. Vérifie ta connexion, puis réessaie.')); // Seul le chargement est excusé : une vraie erreur reste visible.
-const comparaison = plusTard(() => import('./comparer.js')), chemin = plusTard(() => import('./chemin.js'));
+const comparaison = plusTard(() => import('./comparer.js')), chemin = plusTard(() => import('./chemin.js')), carnet = plusTard(() => import('./carnet.js'));
 function demander(q) {
   q = q.trim().slice(0, 300); if (!q) return;
   E.conv.push({ q }, { r: repondre(q, contexte()) }); E.conv = E.conv.slice(-20);
@@ -121,7 +127,7 @@ function formDepense(d) {
     <div class="deux"><label class="champ">Pour<select name="poste">${o(Object.entries(POSTES), x.poste)}</select></label><label class="champ">Jour<input type="date" name="date" required value="${x.date}"></label></div><label class="champ">Note, facultative<input name="note" maxlength="80" value="${x.note}"></label><button class="btn">Enregistrer</button></form>${d ? h`<button class="btn doux" data-a="effacerDepense" data-v="${d.id}">Effacer cette dépense</button>` : ''}</div>`, 'Dépense');
 }
 async function partager(contenu, nom, type, secours) {
-  const f = new File([contenu], nom, { type });
+  const f = new File([].concat(contenu), nom, { type });
   if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const u = URL.createObjectURL(f), a = Object.assign(document.createElement('a'), { href: u, download: nom }); a.click(); setTimeout(() => URL.revokeObjectURL(u), 30000); dire(secours);
 }
@@ -144,7 +150,7 @@ function feuilleFiltres() {
 function feuilleItineraire() {
   feuille(h`<div class="fiche">${tete('Créer un itinéraire', 'Une sortie le matin, la sieste, puis une plus courte.')}<form class="pile" data-f="itineraire"><label class="champ">Région<select name="r">${V.optRegions(region())}</select></label><div class="deux"><label class="champ">Premier jour<input type="date" name="d" required min="${isoJour(0)}" value="${isoJour(1)}"></label><label class="champ">Durée<select name="n">${[1, 2, 3, 4, 5].map((n) => h`<option value="${n}" ${n === 3 ? h`selected` : ''}>${n} jour${n > 1 ? 's' : ''}</option>`)}</select></label></div><button class="btn">Proposer un itinéraire</button></form></div>`, 'Itinéraire');
 }
-const enr = (msg, ...k) => { const ok = sauver(...k); if (k.some((x) => x === 'favoris' || x === 'visites' || x === 'notes')) consolider(); dire(ok ? msg : 'Enregistrement impossible : la mémoire de l’appareil est pleine.'); };
+const enr = (msg, ...k) => { const ok = sauver(...k); if (k.some((x) => ['favoris', 'visites', 'notes', 'signalements'].includes(x))) consolider(); dire(ok ? msg : 'Enregistrement impossible : la mémoire de l’appareil est pleine.'); };
 
 // Une destination choisie s'ouvre tout de suite, sauf depuis la carte qui se déplace elle-même.
 const voirDestination = () => { if (page() === 'carte') dessiner(true); else aller('destination'); };
@@ -171,7 +177,7 @@ const A = {
   evenement: ouvrirEvenement,
   planifierEvt: (v) => { const e = evenementDe(v), z = e.lat == null ? DESTINATION.fuseau : fuseau(e); brouillon = { id: uid(), titre: e.nom, date: e.date, heure: e.heure ?? '18:00', minutes: 120, lat: e.lat, lon: e.lon, lieu: e.region ? `${e.lieu}, ${e.region}` : e.lieu, budget: '', rappel: 120, reservation: '', note: e.sur ? '' : 'Date à confirmer', apporter: [], ...(z !== DESTINATION.fuseau && { fuseau: z }), nouveau: true }; formSortie(brouillon); },
   copierPosition: async (v) => { try { await navigator.clipboard.writeText(emplacement(tous().get(v)).copie); dire('Copié. Colle-le dans la recherche de ton GPS.'); } catch { dire('La copie n’est pas permise ici. Garde le doigt sur la position pour la sélectionner.'); } },
-  partager: async (v) => { const o = tous().get(v), url = `${location.origin}${location.pathname}?lieu=${encodeURIComponent(v)}`; try { if (navigator.share) await navigator.share({ title: o.nom, text: `${o.nom}, ${o.region ?? ''}`, url }); else { await navigator.clipboard.writeText(url); dire('Lien copié.'); } } catch (e) { if (e.name !== 'AbortError') dire('Le partage n’est pas disponible ici.'); } },
+  partager: async (v) => { const o = tous().get(v), url = o.perso ? `https://www.google.com/maps/search/?api=1&query=${o.lat},${o.lon}` : `${location.origin}${location.pathname}?lieu=${encodeURIComponent(v)}`; try { if (navigator.share) await navigator.share({ title: o.nom, text: `${o.nom}, ${o.region ?? ''}`, url }); else { await navigator.clipboard.writeText(url); dire('Lien copié.'); } } catch (e) { if (e.name !== 'AbortError') dire('Le partage n’est pas disponible ici.'); } },
   profil: () => feuille(formProfil, 'Profil'),
   pas: (v) => { const [k, n] = v.split('|'), p = profil(); reglerProfil(k === 'adultes' ? { adultes: p.adultes + +n } : { enfants: +n > 0 ? [...p.enfants, 2] : p.enfants.slice(0, -1) }); feuille(formProfil, 'Profil'); },
   gout: (v) => { const g = profil().gouts; reglerProfil({ gouts: g.includes(v) ? g.filter((x) => x !== v) : [...g, v] }); feuille(formProfil, 'Profil'); },
@@ -203,7 +209,17 @@ const A = {
   google: (v, b) => ouvrirGoogle(tous().get(v), b),
   autour: (v) => voirAutour(v), googleAutour: (v) => chercherAutour(...v.split('|')), googleLieu: ouvrirTrouvaille, googleRayon: (v) => { E.f.gkm = v; dessiner(); },
   googleRetirer: () => { reglerCle(null); dire('Clé retirée de cet appareil.'); dessiner(); },
-  exporter: () => partager(JSON.stringify({ guide: 1, profil: profil(), date: new Date().toISOString(), favoris: [...E.favoris], visites: E.visites, observations: E.observations, sorties: E.sorties, depenses: E.depenses, notes: E.notes, souvenirs: E.souvenirs, listes: E.listes, maison: E.maison, trouvailles: trouvailles() }), `travel-vibes-${isoJour(0)}.json`, 'application/json', 'Copie enregistrée dans tes téléchargements.'),
+  signaler: (v) => carnet((m) => m.formSignaler(tous().get(v))), envoyerSignalement: (v) => carnet((m) => m.merci(v)),
+  retirerSignalement: (v) => { delete E.signalements[v]; enr('Signalement retiré.', 'signalements'); if ($('#feuille').open) fiche(v); dessiner(); },
+  partagerSignalement: (v) => carnet(async (m) => { const t = m.texteSignalement(v); try { if (navigator.share) await navigator.share({ title: 'Correction pour Travel Vibes', text: t }); else { await navigator.clipboard.writeText(t); dire('Texte copié. Colle-le où tu veux.'); } } catch (e) { if (e.name !== 'AbortError') dire('Le partage n’est pas disponible ici.'); } }),
+  endroit: (v) => carnet((m) => m.formEndroit({ id: v })),
+  ouCarte: () => carnet((m) => { const c = C.carte?.getCenter(); if (c) m.poserPosition({ lat: c.lat, lon: c.lng }, 'Position prise au centre de la carte.'); }),
+  ouGps: () => carnet((m) => { const z = $('#ouDit'); if (E.gps?.precision < 60) { m.poserPosition(E.gps, `Position trouvée, à ${Math.max(1, Math.round(E.gps.precision))} m près.`); return; } z.textContent = 'Recherche de ta position…'; navigator.geolocation?.getCurrentPosition((p) => m.poserPosition({ lat: p.coords.latitude, lon: p.coords.longitude }, `Position trouvée, à ${Math.max(1, Math.round(p.coords.accuracy))} m près.`), () => { z.textContent = 'Position introuvable. Vérifie que la localisation est permise, ou colle les coordonnées.'; }, { enableHighAccuracy: true, timeout: 15000 }); }),
+  effacerEndroit: (v, b) => { if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = 'Toucher encore pour effacer, avec ses photos'; return; } carnet(async (m) => { await m.effacerEndroit(v); await fermer(); dire('Endroit effacé.'); dessiner(); }); },
+  retirerPhoto: async (v, b) => { if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = 'Toucher encore pour effacer'; return; } const cle = await retirerPhoto(v); dire('Photo effacée.'); await fermer(); dessiner(); if (cle) fiche(cle); },
+  photos: (v) => { reglerPhotos(v); dessiner(); },
+  photosRegion: (v, b) => carnet(async (m) => { const z = $('#phl'); if (!navigator.serviceWorker?.controller) { z.textContent = 'Ouvre l’application une deuxième fois, puis réessaie : l’accès hors ligne se met en place.'; return; } b.disabled = true; const r = await m.telechargerPhotos((i, n) => { z.textContent = `${i} photos sur ${n}…`; }); z.textContent = r.ok === r.n ? `${r.n} photos gardées. Elles s’ouvrent maintenant sans réseau.` : `${r.ok} photos gardées sur ${r.n}. Réessaie avec une meilleure connexion.`; b.disabled = false; }),
+  exporter: async () => partager(((s, p) => (p.length ? [s.slice(0, -1), ',"photos":[', p.join(','), ']}'] : [s]))(JSON.stringify({ perso: E.perso, signalements: E.signalements, guide: 1, profil: profil(), date: new Date().toISOString(), favoris: [...E.favoris], visites: E.visites, observations: E.observations, sorties: E.sorties, depenses: E.depenses, notes: E.notes, souvenirs: E.souvenirs, listes: E.listes, maison: E.maison, trouvailles: trouvailles() }), await sortirPhotos().catch(() => [])), `travel-vibes-${isoJour(0)}.json`, 'application/json', 'Copie enregistrée dans tes téléchargements.'),
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a]?.(b.dataset.v, b); else if (e.target.id === 'feuille') fermer(); });
 document.addEventListener('toggle', (e) => { if (e.target.dataset?.garder) E.f[e.target.dataset.garder] = e.target.open; }, true);
@@ -216,11 +232,15 @@ function montrerVilles(q) {
 }
 let attente = 0;
 document.addEventListener('input', (e) => { const c = e.target.dataset.c; if (c === 'ville') { montrerVilles(e.target.value); return; } if (c === 'chercher') { E.q = e.target.value; clearTimeout(attente); attente = setTimeout(() => { const z = $('#resultats'); if (z) z.innerHTML = resultats(E.q); }, 90); return; } if (c !== 'mxn' && c !== 'cad') return; const n = nombre(e.target.value), t = D.taux.mxnParCad; $(c === 'mxn' ? '#cad' : '#mxn').value = Number.isFinite(n) ? nb(c === 'mxn' ? n / t : n * t, 2) : ''; });
-document.addEventListener('change', async (e) => {
+const changer = async (e) => {
   const { c, k, i } = e.target.dataset, v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
   if (c === 'googleTel') { regler({ tel: +v }); dessiner(); } else if (c === 'googleAuto') { regler({ auto: v }); dessiner(); } else if (c === 'age') { reglerProfil({ enfants: profil().enfants.map((a, n) => (n === +i ? +v : a)) }); dire(`Noté : ${texteAge(+v)}.`); } else if (c === 'rythme') reglerProfil({ rythme: v });
   else if (c === 'f') { E.f[k] = v; dessiner(); } else if (c === 'filtre') { E.filtres[k] = typeof v === 'boolean' ? v : +v; dessiner(); }
   else if (c === 'journee') reglerJournee(k, v);
+  else if (c === 'photo') {
+    const l = [...e.target.files]; if (!l.length) return; dire(l.length > 1 ? `Ajout de ${l.length} photos…` : 'Ajout de la photo…');
+    try { const { n, rate } = await ajouterPhotos(k, l); consolider(); dire(n ? `${n > 1 ? `${n} photos ajoutées` : 'Photo ajoutée'}${rate ? `, ${rate} illisible${rate > 1 ? 's' : ''}` : ''}.` : 'Ce fichier n’est pas une photo lisible.'); if (n && $('#feuille').open) { fiche(k); const d = $('#feuille'), z = $('.bande', d); d.scrollTop = 0; if (z) z.scrollLeft = z.scrollWidth; } dessiner(); } catch { dire('Enregistrement impossible : la mémoire de l’appareil est pleine.'); }
+  }
   else if (c === 'idee') { E.idee = { ...E.idee, [k]: +v }; if (k !== 'jour') { const { jour, ...g } = E.idee; E.idee = g; sauver('idee'); if (jour != null) E.idee.jour = jour; } dessiner(); }
   else if (c === 'liste') { E.listes[k][i].ok = v; sauver('listes'); dessiner(); }
   else if (c === 'pret') { E.sorties.find((s) => s.id === k).apporter[i].ok = v; sauver('sorties'); e.target.parentElement.classList.toggle('fait', v); dessiner(); }
@@ -228,20 +248,26 @@ document.addEventListener('change', async (e) => {
     try {
       const j = JSON.parse(await e.target.files[0].text()); if (j.guide !== 1 || !Array.isArray(j.favoris) || !Array.isArray(j.sorties)) throw new Error();
       const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
-      j.favoris.forEach((x) => E.favoris.add(String(x))); Object.assign(E.visites, obj(j.visites)); Object.assign(E.notes, obj(j.notes)); for (const [c, s] of Object.entries(obj(j.souvenirs))) if (s && typeof s.n === 'string' && Number.isFinite(s.y) && Number.isFinite(s.x)) E.souvenirs[c] ??= s; reindexer();
+      j.favoris.forEach((x) => E.favoris.add(String(x))); Object.assign(E.visites, obj(j.visites)); Object.assign(E.notes, obj(j.notes)); for (const [c, s] of Object.entries(obj(j.signalements))) if (Array.isArray(s?.q) && typeof s.t === 'string' && typeof s.nom === 'string') E.signalements[c] ??= s;
+      const miens = new Set(E.perso.map((x) => x.id)); E.perso.push(...(Array.isArray(j.perso) ? j.perso : []).filter((x) => typeof x?.id === 'string' && typeof x.nom === 'string' && Number.isFinite(x.lat) && Number.isFinite(x.lon) && !miens.has(x.id)).map((x) => ({ id: x.id, nom: x.nom, c: String(x.c ?? 'autre'), lat: x.lat, lon: x.lon, t: String(x.t ?? ''), date: String(x.date ?? isoJour(0)) }))); await rentrerPhotos(j.photos); for (const [c, s] of Object.entries(obj(j.souvenirs))) if (s && typeof s.n === 'string' && Number.isFinite(s.y) && Number.isFinite(s.x)) E.souvenirs[c] ??= s; reindexer();
       const ids = new Set(E.sorties.map((s) => s.id)); E.sorties.push(...j.sorties.filter((s) => s?.id && !ids.has(s.id) && /^\d{4}-\d{2}-\d{2}$/.test(s.date)));
       const dep = new Set(E.depenses.map((d) => d.id)); E.depenses.push(...relireDepenses(j.depenses).filter((d) => !dep.has(d.id))); sauver('depenses');
       E.observations = Array.isArray(j.observations) ? j.observations : E.observations; E.listes = j.listes ?? E.listes; E.maison = E.maison ?? j.maison ?? null; for (const x of Array.isArray(j.trouvailles) ? j.trouvailles : []) if (typeof x?.id === 'string' && typeof x.nom === 'string' && !trouvailles().some((y) => y.id === x.id)) garderTrouvaille(x.id, x.nom); if (j.profil) reglerProfil(profilPropre(j.profil));
-      enr('Données restaurées.', 'favoris', 'visites', 'notes', 'sorties', 'observations', 'listes', 'maison'); dessiner();
+      enr('Données restaurées.', 'favoris', 'visites', 'notes', 'perso', 'signalements', 'sorties', 'observations', 'listes', 'maison'); dessiner();
     } catch { dire('Ce fichier n’est pas une sauvegarde du guide.'); }
   }
-});
+};
+document.addEventListener('change', changer);
+// Pendant qu'on choisit un fichier, l'écran peut se redessiner. Le champ détaché garde quand même le choix.
+document.addEventListener('click', (e) => { const i = e.target; if (i.type === 'file' && !i.suivi) { i.suivi = true; i.addEventListener('change', (x) => { if (!i.isConnected) changer(x); }); } }, true);
 document.addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f, e.submitter)), n = f.dataset.f;
   if (n === 'demander') { document.activeElement?.blur(); demander(d.q); f.reset(); }
   else if (n === 'google') { reglerCle(d.cle.trim()); f.reset(); dire('Activé. La note et les heures de Google s’ouvrent maintenant dans les fiches.'); dessiner(); }
   else if (n === 'autour') { document.activeElement?.blur(); if (d.q.trim()) voirAutour(null, d.q.trim().replaceAll('|', ' ')); }
   else if (n === 'liste') { if (d.t.trim()) { E.listes[f.dataset.k].push({ t: d.t.trim(), ok: false }); sauver('listes'); document.activeElement?.blur(); dessiner(); } }
+  else if (n === 'signaler') carnet((m) => { const r = m.garderSignalement(f.dataset.k, new FormData(f).getAll('q'), d.t); if (r === false) return; if (!r) { dire('Enregistrement impossible : la mémoire de l’appareil est pleine.'); return; } consolider(); dessiner(); m.merci(f.dataset.k); });
+  else if (n === 'endroit') carnet((m) => { const x = m.garderEndroit(f.dataset.k, d, uid()); if (!x) return; enr(f.dataset.k ? 'Endroit modifié.' : 'Ajouté. Il est sur ta carte et dans la recherche.', 'perso'); dessiner(); fiche(`perso:${x.id}`); });
   else if (n === 'note') { E.notes[f.dataset.k] = { ...(d.f && { f: +d.f }), ...(d.p && { p: +d.p }), ...(d.q && { q: +d.q }), t: d.t, date: isoJour(0) }; enr('Ta note est enregistrée.', 'notes'); fermer(); dessiner(); }
   else if (n === 'depense') { const id = f.dataset.k, anc = E.depenses.find((y) => y.id === id), x = depense({ ...d, id: id || uid() }, anc?.taux ?? D.taux?.mxnParCad); if (!x) { dire('Écris un montant plus grand que zéro.'); return; } E.depenses = [...E.depenses.filter((y) => y.id !== id), x]; enr('Dépense enregistrée.', 'depenses'); fermer(); dessiner(); }
   else if (n === 'sortie') {
@@ -289,6 +315,7 @@ async function actualiser(force = false) {
   const r = await Promise.allSettled([chargerMeteo(force), majHeures(position()), Date.now() - Date.parse(D.taux?.maj ?? 0) > 12 * 36e5 ? majTaux() : false]);
   if (r.some((x) => x.status === 'rejected' || x.value !== false)) rafraichir();
 }
+const souffle = () => new Promise((r) => setTimeout(r)); // Rend la main au doigt entre deux gros calculs.
 async function demarrer() {
   const idees = lienRecu();
   try { await chargerBase(); } catch { $('#vue').innerHTML = h`<div class="bloc pile"><h1>Le guide n’a pas pu s’ouvrir</h1><p>Vérifie ta connexion, puis réessaie. Après une première ouverture, il fonctionne aussi hors ligne.</p><button class="btn">Réessayer</button></div>`; $('#vue .btn').onclick = () => location.reload(); return; }
@@ -299,7 +326,7 @@ async function demarrer() {
   // Les vignettes plus bas laissent d'abord passer la grande photo.
   const vignettes = () => { D.images = true; document.querySelectorAll('img[data-plus]').forEach((i) => { i.src = i.dataset.plus; }); };
   const pret = partage || idees || page() !== 'accueil' ? Promise.resolve() : Promise.race([direct.then(meteoEnVol).then(photo), new Promise((r) => setTimeout(r, 2500))]);
-  pret.then(vignettes); pret.then(chargerReste).then(() => { reindexer(); consolider(); rafraichir(); cartesArrivees(); autourArrive(); creditArrive(); if (partage && !$('#feuille').open) fiche(partage); if (idees === 'illisible') lienAbime(); else if (idees) montrerPartage(idees); }).catch(() => {});
+  pret.then(vignettes); pret.then(chargerPhotos).then(() => { const k = feuilleOuverte(); if (photosDeMoi(k).length) fiche(k); if (nbPhotos()) rafraichir(); }); pret.then(() => Promise.all([chargerReste(), chargerPhotos()])).then(() => { reindexer(); tous(); return souffle(); }).then(() => { consolider(); return souffle(); }).then(() => { rafraichir(); cartesArrivees(); autourArrive(); creditArrive(); if (partage && !$('#feuille').open) fiche(partage); if (idees === 'illisible') lienAbime(); else if (idees) montrerPartage(idees); }).catch(() => {});
   if (partage && tous().has(partage)) fiche(partage);
   const perm = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
   if (perm?.state === 'granted') demarrerGps();

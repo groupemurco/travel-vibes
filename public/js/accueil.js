@@ -1,4 +1,5 @@
 // Premier écran, recherche et réglage du voyage.
+import { signaleFerme } from './signaler.js';
 import { DESTINATION } from './destination.js';
 import { D, previsionDe } from './donnees.js';
 import { E, position, idRegion, tous, trouver, classement, contexte, distance, qualite, rangDe, notePerso, recents } from './etat.js';
@@ -53,7 +54,7 @@ export function accueil() {
   const ctx = contexte(), pos = ctx.pos, proches = classement(0).filter((c) => c.note != null).map((c) => ({ c, t: trajet(pos, c.plage) })).filter((x) => !x.t.traversier && x.t.auto <= 60).map((x) => x.c);
   const b = proches[0], k = b?.composantes, now = local(new Date(), DESTINATION.fuseau);
   const heures = (D.heures?.h ?? []).filter((x) => x.t >= `${now.iso}T${String(now.heure).padStart(2, '0')}`).slice(0, 12);
-  const rest = [...tous().values()].filter((o) => o.type === 'resto' && !(toutPetit() && o.x.enfant === 'non') && !distance(o).traversier && distance(o).auto <= 30).sort((x, y) => detour(y.x).note - detour(x.x).note).slice(0, 6), osm = rest.length < 3 ? procheDe(['resto'], 3 - rest.length) : [];
+  const rest = [...tous().values()].filter((o) => o.type === 'resto' && !(toutPetit() && o.x.enfant === 'non') && !signaleFerme(o.cle) && !distance(o).traversier && distance(o).auto <= 30).sort((x, y) => detour(y.x).note - detour(x.x).note).slice(0, 6), osm = rest.length < 3 ? procheDe(['resto'], 3 - rest.length) : [];
   const suite = E.sorties.filter((s) => s.date >= now.iso).sort((x, y) => (x.date + x.heure).localeCompare(y.date + y.heure)).slice(0, 2);
   // Copie légère servie par le guide quand elle existe : elle arrive deux fois plus vite que l'original.
   const o = b && trouver('plage', b.plage.id), ph = b && photosDe(o)[0], locale = ph && D.heros?.find((x) => x === hache(ph.url));

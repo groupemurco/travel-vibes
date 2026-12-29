@@ -45,7 +45,7 @@ test('le budget est respecté et un prix inconnu est avoué', () => {
 });
 test('orage : aucune plage ; tout-petit : aucune activité interdite', () => {
   const j = composer(ctx({ prevision: () => ({ pluie: 90, code: 95, tmax: 27 }) }), {}); assert.ok(!j.etapes.some((e) => e.type === 'plage'));
-  for (const r of REGIONS) for (const e of composer(ctx({ pos: r }), {}).etapes) if (e.type === 'activite') { const a = C.activites.find((x) => x.id === e.id); assert.ok(a.ageMin == null || a.ageMin <= 2.5, a.id); }
+  for (const r of REGIONS) for (const e of composer(ctx({ pos: r }), {}).etapes) if (e.type === 'activite') { const a = C.activites.find((x) => x.id === e.id); assert.ok(+(a.ageMin?.v.match(/^(\d+) ans/)?.[1] ?? 0) <= 2.5 && a.enfant.v !== 'non', a.id); }
 });
 test('changer une étape garde les autres', () => {
   const a = composer(ctx(), {}), s1 = a.etapes.find((e) => e.slot === 's1'), midi = a.etapes.find((e) => e.slot === 'midi');

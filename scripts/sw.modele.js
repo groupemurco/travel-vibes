@@ -21,7 +21,7 @@ async function cacheDabord(req, cle, nom, max) {
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET') return;
   if (u.origin === location.origin) {
-    if (u.pathname.includes('/photos/')) e.respondWith(cacheDabord(e.request, e.request.url, PHOTOS, 600));
+    if (u.pathname.includes('/photos/')) e.respondWith(cacheDabord(e.request, e.request.url, PHOTOS, 1500));
     else if (u.pathname.includes('/data/')) e.respondWith(reseauDabord(e.request, DONNEES, 4000));
     else if (e.request.mode === 'navigate' && !u.pathname.endsWith('/google.html')) e.respondWith(caches.match('./', { cacheName: C }).then((r) => r ?? fetch(e.request)));
     else e.respondWith(caches.match(e.request, { cacheName: C }).then((r) => r ?? fetch(e.request)));
