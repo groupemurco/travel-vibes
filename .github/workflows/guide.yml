@@ -29,6 +29,7 @@ jobs:
           node scripts/collecte.mjs fiches || echo "::warning::Vérification des fiches incomplète"
           node scripts/collecte.mjs reperage || echo "::warning::Nouvelles tables et sorties non cherchées"
           node scripts/collecte.mjs syntheses || echo "::warning::Sources des avis non relues"
+      - run: node scripts/matin.mjs || echo "::warning::Mot du matin non calculé"
       - run: node scripts/couverture.mjs || echo "::warning::Couverture non mesurée"
       - run: npm test
       - run: node scripts/version.mjs

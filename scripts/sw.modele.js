@@ -31,3 +31,13 @@ self.addEventListener('fetch', (e) => {
     else e.respondWith(reseauDabord(e.request, TUILES, 3000));
   } else if (/(upload|thumb)\.wikimedia\.org$/.test(u.host)) e.respondWith(cacheDabord(e.request, e.request.url, PHOTOS, 600));
 });
+// Le rappel du matin. Android réveille ce fichier quand il veut : on n'affiche rien hors de la matinée, ni deux fois le même jour.
+self.addEventListener('periodicsync', (e) => { if (e.tag === 'matin') e.waitUntil(matin()); });
+async function matin(t = Date.now()) {
+  const c = await caches.open(DONNEES), r = await (await c.match('local/rappel.json'))?.json(); if (!r?.region) return;
+  const d = new Date(t - 5 * 36e5), jour = d.toISOString().slice(0, 10), heure = d.getUTCHours(); if (heure < 6 || heure >= 14 || r.vu === jour) return;
+  const x = (await (await fetch('data/matin.json', { cache: 'no-store' })).json()).jours?.[jour]?.[r.region]; if (!x) return;
+  await self.registration.showNotification(x.titre, { body: x.texte, icon: 'icons/192.png', tag: 'matin', lang: 'fr-CA', data: x.cle ? `./?lieu=${encodeURIComponent(x.cle)}` : './' });
+  await c.put('local/rappel.json', new Response(JSON.stringify({ ...r, vu: jour })));
+}
+self.addEventListener('notificationclick', (e) => { e.notification.close(); e.waitUntil(self.clients.openWindow(e.notification.data ?? './')); });

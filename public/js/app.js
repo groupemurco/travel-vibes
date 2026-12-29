@@ -1,12 +1,12 @@
 import { DESTINATION } from './destination.js';
-import { D, chargerBase, chargerReste, majMeteo, majHeures, majTaux, meteoEnVol, isoJour, relire, traduire } from './donnees.js';
+import { D, garder, chargerBase, chargerReste, majMeteo, majHeures, majTaux, meteoEnVol, isoJour, relire, traduire } from './donnees.js';
 import { E, sauver, position, region, tous, trouver, contexte, consolider, coutFamille, reindexer, nbFiltres, RAPIDES } from './etat.js';
 import { suivreVersion } from './version.js';
 import { ouvrirGoogle, regler, reglerCle, garderTrouvaille, trouvailles } from './google.js';
 import { chercherAutour, decouvrir, ouvrirTrouvaille, voirAutour, autourArrive } from './decouvrir.js';
 import { h, $, icone, feuille, feuilleOuverte, fermer, preparerFeuille, tete, dire, nb, capital, jourLong } from './ui.js';
 import { ETATS, REGIONS, regionDe, fmtKm, fuseau, distanceKm } from './geo.js';
-import { repondre, itineraire } from './assistant.js';
+import { norm, repondre, itineraire } from './assistant.js';
 import { chercherVilles } from './villes.js';
 import { versIcs } from './ics.js';
 import * as V from './vues.js';
@@ -28,7 +28,9 @@ import { evenementDe, ouvrirEvenement } from './agenda.js';
 import { ajouterPhotos, chargerPhotos, nbPhotos, photosDeMoi, rentrerPhotos, retirerPhoto, sortirPhotos } from './mesphotos.js';
 import { reglerPhotos } from './reseau.js';
 
-const VUES = { accueil, chercher: recherche, destination: V.destination, explorer: V.explorer, carte: V.surcarte, plages: V.plages, activites: V.activites, restos: V.restos, commerces: V.commerces, reservables: V.reservables, decouvrir: () => decouvrir(V.segments), plan: V.plan, pratique: V.pratique, assistant: V.assistant };
+let toi = null; // « Pour toi » arrive au premier toucher, puis reste en mémoire.
+function pageToi() { if (toi) return toi.vue(); pourtoi((m) => { toi = m; if (page() === 'pourtoi') dessiner(); }); return h`<p class="attente" role="status">Le guide prépare tes idées…</p>`; }
+const VUES = { accueil, chercher: recherche, destination: V.destination, explorer: V.explorer, carte: V.surcarte, plages: V.plages, activites: V.activites, restos: V.restos, commerces: V.commerces, reservables: V.reservables, decouvrir: () => decouvrir(V.segments), plan: V.plan, pratique: V.pratique, assistant: V.assistant, pourtoi: pageToi };
 const ONG = [['accueil', 'Accueil'], ['carte', 'Carte'], ['explorer', 'Explorer'], ['plan', 'Planifier'], ['pratique', 'Pratique']];
 const EXP = ['destination', 'plages', 'activites', 'restos', 'commerces', 'reservables', 'decouvrir'];
 const ALIAS = { planifier: 'plan', restaurants: 'restos', nouveaux: 'decouvrir', aujourdhui: 'accueil' };
@@ -41,7 +43,7 @@ let peint = '';
 function dessiner(haut = false, auto = false) {
   const p = page(), pos = position();
   $('#entete').innerHTML = h`<button class="ou" data-a="lieu" aria-label="Autour de ${pos.nom}. ${pos.note}. Changer"><span>${pos.gps ? 'Autour de toi' : 'Autour de'}</span><b>${pos.nom}${icone('fleche')}</b></button><button class="loupe" data-a="aller" data-v="chercher">${icone('loupe')}<span>Chercher, demander</span></button><button class="rond sos" data-a="sos" aria-label="Urgences">SOS</button>`;
-  $('#onglets').innerHTML = h`${ONG.map(([v, t]) => { const on = v === p || (v === 'explorer' && EXP.includes(p)); return h`<button data-a="aller" data-v="${v}" ${on ? h`aria-current="page"` : ''}>${icone(v)}${t}</button>`; })}`;
+  $('#onglets').innerHTML = h`${ONG.map(([v, t]) => { const on = v === p || (v === 'accueil' && p === 'pourtoi') || (v === 'explorer' && EXP.includes(p)); return h`<button data-a="aller" data-v="${v}" ${on ? h`aria-current="page"` : ''}>${icone(v)}${t}</button>`; })}`;
   const y = scrollY, defil = [...document.querySelectorAll(RANGS_H)].map((e) => e.scrollLeft), ouverts = [...document.querySelectorAll('main details')].map((d) => d.open);
   const page1 = String(VUES[p]()), pareil = auto && !haut && courante === p && page1 === peint; // Une donnée relue sans changement ne redessine rien : la page ne tremble pas et la pile s'use moins.
   if (pareil) { if (p === 'carte') C.majCarte(); chargerMeteo(); return; }
@@ -93,7 +95,7 @@ function apercu(cle) {
 }
 // Ces deux écrans se chargent au premier toucher : l'accueil reste rapide, et le mode hors ligne les garde aussi.
 const plusTard = (charger) => (f) => charger().then(f, () => dire('Cette page ne s’ouvre pas. Vérifie ta connexion, puis réessaie.')); // Seul le chargement est excusé : une vraie erreur reste visible.
-const comparaison = plusTard(() => import('./comparer.js')), chemin = plusTard(() => import('./chemin.js')), carnet = plusTard(() => import('./carnet.js'));
+const comparaison = plusTard(() => import('./comparer.js')), chemin = plusTard(() => import('./chemin.js')), carnet = plusTard(() => import('./carnet.js')), pourtoi = plusTard(() => import('./pourtoi.js'));
 function demander(q) {
   q = q.trim().slice(0, 300); if (!q) return;
   E.conv.push({ q }, { r: repondre(q, contexte()) }); E.conv = E.conv.slice(-20);
@@ -163,10 +165,12 @@ function feuilleFiltres() {
 function feuilleItineraire() {
   feuille(h`<div class="fiche">${tete('Créer un itinéraire', 'Une sortie le matin, la sieste, puis une plus courte.')}<form class="pile" data-f="itineraire"><label class="champ">Région<select name="r">${V.optRegions(region())}</select></label><div class="deux"><label class="champ">Premier jour<input type="date" name="d" required min="${isoJour(0)}" value="${isoJour(1)}"></label><label class="champ">Durée<select name="n">${[1, 2, 3, 4, 5].map((n) => h`<option value="${n}" ${n === 3 ? h`selected` : ''}>${n} jour${n > 1 ? 's' : ''}</option>`)}</select></label></div><button class="btn">Proposer un itinéraire</button></form></div>`, 'Itinéraire');
 }
-const enr = (msg, ...k) => { const ok = sauver(...k); if (k.some((x) => ['favoris', 'visites', 'notes', 'signalements'].includes(x))) consolider(); dire(ok ? msg : 'Enregistrement impossible : la mémoire de l’appareil est pleine.'); };
+const enr = (msg, ...k) => { const ok = sauver(...k); if (k.some((x) => ['favoris', 'visites', 'notes', 'signalements', 'masques'].includes(x))) consolider(); dire(ok ? msg : 'Enregistrement impossible : la mémoire de l’appareil est pleine.'); };
 
 // Une destination choisie s'ouvre tout de suite, sauf depuis la carte qui se déplace elle-même.
 const voirDestination = () => { if (page() === 'carte') dessiner(true); else aller('destination'); };
+let annulable = null; // Le dernier lieu masqué, tant que son avis est à l'écran.
+const revoir = (v) => { const k = feuilleOuverte(); if (k === 'surprise') pourtoi((m) => m.montrerSurprise(false)); else if (k) fiche(v); };
 const A = {
   rayon: (v) => { E.rayon = +v; sauver('rayon'); dessiner(); },
   tout: (v) => { E.f.rang = ''; A.raccourci(v); },
@@ -196,7 +200,18 @@ const A = {
   pas: (v) => { const [k, n] = v.split('|'), p = profil(); reglerProfil(k === 'adultes' ? { adultes: p.adultes + +n } : { enfants: +n > 0 ? [...p.enfants, 2] : p.enfants.slice(0, -1) }); feuille(formProfil, 'Profil'); },
   gout: (v) => { const g = profil().gouts; reglerProfil({ gouts: g.includes(v) ? g.filter((x) => x !== v) : [...g, v] }); feuille(formProfil, 'Profil'); },
   profilPret: async () => { const ok = reglerProfil({ pret: true }); await fermer(); dire(ok ? 'C’est noté. Les prix et les idées suivent.' : 'Enregistrement impossible : la mémoire de l’appareil est pleine.'); dessiner(); },
-  visite: (v) => { if (E.visites[v]) delete E.visites[v]; else E.visites[v] = isoJour(0); enr(E.visites[v] ? 'Marqué comme visité.' : 'Visite retirée.', 'visites'); fiche(v); dessiner(); },
+  visite: (v) => { if (E.visites[v]) delete E.visites[v]; else E.visites[v] = isoJour(0); enr(E.visites[v] ? 'Visité. Ajoute tes étoiles si tu veux.' : 'Visite retirée.', 'visites'); revoir(v); dessiner(); },
+  // Une étoile touchée deux fois s'enlève. Une note vaut une visite.
+  noter: (v) => { const [c, n] = v.split('|'), a = E.notes[c] ?? {}; if (a.q === +n) { const { q, ...r } = a; if (r.f || r.p || r.t) E.notes[c] = r; else delete E.notes[c]; } else { E.notes[c] = { ...a, q: +n, date: isoJour(0) }; E.visites[c] ??= isoJour(0); } const appris = profil().apprendre; enr(a.q === +n ? 'Note retirée.' : +n >= 4 && appris ? 'Noté. Le guide proposera plus d’endroits de ce genre.' : +n <= 2 && appris ? 'Noté. Le guide proposera moins ce genre d’endroit.' : 'Noté.', 'notes', 'visites'); revoir(c); dessiner(); },
+  masquer: async (v) => { const on = !E.masques[v]; if (on) E.masques[v] = isoJour(0); else delete E.masques[v]; enr(on ? 'Masqué.' : 'De retour dans le guide.', 'masques'); if (on) { if (feuilleOuverte() === 'surprise') { pourtoi((m) => m.montrerSurprise()); dessiner(); } else { await fermer(); dessiner(); } dire('Masqué. Le guide ne le proposera plus.', ['demasquer', 'Annuler']); annulable = v; } else { revoir(v); dessiner(); } },
+  demasquer: () => { if (annulable) A.masquer(annulable); annulable = null; },
+  humeur: (v) => { E.humeur = E.humeur?.v === v && E.humeur.jour === isoJour(0) ? null : { v, jour: isoJour(0) }; sauver('humeur'); dessiner(); },
+  surprise: () => pourtoi((m) => { m.montrerSurprise(); $('#feuille').scrollTop = 0; }),
+  oublier: (v) => { reglerProfil({ sauf: v ? [...profil().sauf, v] : [] }); dire(v ? 'Oublié. Tes favoris et tes notes restent.' : 'Tout est repris en compte.'); dessiner(); },
+  apprendre: () => { const on = !profil().apprendre; reglerProfil({ apprendre: on }); dire(on ? 'Le guide apprend de tes gestes.' : 'Le guide n’apprend plus de tes gestes.'); dessiner(); },
+  plat: (v) => { const p = profil().plats, on = p.some((x) => norm(x) === norm(v)); reglerProfil({ plats: on ? p.filter((x) => norm(x) !== norm(v)) : [...p, v] }); if (feuilleOuverte() === 'Profil') feuille(formProfil, 'Profil'); else dire(on ? 'Retiré de tes plats préférés.' : 'Ajouté à tes plats préférés.'); dessiner(); },
+  rappel: () => pourtoi(async (m) => { dire(await m.basculerRappel()); dessiner(); }),
+  ancre: (v) => { cible = v; aller('pourtoi'); },
   observer: (v, b) => { const n = +b.dataset.n; E.observations = [...E.observations.filter((o) => o.plage !== v), { plage: v, niveau: n, date: new Date().toISOString() }].slice(-60); enr(`Noté : sargasses ${NIVEAUX[n].toLowerCase()}. La note est à jour.`, 'observations'); fiche(`plage:${v}`); dessiner(); },
   surcarte: async (v) => { const o = tous().get(v); await fermer(); if (o.type === 'lieu') E.f.groupe = Object.keys(C.GROUPES).find((g) => g !== 'essentiel' && C.GROUPES[g][1](o)) ?? 'essentiel'; C.centrer(o, 15); await aller('carte'); choisie = v; setTimeout(() => { apercu(v); C.choisir(v); }, 60); },
   planifier: (v) => { brouillon = { ...depuis(tous().get(v)), nouveau: true }; formSortie(brouillon); },
@@ -233,7 +248,7 @@ const A = {
   retirerPhoto: async (v, b) => { if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = 'Toucher encore pour effacer'; return; } const cle = await retirerPhoto(v); dire('Photo effacée.'); await fermer(); dessiner(); if (cle) fiche(cle); },
   photos: (v) => { reglerPhotos(v); dessiner(); },
   photosRegion: (v, b) => carnet(async (m) => { const z = $('#phl'); if (!navigator.serviceWorker?.controller) { z.textContent = 'Ouvre l’application une deuxième fois, puis réessaie : l’accès hors ligne se met en place.'; return; } b.disabled = true; const r = await m.telechargerPhotos((i, n) => { z.textContent = `${i} photos sur ${n}…`; }); z.textContent = r.ok === r.n ? `${r.n} photos gardées. Elles s’ouvrent maintenant sans réseau.` : `${r.ok} photos gardées sur ${r.n}. Réessaie avec une meilleure connexion.`; b.disabled = false; }),
-  exporter: async () => partager(((s, p) => (p.length ? [s.slice(0, -1), ',"photos":[', p.join(','), ']}'] : [s]))(JSON.stringify({ perso: E.perso, signalements: E.signalements, guide: 1, profil: profil(), date: new Date().toISOString(), favoris: [...E.favoris], visites: E.visites, observations: E.observations, sorties: E.sorties, depenses: E.depenses, notes: E.notes, souvenirs: E.souvenirs, listes: E.listes, maison: E.maison, trouvailles: trouvailles() }), await sortirPhotos().catch(() => [])), `travel-vibes-${isoJour(0)}.json`, 'application/json', 'Copie enregistrée dans tes téléchargements.'),
+  exporter: async () => partager(((s, p) => (p.length ? [s.slice(0, -1), ',"photos":[', p.join(','), ']}'] : [s]))(JSON.stringify({ perso: E.perso, signalements: E.signalements, guide: 1, profil: profil(), date: new Date().toISOString(), favoris: [...E.favoris], visites: E.visites, masques: E.masques, observations: E.observations, sorties: E.sorties, depenses: E.depenses, notes: E.notes, souvenirs: E.souvenirs, listes: E.listes, maison: E.maison, trouvailles: trouvailles() }), await sortirPhotos().catch(() => [])), `travel-vibes-${isoJour(0)}.json`, 'application/json', 'Copie enregistrée dans tes téléchargements.'),
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a]?.(b.dataset.v, b); else if (e.target.id === 'feuille') fermer(); });
 document.addEventListener('toggle', (e) => { if (e.target.dataset?.garder) E.f[e.target.dataset.garder] = e.target.open; }, true);
@@ -262,12 +277,12 @@ const changer = async (e) => {
     try {
       const j = JSON.parse(await e.target.files[0].text()); if (j.guide !== 1 || !Array.isArray(j.favoris) || !Array.isArray(j.sorties)) throw new Error();
       const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
-      j.favoris.forEach((x) => E.favoris.add(String(x))); Object.assign(E.visites, obj(j.visites)); Object.assign(E.notes, obj(j.notes)); for (const [c, s] of Object.entries(obj(j.signalements))) if (Array.isArray(s?.q) && typeof s.t === 'string' && typeof s.nom === 'string') E.signalements[c] ??= s;
+      j.favoris.forEach((x) => E.favoris.add(String(x))); Object.assign(E.visites, obj(j.visites)); Object.assign(E.masques, obj(j.masques)); Object.assign(E.notes, obj(j.notes)); for (const [c, s] of Object.entries(obj(j.signalements))) if (Array.isArray(s?.q) && typeof s.t === 'string' && typeof s.nom === 'string') E.signalements[c] ??= s;
       const miens = new Set(E.perso.map((x) => x.id)); E.perso.push(...(Array.isArray(j.perso) ? j.perso : []).filter((x) => typeof x?.id === 'string' && typeof x.nom === 'string' && Number.isFinite(x.lat) && Number.isFinite(x.lon) && !miens.has(x.id)).map((x) => ({ id: x.id, nom: x.nom, c: String(x.c ?? 'autre'), lat: x.lat, lon: x.lon, t: String(x.t ?? ''), date: String(x.date ?? isoJour(0)) }))); await rentrerPhotos(j.photos); for (const [c, s] of Object.entries(obj(j.souvenirs))) if (s && typeof s.n === 'string' && Number.isFinite(s.y) && Number.isFinite(s.x)) E.souvenirs[c] ??= s; reindexer();
       const ids = new Set(E.sorties.map((s) => s.id)); E.sorties.push(...j.sorties.filter((s) => s?.id && !ids.has(s.id) && /^\d{4}-\d{2}-\d{2}$/.test(s.date)));
       const dep = new Set(E.depenses.map((d) => d.id)); E.depenses.push(...relireDepenses(j.depenses).filter((d) => !dep.has(d.id))); sauver('depenses');
       E.observations = Array.isArray(j.observations) ? j.observations : E.observations; E.listes = j.listes ?? E.listes; E.maison = E.maison ?? j.maison ?? null; for (const x of Array.isArray(j.trouvailles) ? j.trouvailles : []) if (typeof x?.id === 'string' && typeof x.nom === 'string' && !trouvailles().some((y) => y.id === x.id)) garderTrouvaille(x.id, x.nom); if (j.profil) reglerProfil(profilPropre(j.profil));
-      enr('Données restaurées.', 'favoris', 'visites', 'notes', 'perso', 'signalements', 'sorties', 'observations', 'listes', 'maison'); dessiner();
+      enr('Données restaurées.', 'favoris', 'visites', 'masques', 'notes', 'perso', 'signalements', 'sorties', 'observations', 'listes', 'maison'); dessiner();
     } catch { dire('Ce fichier n’est pas une sauvegarde du guide.'); }
   }
 };
@@ -280,6 +295,7 @@ document.addEventListener('submit', async (e) => {
   else if (n === 'google') { reglerCle(d.cle.trim()); f.reset(); dire('Activé. La note et les heures de Google s’ouvrent maintenant dans les fiches.'); dessiner(); }
   else if (n === 'autour') { document.activeElement?.blur(); if (d.q.trim()) voirAutour(null, d.q.trim().replaceAll('|', ' ')); }
   else if (n === 'liste') { if (d.t.trim()) { E.listes[f.dataset.k].push({ t: d.t.trim(), ok: false }); sauver('listes'); document.activeElement?.blur(); dessiner(); } }
+  else if (n === 'plat') { const t = d.t.trim(); document.activeElement?.blur(); if (t.length > 2) A.plat(t); }
   else if (n === 'signaler') carnet((m) => { const r = m.garderSignalement(f.dataset.k, new FormData(f).getAll('q'), d.t); if (r === false) return; if (!r) { dire('Enregistrement impossible : la mémoire de l’appareil est pleine.'); return; } consolider(); dessiner(); m.merci(f.dataset.k); });
   else if (n === 'endroit') carnet((m) => { const x = m.garderEndroit(f.dataset.k, d, uid()); if (!x) return; enr(f.dataset.k ? 'Endroit modifié.' : 'Ajouté. Il est sur ta carte et dans la recherche.', 'perso'); dessiner(); fiche(`perso:${x.id}`); });
   else if (n === 'note') { E.notes[f.dataset.k] = { ...(d.f && { f: +d.f }), ...(d.p && { p: +d.p }), ...(d.q && { q: +d.q }), t: d.t, date: isoJour(0) }; enr('Ta note est enregistrée.', 'notes'); fermer(); dessiner(); }
@@ -340,7 +356,7 @@ async function demarrer() {
   // Les vignettes plus bas laissent d'abord passer la grande photo.
   const vignettes = () => { D.images = true; document.querySelectorAll('img[data-plus]').forEach((i) => { i.src = i.dataset.plus; }); };
   const pret = partage || idees || page() !== 'accueil' ? Promise.resolve() : Promise.race([direct.then(meteoEnVol).then(photo), new Promise((r) => setTimeout(r, 2500))]);
-  pret.then(vignettes); pret.then(chargerPhotos).then(() => { const k = feuilleOuverte(); if (photosDeMoi(k).length) fiche(k); if (nbPhotos()) rafraichir(); }); pret.then(() => Promise.all([chargerReste(), chargerPhotos()])).then(() => { reindexer(); tous(); return souffle(); }).then(() => { consolider(); return souffle(); }).then(() => { rafraichir(); cartesArrivees(); autourArrive(); creditArrive(); if (partage && !$('#feuille').open) fiche(partage); if (idees === 'illisible') lienAbime(); else if (idees) montrerPartage(idees); }).catch(() => {});
+  pret.then(vignettes); pret.then(chargerPhotos).then(() => { const k = feuilleOuverte(); if (photosDeMoi(k).length) fiche(k); if (nbPhotos()) rafraichir(); }); pret.then(() => Promise.all([chargerReste(), chargerPhotos()])).then(() => { reindexer(); tous(); return souffle(); }).then(() => { consolider(); return souffle(); }).then(() => { rafraichir(); cartesArrivees(); autourArrive(); creditArrive(); if (partage && !$('#feuille').open) fiche(partage); if (idees === 'illisible') lienAbime(); else if (idees) montrerPartage(idees); if (garder.lire('rappel', false)) pourtoi((m) => m.suivreRappel()); }).catch(() => {});
   if (partage && tous().has(partage)) fiche(partage);
   const perm = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
   if (perm?.state === 'granted') demarrerGps();

@@ -112,9 +112,17 @@ La clé reste dans GitHub et n'est jamais envoyée au téléphone. Vingt-six app
 
 « Voir sur Google Maps » ouvre la fiche exacte quand son numéro est inscrit dans `scripts/maps-liens.json`, sinon le point exact du lieu. Il n'ouvre une recherche par nom que si le guide ne connaît pas la position précise. Pour trouver un numéro : `node scripts/verifier-maps.mjs sortie.json 1/1 activite:id,resto:id`, puis comparer le nom et l'écart avant de l'inscrire. Seul ce numéro vient de Google.
 
+## Idées personnelles
+
+- **Apprentissage** : `public/js/profil.js`, fonction `affinites`. Un favori ou une note d'au moins 4 pèse beaucoup, une visite un peu. Une note de 2 ou moins, ou un lieu masqué, joue contre. La page « Pour toi » montre ce qui a été compris, avec le geste qui l'a appris, et permet de l'oublier.
+- **Idées du moment** : `public/js/humeurs.js`. Trois idées selon l'heure, la météo, la position et l'humeur choisie. L'humeur vaut pour la journée. Une idée sans raison lisible n'est pas montrée. La sécurité des enfants passe avant les goûts.
+- **Alerte plage** : seulement si la note est haute, la baignade favorable et les sargasses connues et faibles, aujourd'hui ou demain.
+- **Résumé du jour** : `resumeDuJour` dans `public/js/agenda.js`. « Nouveau » veut dire absent la dernière journée où l'application a été ouverte sur ce téléphone.
+- **Rappel du matin** : facultatif et gratuit, sur Android avec l'application installée. `scripts/matin.mjs` écrit un texte par région dans `public/data/matin.json`, le même pour tous. Le téléphone lit celui de sa région quand Chrome le réveille. Chrome choisit le moment et peut sauter un jour. L'iPhone ne le permet pas sans serveur d'envoi.
+
 ## Carnet et signalements
 
-Chaque fiche a un carnet : note, photos et « Signaler une information incorrecte ». « Mes découvertes », dans Planifier, sert à ajouter un endroit. Tout reste sur le téléphone, photos comprises, et part dans la copie de sauvegarde de l'onglet Pratique. Un lieu signalé fermé n'est plus suggéré. Un signalement ne part sur GitHub que si la personne le touche, et il y est public.
+Chaque fiche a un carnet : note, photos et « Signaler une information incorrecte ». « Mes endroits », dans Planifier, sert à en ajouter un. Tout reste sur le téléphone, photos comprises, et part dans la copie de sauvegarde de l'onglet Pratique. Un lieu signalé fermé n'est plus suggéré. Un signalement ne part sur GitHub que si la personne le touche, et il y est public.
 
 ## Photos et données mobiles
 

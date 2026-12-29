@@ -2,7 +2,7 @@
 import { signaleFerme } from './signaler.js';
 import { DESTINATION } from './destination.js';
 import { D, previsionDe } from './donnees.js';
-import { E, position, idRegion, tous, trouver, classement, contexte, distance, qualite, rangDe, notePerso, recents } from './etat.js';
+import { E, position, idRegion, tous, trouver, classement, contexte, distance, recents, visible } from './etat.js';
 import { h, icone, puce, nb, jourLong, ciel, capital, tete } from './ui.js';
 import { fmtMin, trajet, hache } from './geo.js';
 import { detour } from './score.js';
@@ -11,9 +11,11 @@ import { local } from './heures.js';
 import { nb2, parMxn, photosDe, taille } from './decision.js';
 import { ambianceDe, carteRubrique, fichier } from './images.js';
 import { chercher, chercherPlats, raccourciDe } from './recherche.js';
-import { bientot, listeEvenements } from './agenda.js';
+import { vueResume } from './agenda.js';
+import { bellesMers, HUMEURS, humeur, platPrefere, programme, tablesDesPlats } from './humeurs.js';
+import { PLATS } from './tables.js';
 import { chercherVilles } from './villes.js';
-import { AGES, GOUTS, RYTHMES, plusJeune, pourToi, profil, texteAge, toutPetit, groupe } from './profil.js';
+import { AGES, GOUTS, RYTHMES, plusJeune, profil, texteAge, toutPetit, groupe } from './profil.js';
 import { age, ligne, liste, rail, tuile } from './listes.js';
 import { fraicheur, sortie, procheDe } from './vues.js';
 
@@ -46,32 +48,39 @@ const RUB = [['balancoire', 'Avec les enfants', 'activites|u:enfants'], ['plage'
 export const portes = () => h`<div class="cartes mosaique" role="group" aria-label="Rubriques">${PORTES.map(([d, n, v]) => carteRubrique(d, n, 'raccourci', v))}</div>`;
 export const rubriques = () => h`<div class="cartes" role="group" aria-label="Envies">${RUB.map(([d, n, v, a]) => carteRubrique(d, n, a ?? 'raccourci', v))}</div>`;
 const invitation = () => (profil().pret ? '' : h`<section class="bloc"><div class="invite"><div><h2>Pour qui est ce voyage ?</h2><p>Quelques touches, et les prix, les conseils et les idées s’ajustent à vous. Ça reste sur ce téléphone.</p></div><button class="btn" data-a="profil">Personnaliser</button></div></section>`);
-function choisisPourToi() {
-  const l = pourToi([...tous().values()], { favoris: E.favoris, notes: E.notes, visites: E.visites, trouver: (c) => tous().get(c) }, { qualite, distance, rare: (o) => rangDe(o)?.e === 'tresor' });
-  return l.length >= 2 ? h`<section class="bloc"><h2>Choisi pour toi</h2>${rail(l.map((x) => tuile(x.o, x.raison)))}</section>` : '';
+// Trois idées, chacune à son moment. L'humeur les change d'un toucher, et chaque idée dit pourquoi elle est là.
+export function vueProgramme(ctx, suite = true) {
+  const p = programme(ctx), v = humeur(), c = p.ciel;
+  return h`<section class="bloc" id="idees-toi"><h2>${p.titre}${p.titre === 'Pour demain' ? '' : p.perso ? ', pour toi' : ', près d’ici'}</h2><div class="cartes humeurs" role="group" aria-label="Ton humeur">${Object.entries(HUMEURS).map(([k, [d, n]]) => carteRubrique(d, n, 'humeur', k, k === v))}</div>
+  <p class="petit">${v ? 'Touche encore l’humeur pour l’enlever.' : c?.pluie ? 'La pluie est probable : ce qui est à l’abri passe d’abord.' : 'Choisis ton humeur, les idées changent.'}</p>
+  ${p.l.length ? rail(p.l.map((x) => tuile(x.o, x.raison, x.bas, x.quand))) : h`<p class="vide">Rien ne convient près d’ici à cette heure. Change d’humeur ou de point de départ.</p>`}
+  <div class="${suite ? 'deux ' : ''}suite-bloc"><button class="btn ${suite ? '' : 'large'}" data-a="surprise">${icone('cadeau')}Surprends-moi</button>${suite ? h`<button class="btn doux" data-a="aller" data-v="pourtoi">Tout pour toi</button>` : ''}</div></section>`;
 }
+export const carteMer = (x) => h`<button class="belle-mer" data-a="fiche" data-v="${x.o.cle}" data-j="${x.j}"><span class="anneau" style="--n:${x.c.note}%" role="img" aria-label="${x.c.note} sur 100">${x.c.note}</span><span><b>${x.j ? 'Demain, belle mer à' : 'Belle mer à'} ${x.o.nom}</b><span>${x.raison}</span></span></button>`;
 export function accueil() {
-  const ctx = contexte(), pos = ctx.pos, proches = classement(0).filter((c) => c.note != null).map((c) => ({ c, t: trajet(pos, c.plage) })).filter((x) => !x.t.traversier && x.t.auto <= 60).map((x) => x.c);
+  const ctx = contexte(), pos = ctx.pos, proches = classement(0).filter((c) => c.note != null && !E.masques[`plage:${c.plage.id}`]).map((c) => ({ c, t: trajet(pos, c.plage) })).filter((x) => !x.t.traversier && x.t.auto <= 60).map((x) => x.c);
   const b = proches[0], k = b?.composantes, now = local(new Date(), DESTINATION.fuseau);
   const heures = (D.heures?.h ?? []).filter((x) => x.t >= `${now.iso}T${String(now.heure).padStart(2, '0')}`).slice(0, 12);
-  const rest = [...tous().values()].filter((o) => o.type === 'resto' && !(toutPetit() && o.x.enfant === 'non') && !signaleFerme(o.cle) && !distance(o).traversier && distance(o).auto <= 30).sort((x, y) => detour(y.x).note - detour(x.x).note).slice(0, 6), osm = rest.length < 3 ? procheDe(['resto'], 3 - rest.length) : [];
+  const rest = [...tous().values()].filter((o) => o.type === 'resto' && !(toutPetit() && o.x.enfant === 'non') && !signaleFerme(o.cle) && visible(o) && !distance(o).traversier && distance(o).auto <= 30).sort((x, y) => detour(y.x).note - detour(x.x).note).slice(0, 6), osm = rest.length < 3 ? procheDe(['resto'], 3 - rest.length) : [];
   const suite = E.sorties.filter((s) => s.date >= now.iso).sort((x, y) => (x.date + x.heure).localeCompare(y.date + y.heure)).slice(0, 2);
+  const mers = bellesMers(ctx, 2), icimer = b && mers.some((x) => !x.j && x.c === b), mer = mers.find((x) => x.j || x.c !== b), gouts = tablesDesPlats(ctx, 4), tables = [...gouts.map((x) => tuile(x.o, x.raison)), ...rest.filter((r) => !gouts.some((x) => x.o.cle === r.cle)).slice(0, 6 - gouts.length).concat(osm).map((r) => tuile(r))];
   // Copie légère servie par le guide quand elle existe : elle arrive deux fois plus vite que l'original.
   const o = b && trouver('plage', b.plage.id), ph = b && photosDe(o)[0], locale = ph && D.heros?.find((x) => x === hache(ph.url));
   const fond = ph ? (locale ? `photos/${locale}.webp` : taille(ph.url, 960)) : fichier(b ? ambianceDe(o).id : 'clear-blue-water-under-full-palm-trees', true);
-  return h`<section class="une photo"><img class="fond ${ph ? '' : 'amb'}" ${ph && !locale ? h`style="background:url('${taille(ph.url, 500)}') center/cover"` : ''} src="${fond}" alt="${ph?.legende ?? ''}" fetchpriority="high"><p class="jour">${capital(jourLong(now.iso))}${ph ? '' : '. Photo d’ambiance'}</p>
+  return h`<section class="une photo"><img class="fond ${ph ? '' : 'amb'}" ${ph && !locale ? h`style="background:url('${taille(ph.url, 500)}') center/cover"` : ''} src="${fond}" alt="${ph?.legende ?? ''}" fetchpriority="high"><p class="jour">${icimer ? 'Belle mer aujourd’hui' : capital(jourLong(now.iso))}${ph ? '' : '. Photo d’ambiance'}</p>
     <div class="texte"><h1>${b ? b.plage.nom : (D.meteo ? 'Aucune plage notée tout près' : 'Plages à venir')}</h1>
     <p class="phrase">${b ? h`${b.note < 45 ? 'La moins mauvaise plage du jour' : 'La meilleure plage du jour'} à moins d’une heure. ${k.vagues.valeur}, sargasses : ${k.sargasses ? k.sargasses.valeur.toLowerCase() : 'non vérifié'}.` : D.meteo ? 'Aucune plage notée à moins d’une heure de route d’ici.' : 'Les conditions en mer ne sont pas encore reçues. Le classement apparaîtra avec une connexion.'}</p>
     <div class="bas">${b ? h`<span class="anneau" style="--n:${b.note}%" role="img" aria-label="${b.note} sur 100">${b.note}</span><button class="btn clair" data-a="fiche" data-v="plage:${b.plage.id}">Voir la plage</button>` : h`<button class="btn clair" data-a="aller" data-v="plages">Voir les plages</button>`}</div></div></section>
   ${alertes().length ? h`<section class="bloc serre">${alertes()}</section>` : ''}
+  ${mer ? h`<section class="bloc serre">${carteMer(mer)}</section>` : ''}
+  ${vueProgramme(ctx)}
   <section class="bloc"><h2>Envie de quoi\u00a0?</h2>${portes()}<button class="btn doux large" data-a="raccourci" data-v="activites|u:moment">${icone('horloge')}J’ai une heure ou deux</button></section>
   <section class="bloc serre">${rubriques()}${fraicheur()}</section>
   ${invitation()}
   ${suite.length ? h`<section class="bloc"><h2>Tes prochaines sorties</h2>${suite.map(sortie)}</section>` : ''}
   ${idees(ctx)}
-  ${choisisPourToi()}
-  ${bientot().length ? h`<section class="bloc"><h2>Bientôt près d’ici</h2>${listeEvenements(bientot())}<button class="btn doux large" data-a="raccourci" data-v="activites|u:agenda">Tous les événements</button></section>` : ''}
-  <section class="bloc"><h2>Où manger près d’ici</h2>${rest.length + osm.length ? rail([...rest, ...osm].map((o) => tuile(o))) : h`<p class="vide">Aucun restaurant trouvé près d’ici.</p>`}${osm.length ? h`<p class="mini">Complété avec OpenStreetMap, sans avis vérifié.</p>` : ''}<button class="btn doux large" data-a="aller" data-v="restos">Tous les restaurants</button></section>
+  ${vueResume()}
+  <section class="bloc"><h2>Où manger près d’ici</h2>${tables.length ? rail(tables) : h`<p class="vide">Aucun restaurant trouvé près d’ici.</p>`}${osm.length ? h`<p class="mini">Complété avec OpenStreetMap, sans avis vérifié.</p>` : ''}<button class="btn doux large" data-a="aller" data-v="restos">Tous les restaurants</button></section>
   ${heures.length ? h`<section class="bloc"><h2>Les prochaines heures</h2><div class="heures">${heures.map((x) => h`<div><span>${+x.t.slice(11, 13)} h</span><b>${nb(x.temp)}°</b><span>${x.pluie} %</span><span class="mini">pluie</span></div>`)}</div><p class="mini">Open-Meteo, reçu ${age(D.heures.recu)}.</p></section>` : ''}
   <section class="bloc"><button class="btn doux large" data-a="aller" data-v="destination">Tout voir autour de ${pos.nom}</button></section>
   ${recents().length ? h`<section class="bloc"><h2>Nouveau dans le coin</h2><p class="petit">Ajoutés à OpenStreetMap depuis moins de 60 jours. Ils ne viennent pas forcément d’ouvrir.</p>${liste(recents().slice(0, 4), '')}</section>` : ''}`;
@@ -97,8 +106,9 @@ export function formProfil() {
     <div>${pas('adultes', p.adultes, 1, 8, 'Adultes')}${pas('enfants', p.enfants.length, 0, 6, 'Enfants')}</div>
     ${p.enfants.length ? h`<div class="deux">${p.enfants.map((a, i) => h`<label class="champ">Âge${p.enfants.length > 1 ? ` de l’enfant ${i + 1}` : ' de l’enfant'}<select data-c="age" data-i="${i}">${AGES.map((x) => h`<option value="${x}" ${x === a ? h`selected` : ''}>${texteAge(x)}</option>`)}</select></label>`)}</div>` : ''}
     <div><h3>Ce que vous aimez</h3><div class="puces-libres">${Object.entries(GOUTS).map(([v, t]) => puce('gout', v, t, p.gouts.includes(v)))}</div></div>
+    <div><h3>Vos plats préférés</h3><div class="puces-libres">${[...PLATS, ...p.plats.filter((x) => !PLATS.includes(x))].map((x) => puce('plat', x, x, platPrefere(x)))}</div></div>
     <label class="champ">Rythme<select data-c="rythme">${Object.entries(RYTHMES).map(([v, t]) => h`<option value="${v}" ${v === p.rythme ? h`selected` : ''}>${t}</option>`)}</select></label>
     <button class="btn" data-a="profilPret">Enregistrer</button></div>`;
 }
-export const resumeProfil = () => h`<section class="bloc pile" id="voyage"><h2>Votre voyage</h2><p>${profil().pret ? `${capital(groupe())}.${plusJeune() != null ? ` Conseils ajustés pour ${texteAge(plusJeune())}.` : ''}${profil().gouts.length ? ` Goûts : ${profil().gouts.map((g) => GOUTS[g].toLowerCase()).join(', ')}.` : ''}` : 'Pas encore réglé. Les prix sont calculés pour deux adultes.'}</p><p class="petit">Gardé seulement dans ce téléphone.</p><button class="btn doux" data-a="profil">${profil().pret ? 'Modifier' : 'Personnaliser'}</button></section>`;
+export const resumeProfil = () => h`<section class="bloc pile" id="voyage"><h2>Votre voyage</h2><p>${profil().pret ? `${capital(groupe())}.${plusJeune() != null ? ` Conseils ajustés pour ${texteAge(plusJeune())}.` : ''}${profil().gouts.length ? ` Goûts : ${profil().gouts.map((g) => GOUTS[g].toLowerCase()).join(', ')}.` : ''}${profil().plats.length ? ` Plats : ${profil().plats.join(', ').toLowerCase()}.` : ''}` : 'Pas encore réglé. Les prix sont calculés pour deux adultes.'}</p><p class="petit">Gardé seulement dans ce téléphone.</p><button class="btn doux" data-a="profil">${profil().pret ? 'Modifier' : 'Personnaliser'}</button></section>`;
 export { ligne };

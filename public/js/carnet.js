@@ -51,9 +51,9 @@ export function garderEndroit(id, d, uid) {
 }
 export async function effacerEndroit(id) {
   const cle = `perso:${id}`; for (const p of [...photosDeMoi(cle)]) await retirerPhoto(p.id);
-  E.perso = E.perso.filter((x) => x.id !== id); E.favoris.delete(cle); for (const k of ['visites', 'notes', 'signalements', 'souvenirs']) delete E[k][cle];
+  E.perso = E.perso.filter((x) => x.id !== id); E.favoris.delete(cle); for (const k of ['visites', 'notes', 'signalements', 'masques', 'souvenirs']) delete E[k][cle];
   E.sorties = E.sorties.map((s) => (s.ref === cle ? (({ ref, ...r }) => r)(s) : s)); reindexer();
-  return sauver('perso', 'favoris', 'visites', 'notes', 'signalements', 'souvenirs', 'sorties');
+  return sauver('perso', 'favoris', 'visites', 'notes', 'signalements', 'masques', 'souvenirs', 'sorties');
 }
 
 /* ---------- Photos d'une région, pour s'en servir sans réseau ---------- */

@@ -23,10 +23,13 @@ export const badge = (o) => { const r = rangDe(o); return r ? etat(`rang ${r.e}`
 export const vignette = (o) => { const p = photosDe(o)[0]; return p ? h`<img class="vignette" src="${taille(p.url, 330)}" alt="" loading="lazy" data-cle="${o.cle}">` : vignetteAmbiance(o); };
 const coeur = (o) => h`<button class="coeur ${E.favoris.has(o.cle) ? 'on' : ''}" data-a="favori" data-v="${o.cle}" aria-pressed="${E.favoris.has(o.cle)}" aria-label="Garder ${o.nom} en favori">${icone('coeur')}</button>`;
 
+// Ton avis en un toucher. C'est aussi ce qui apprend tes goûts au guide.
+export const avisRapide = (o) => { const vu = !!E.visites[o.cle], g = (a, i, t, on) => h`<button data-a="${a}" data-v="${o.cle}" aria-pressed="${on ? 'true' : 'false'}">${icone(i)}${t}</button>`; return h`<div class="avis3" role="group" aria-label="Ton avis sur ce lieu">${g('favori', 'coeur', 'Favori', E.favoris.has(o.cle))}${g('visite', 'ok', 'Déjà visité', vu)}${g('masquer', 'cache', 'Pas pour moi', !!E.masques[o.cle])}</div>${vu ? etoiles(o) : ''}`; };
+export const etoiles = (o) => { const n = Math.round(notePerso(o.cle) ?? 0); return h`<div class="etoiles" role="group" aria-label="Ta note"><span>${n ? 'Ta note' : 'Tu as aimé\u00a0?'}</span><span>${[1, 2, 3, 4, 5].map((i) => h`<button data-a="noter" data-v="${o.cle}|${i}" aria-label="${i} sur 5" aria-pressed="${i === n ? 'true' : 'false'}" class="${i <= n ? 'on' : ''}">${icone('etoile')}</button>`)}</span></div>`; };
 // Deux étiquettes au plus, de la plus utile à la moins utile. Trop d'étiquettes, on n'en lit aucune.
 export function etiquettes(o, n = 2) {
   const ou = ['resto', 'decouverte', 'lieu'].includes(o.type) ? ouvertMaintenant(o) : null, l = [], r = rangDe(o);
-  if (signaleFerme(o.cle)) l.push(etat('mal', 'Fermé, selon toi')); if (o.perso) l.push(etat('', 'À toi'));
+  if (E.masques[o.cle]) l.push(etat('', 'Masqué')); if (signaleFerme(o.cle)) l.push(etat('mal', 'Fermé, selon toi')); if (o.perso) l.push(etat('', 'À toi'));
   if (ou === false) l.push(etat('mal', 'Fermé maintenant'));
   if (o.type === 'resto' && o.x.michelin) l.push(etat('mich', MICH[o.x.michelin]));
   if (r && !(o.x.michelin === 'etoile')) l.push(badge(o));
@@ -56,9 +59,9 @@ export function ligne(o, plus, photo) {
 export const liste = (l, vide) => (l.length ? h`<ul class="liste">${l.map((o) => ligne(o))}</ul>` : h`<p class="vide">${vide}</p>`);
 
 // Carte étroite pour les rangées : une image, un nom, une raison de s'y intéresser.
-export function tuile(o, raison, bas) {
+export function tuile(o, raison, bas, quand) {
   const p = photosDe(o)[0], s = synthese(o), pc = GUIDE.includes(o.type) ? prixCourt(o) : null;
-  return h`<li class="carte-l"><button class="tuile" data-a="fiche" data-v="${o.cle}"><span class="vue">${p ? h`<img ${D.images ? 'src' : 'data-plus'}="${taille(p.url, 500)}" alt="${p.legende ?? ''}" loading="lazy" fetchpriority="low" data-cle="${o.cle}">` : imageAmbiance(o, { plus: !D.images })}${tampon(s)}</span><span class="tx"><h3>${o.nom}</h3><p>${raison ?? s?.p ?? sousTitre(o)}</p><p class="petit">${bas ?? [pc, temps(o)].filter(Boolean).join('. ')}</p></span></button>${GUIDE.includes(o.type) ? coeur(o) : ''}</li>`;
+  return h`<li class="carte-l"><button class="tuile" data-a="fiche" data-v="${o.cle}"><span class="vue">${p ? h`<img ${D.images ? 'src' : 'data-plus'}="${taille(p.url, 500)}" alt="${p.legende ?? ''}" loading="lazy" fetchpriority="low" data-cle="${o.cle}">` : imageAmbiance(o, { plus: !D.images })}${quand ? h`<span class="quand">${quand}</span>` : tampon(s)}</span><span class="tx"><h3>${o.nom}</h3><p>${raison ?? s?.p ?? sousTitre(o)}</p><p class="petit">${bas ?? [pc, temps(o)].filter(Boolean).join('. ')}</p></span></button>${GUIDE.includes(o.type) ? coeur(o) : ''}</li>`;
 }
 export const rail = (l) => h`<ul class="rail">${l}</ul>`;
 

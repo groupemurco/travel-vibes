@@ -1,6 +1,6 @@
 // Événements : rendez-vous de la semaine et fêtes datées. Le guide écrit « à confirmer » tant qu'une page n'a pas publié la date.
 import { D, isoJour } from './donnees.js';
-import { E, distance, position } from './etat.js';
+import { E, distance, position, sauver } from './etat.js';
 import { boutonsMaps, capital, ext, feuille, h, jourLong, puce, quand, tete, icone } from './ui.js';
 import { vignetteTheme } from './images.js';
 import { distanceKm, fmtKm, fmtMin, fuseau } from './geo.js';
@@ -54,6 +54,22 @@ export function bientot(n = 3) {
   const a = agenda(), fin = plus(isoJour(0), 14);
   return [...a.semaine.filter((e) => e.date <= plus(isoJour(0), 1) && pres(e, 40)), ...a.fetes.filter((e) => e.du <= (e.auto ? plus(isoJour(0), 2) : fin) && pres(e, e.auto ? 40 : 170))].filter((e) => e.famille !== false || (profil().pret && !toutPetit())).sort((x, y) => (x.auto ? 1 : 0) - (y.auto ? 1 : 0)).slice(0, n);
 }
+// Le résumé du jour : ce qui est apparu depuis ta dernière journée d'ouverture, ce qui se passe aujourd'hui et les bons plans valables, tout près.
+export function trier({ evts, offres, avant, jour }) {
+  const neufs = new Set(avant ? [...evts, ...offres].filter((e) => !avant.includes(e.id)).map((e) => e.id) : []), poids = (e) => (neufs.has(e.id) ? 2 : 0) + (e.date === jour ? 3 : 0) - (e.auto ? 1 : 0);
+  return { neufs, evts: [...evts].sort((a, b) => poids(b) - poids(a)), offres: offres.filter((e) => e.date === jour || neufs.has(e.id)).sort((a, b) => poids(b) - poids(a)) };
+}
+export function resumeDuJour(n = 3) {
+  const jour = isoJour(0), tout = bientot(99), offres = plans().filter((e) => pres(e, 40) && (e.famille !== false || (profil().pret && !toutPetit())));
+  if (D.evenements && D.agenda) { // Ce que ce téléphone a déjà vu. La première journée, rien n'est « nouveau ».
+    const ids = [...tousEvts(), ...plans()].map((e) => e.id), v = E.vus;
+    if (v?.jour !== jour) { E.vus = { jour, avant: v?.connus ?? null, connus: ids }; sauver('vus'); } else if (ids.some((i) => !v.connus.includes(i))) { E.vus = { ...v, connus: [...new Set([...v.connus, ...ids])] }; sauver('vus'); }
+  }
+  const r = trier({ evts: tout, offres, avant: E.vus?.avant, jour }), auj = r.evts.filter((e) => e.date === jour).length, q = r.offres.filter((e) => e.date === jour).length, neufs = [...r.evts, ...r.offres].filter((e) => r.neufs.has(e.id)).length, s = (k) => (k > 1 ? 's' : '');
+  const dit = [[auj && `${auj} événement${s(auj)}`, q && `${q} bon${s(q)} plan${s(q)}`].filter(Boolean).join(' et '), neufs && `${neufs} nouveauté${s(neufs)} depuis ta dernière visite`];
+  return { evts: r.evts.slice(0, n), offres: r.offres.slice(0, 2), neufs: r.neufs, phrase: [dit[0] && `${dit[0]} aujourd’hui.`, dit[1] && `${dit[1]}.`].filter(Boolean).join(' ') };
+}
+export const vueResume = () => { const r = resumeDuJour(); return r.evts.length + r.offres.length ? h`<section class="bloc" id="bref"><h2>Bientôt près d’ici</h2>${r.phrase ? h`<p class="petit">${r.phrase}</p>` : ''}<ul class="liste">${r.evts.map((e) => ligneEvenement(e, r.neufs.has(e.id)))}${r.offres.map((e) => lignePlan(e, r.neufs.has(e.id)))}</ul><div class="deux"><button class="btn doux" data-a="raccourci" data-v="activites|u:agenda;evq:">Événements</button><button class="btn doux" data-a="raccourci" data-v="activites|u:agenda;evq:plans">Bons plans</button></div></section>` : ''; };
 export const deRegion = (region, n = 4) => tousEvts().filter((e) => e.region === region && !(e.auto && e.famille === false)).sort((x, y) => (x.auto ? 1 : 0) - (y.auto ? 1 : 0)).slice(0, n);
 // Pour l'assistant : un jour précis, ou tout ce qui vient.
 export function chercherEvenements({ pos, region, jour = null, jours = 10, theme = null }) {
@@ -68,7 +84,8 @@ const liste2 = (l) => (l.length < 3 ? l.join(' et ') : `${l.slice(0, -1).join(',
 export function lesJours(j) { const s = [...j].map((x) => (x + 6) % 7).sort((a, b) => a - b), n = (x) => JOURS[(x + 1) % 7]; return s.length === 7 ? 'Tous les jours' : s.length > 2 && s.at(-1) - s[0] === s.length - 1 ? `Du ${n(s[0])} au ${n(s.at(-1))}` : `Tous les ${liste2(s.map((x) => `${n(x)}s`))}`; }
 const horaire = (e) => (e.heure ? (e.fin ? `, de ${heure(e.heure)} à ${heure(e.fin)}` : `, ${heure(e.heure)}`) : '');
 export const periode = (e) => (e.hebdo ? `${lesJours(e.jours)}${horaire(e)}` : e.du === e.au ? `${capital(jourLong(e.du))}${e.heure ? `, ${heure(e.heure)}` : ''}` : `Du ${jourMois(e.du)} au ${jourMois(e.au)}`);
-export const ligneEvenement = (e) => h`<li><button class="ligne evt" data-a="evenement" data-v="${e.id}"><span class="jour"><b>${+e.date.slice(8)}</b>${mois(e.date)}</span><span><h3>${e.nom}</h3><p class="petit">${periode(e)}</p><p class="petit">${e.region ? `${e.lieu}, ${e.region}` : e.lieu}${e.lat == null || (e.approx && distance(e).km < 10) ? '' : `. ${distance(e).traversier ? 'Traversier nécessaire' : fmtKm(distance(e).km)}`}</p>${e.sur ? '' : h`<span class="etat moyen">Date à confirmer</span>`}${e.foule ? h`<span class="etat">Beaucoup de monde</span>` : e.prix && /ratuit/.test(e.prix) ? h`<span class="etat bon">Gratuit</span>` : ''}</span></button></li>`;
+const neuf = h`<span class="etat bon">Nouveau</span> `;
+export const ligneEvenement = (e, n) => h`<li><button class="ligne evt" data-a="evenement" data-v="${e.id}"><span class="jour"><b>${+e.date.slice(8)}</b>${mois(e.date)}</span><span><h3>${e.nom}</h3><p class="petit">${periode(e)}</p><p class="petit">${e.region ? `${e.lieu}, ${e.region}` : e.lieu}${e.lat == null || (e.approx && distance(e).km < 10) ? '' : `. ${distance(e).traversier ? 'Traversier nécessaire' : fmtKm(distance(e).km)}`}</p>${n === true ? neuf : ''}${e.sur ? '' : h`<span class="etat moyen">Date à confirmer</span>`}${e.foule ? h`<span class="etat">Beaucoup de monde</span>` : e.prix && /ratuit/.test(e.prix) ? h`<span class="etat bon">Gratuit</span>` : ''}</span></button></li>`;
 // Dans le calendrier, le jour est déjà écrit au-dessus : une photo et l'heure suffisent.
 const court = (l) => (l.length > 34 && l.includes(',') ? l.split(',')[0] : l);
 const ligneJour = (e) => h`<li><button class="ligne" data-a="evenement" data-v="${e.id}">${vignetteTheme(THEME[e.theme] ?? 'notes', e.id)}<span><h3>${e.nom}</h3><p class="petit">${e.heure ? h`<b>${heure(e.heure)}</b>, ` : ''}${court(e.lieu)}${e.region && !court(e.lieu).includes(e.region) ? `, ${e.region}` : ''}</p>${e.jours || e.du === e.au ? '' : h`<p class="petit">${e.du <= isoJour(0) ? `Jusqu’au ${jourMois(e.au)}` : periode(e)}</p>`}${e.sur ? '' : h`<span class="etat moyen">Date à confirmer</span>`}${e.foule ? h`<span class="etat">Beaucoup de monde</span>` : e.prix && /ratuit/.test(e.prix) ? h`<span class="etat bon">Gratuit</span>` : ''}</span></button></li>`;
@@ -77,7 +94,7 @@ export const listeEvenements = (l) => h`<ul class="liste">${l.map(ligneEvenement
 // Ce qui revient chaque semaine dans un lieu du guide, montré dans sa fiche.
 export function rendezVousDe(cle) { const l = agenda().semaine.filter((e) => e.ref === cle), p = plans().filter((e) => e.ref === cle); return h`${l.length ? h`<section><h3>Chaque semaine ici</h3>${listeEvenements(l)}</section>` : ''}${p.length ? h`<section><h3>Bon plan</h3><ul class="liste">${p.map(lignePlan)}</ul></section>` : ''}`; }
 // Un bon plan dit d'abord ce qu'on paie, puis quand. Un rabais que la page n'écrit pas reste « à demander ».
-const lignePlan = (e) => h`<li><button class="ligne" data-a="evenement" data-v="${e.id}">${vignetteTheme(THEME[e.theme] ?? 'cocktail', e.id)}<span><h3>${e.nom}</h3><p class="mot">${e.prix ?? 'Rabais à demander sur place'}</p><p class="petit">${e.date === isoJour(0) ? 'Aujourd’hui' : capital(jourLong(e.date))}${horaire(e)}</p><p class="petit">${e.lieu}, ${e.region}</p>${e.enCours ? h`<span class="etat bon">En ce moment</span>` : ''}${e.sur ? '' : h`<span class="etat moyen">À confirmer sur place</span>`}</span></button></li>`;
+const lignePlan = (e, n) => h`<li><button class="ligne" data-a="evenement" data-v="${e.id}">${vignetteTheme(THEME[e.theme] ?? 'cocktail', e.id)}<span><h3>${e.nom}</h3><p class="mot">${e.prix ?? 'Rabais à demander sur place'}</p><p class="petit">${e.date === isoJour(0) ? 'Aujourd’hui' : capital(jourLong(e.date))}${horaire(e)}</p><p class="petit">${e.lieu}, ${e.region}</p>${n === true ? neuf : ''}${e.enCours ? h`<span class="etat bon">En ce moment</span>` : ''}${e.sur ? '' : h`<span class="etat moyen">À confirmer sur place</span>`}</span></button></li>`;
 const SUJET = [['', 'Événements'], ['plans', 'Bons plans']];
 const onglets = () => h`<div class="puces" role="group" aria-label="Quoi">${SUJET.map(([k, n]) => puce('regler', `evq:${k}`, n, (E.f.evq ?? '') === k))}</div>`;
 function vuePlans() {

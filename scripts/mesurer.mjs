@@ -1,8 +1,8 @@
 // Vitesse sur un téléphone moyen : processeur bridé 4 fois, réseau 4G lente. Trois essais, médiane.
-// usage : node scripts/mesurer.mjs [adresse]     (sans adresse : le dossier public/, servi sur le port 4175)
+// usage : node scripts/mesurer.mjs [adresse]     (sans adresse : le dossier public/, servi sur un port libre)
 import { spawn } from 'node:child_process'; import { chromium, devices } from '@playwright/test';
-const adresse = process.argv[2] ?? 'http://localhost:4175/', local = !process.argv[2];
-const serveur = local && spawn(process.execPath, ['scripts/serveur.mjs', '4175'], { stdio: 'ignore' }); if (local) await new Promise((r) => setTimeout(r, 800));
+const port = 4200 + process.pid % 700, adresse = process.argv[2] ?? `http://localhost:${port}/`, local = !process.argv[2]; // Un port à part : un vieux serveur oublié ferait mesurer une ancienne version.
+const serveur = local && spawn(process.execPath, ['scripts/serveur.mjs', `${port}`], { stdio: 'ignore' }); if (local) await new Promise((r) => setTimeout(r, 800));
 const nav = await chromium.launch(), mediane = (l) => l.sort((a, b) => a - b)[l.length >> 1], essais = [];
 try {
   for (let i = 0; i < 3; i++) {

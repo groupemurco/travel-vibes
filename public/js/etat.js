@@ -18,7 +18,7 @@ export const E = {
   sorties: garder.lire('sorties', []), depenses: relireDepenses(garder.lire('depenses', [])), notes: garder.lire('notes', {}), listes: garder.lire('listes', null),
   rayon: garder.lire('rayon', 25), q: '', idee: garder.lire('idee', { temps: 0, budget: 0 }), compare: garder.lire('compare', []),
   filtres: {}, jour: 0, f: {}, conv: [], titres: garder.lire('titres', {}), souvenirs: garder.lire('souvenirs', {}), invite: null,
-  perso: garder.lire('perso', []), signalements: garder.lire('signalements', {}),
+  perso: garder.lire('perso', []), signalements: garder.lire('signalements', {}), masques: garder.lire('masques', {}), humeur: garder.lire('humeur', null), montres: garder.lire('montres', null), surpris: garder.lire('surpris', []), vus: garder.lire('vus', null),
 };
 export const sauver = (...k) => { for (const x of k) if (!garder.ecrire(x === 'choix' ? 'region' : x, E[x] instanceof Set ? [...E[x]] : E[x])) return false; return true; };
 const BASE = DESTINATION.depart;
@@ -66,16 +66,16 @@ export function tous() {
   for (const cle of gardes()) if (!index.has(cle) && E.souvenirs[cle]) { const s = E.souvenirs[cle]; index.set(cle, depuisSouvenir(cle, s, regionDe({ lat: s.y, lon: s.x }))); }
   return index;
 }
-const gardes = () => new Set([...E.favoris, ...Object.keys(E.visites), ...Object.keys(E.notes), ...Object.keys(E.signalements), ...clesPhotos()]);
+const gardes = () => new Set([...E.favoris, ...Object.keys(E.visites), ...Object.keys(E.notes), ...Object.keys(E.signalements), ...Object.keys(E.masques), ...clesPhotos()]);
 // Après chaque chargement complet et chaque geste : ce qui a changé de numéro est suivi, rien n'est effacé.
 export function consolider() {
   const { garde, deplaces } = rattacher(gardes(), E.souvenirs, tous(), norm);
   if (D.lieux.length && D.decouvertes && deplaces.size) {
     E.favoris = new Set([...E.favoris].map((c) => deplaces.get(c) ?? c));
     for (const [de, vers] of deplaces) deplacerPhotos(de, vers).catch(() => {});
-    for (const k of ['visites', 'notes', 'signalements']) E[k] = Object.fromEntries(Object.entries(E[k]).map(([c, v]) => [deplaces.get(c) ?? c, v]));
+    for (const k of ['visites', 'notes', 'signalements', 'masques']) E[k] = Object.fromEntries(Object.entries(E[k]).map(([c, v]) => [deplaces.get(c) ?? c, v]));
     E.sorties = E.sorties.map((s) => (deplaces.has(s.ref) ? { ...s, ref: deplaces.get(s.ref) } : s));
-    sauver('favoris', 'visites', 'notes', 'signalements', 'sorties'); E.souvenirs = garde; index = null;
+    sauver('favoris', 'visites', 'notes', 'signalements', 'masques', 'sorties'); E.souvenirs = garde; index = null;
   } else E.souvenirs = { ...E.souvenirs, ...Object.fromEntries(Object.entries(garde).filter(([c]) => tous().get(c) && !tous().get(c).souvenir)) };
   const g = gardes(); E.souvenirs = Object.fromEntries(Object.entries(E.souvenirs).filter(([c]) => g.has(c))); sauver('souvenirs');
 }
@@ -107,7 +107,7 @@ export function texteDe(x) {
 export const repere = (o) => (o.type === 'lieu' ? [...(D.reperes?.liste ?? []), ...(D.reperes?.sorties ?? [])].find((r) => r.i === o.id) ?? null : null);
 export const sortiesReperees = () => (D.reperes?.sorties ?? []).map((r) => tous().get(`lieu:${r.i}`)).filter(Boolean);
 export const reperees = () => (D.reperes?.liste ?? []).map((r) => tous().get(`lieu:${r.i}`)).filter(Boolean);
-export const recents = (km = 40) => (D.nouveautes?.liste ?? []).map((n) => tous().get(`lieu:${n.i}`)).filter((o) => o && !distance(o).traversier && distance(o).km <= km).sort((a, b) => distance(a).km - distance(b).km);
+export const recents = (km = 40) => (D.nouveautes?.liste ?? []).map((n) => tous().get(`lieu:${n.i}`)).filter((o) => o && visible(o) && !distance(o).traversier && distance(o).km <= km).sort((a, b) => distance(a).km - distance(b).km);
 export const distance = (o) => trajet(position(), o);
 
 const ctxPlage = (p, j) => ({ prevision: previsionDe(p.id, j), recu: D.meteo?.points?.[p.id]?.recu ?? D.meteo?.recu, maintenant: Date.now(), satellite: D.sargasses, releves: D.releves, observations: E.observations });
@@ -135,8 +135,10 @@ export const RAPIDES = {
   tresor: ['Trésors cachés', (o) => rangDe(o)?.e === 'tresor'],
 };
 // « sauf » : les filtres sans objet sur la page affichée, un repas n'étant jamais gratuit.
+// Un lieu masqué ne revient ni dans les listes ni sur la carte. La recherche par son nom le trouve encore, et « Pour toi » permet de le remettre.
+export const visible = (o) => !E.masques[o.cle];
 export function passe(o, sauf = []) {
-  const f = E.filtres;
+  const f = E.filtres; if (!visible(o)) return false;
   for (const k in RAPIDES) if (f[k] && !sauf.includes(k) && !RAPIDES[k][1](o)) return false;
   if (f.km && distance(o).km > f.km) return false;
   if (f.prix && !(o.prixN != null && o.prixN <= f.prix)) return false;
@@ -153,15 +155,16 @@ function ouvertA(o, jour, min) {
   const x = D.fiches?.osm?.[o.id]?.h ?? o.h; if (o.ferme) return false; if (!x) return /^le matin/i.test(o.horaires?.v ?? '') && min > 870 ? false : null; // Une table du matin ne sert pas le souper.
   return ouvert(x, new Date(+new Date(`${isoJour(jour)}T00:00:00${DESTINATION.decalage}`) + (min - ecart(DESTINATION.fuseau, fuseau(position()))) * 6e4), fuseau(o));
 }
+export const signaux = () => ({ favoris: E.favoris, notes: E.notes, visites: E.visites, masques: E.masques, trouver: (c) => tous().get(c) });
 function affinite() {
-  const { s } = affinites({ favoris: E.favoris, notes: E.notes, visites: E.visites, trouver: (c) => tous().get(c) });
+  const { s } = affinites(signaux());
   return (type, id) => { const o = trouver(type, id); return o && type !== 'decouverte' ? Math.max(-20, Math.min(25, traits(o).reduce((a, t) => a + (s[t] ?? 0), 0) * 6)) : 0; };
 }
 export function contexte() {
-  const pos = position(), ouverts = (t, l) => l.filter((x) => !E.signalements[`${t}:${x.id}`]?.q.includes('ferme')); // Un lieu que tu signales fermé n'est plus proposé.
+  const pos = position(), ouverts = (t, l) => l.filter((x) => !E.masques[`${t}:${x.id}`] && !E.signalements[`${t}:${x.id}`]?.q.includes('ferme')); // Un lieu masqué, ou que tu signales fermé, n'est plus proposé.
   return { pos, gps: !!pos.gps, age: plusJeune() ?? (profil().pret ? 99 : 2.5), maintenant: new Date(), heure: local(new Date(), DESTINATION.fuseau).heure, minute: local(new Date(), DESTINATION.fuseau).min,
     synthese, service, prixDe: (a) => prixCourt(tous().get(`activite:${a.id}`)), engage: (a) => miseClub(a.club, D.taux?.mxnParUsd)?.mise ?? null, evenements: chercherEvenements,
-    plages: ouverts('plage', D.plages), activites: ouverts('activite', D.activites), restos: ouverts('resto', D.restos), cartes: D.cartes, lieux: D.lieux, taux: D.taux, villes: D.villes, cout: coutFamille, coutRepas, ouvertA, affin: affinite(), prevues: new Set(E.sorties.filter((s) => s.date >= isoJour(0) && s.ref).map((s) => s.ref)), decouvertes: [...tous().values()].filter((o) => o.type === 'decouverte'), rang: (t, id) => rangDe(trouver(t, id))?.e, tous: [...tous().values()], rangDe, faits: new Set(Object.keys(E.visites).filter((k) => k.startsWith('activite:')).map((k) => k.slice(9))), dernier: E.dernier, prevision: (j, p) => previsionDe(idRegion(p), j), classement };
+    plages: ouverts('plage', D.plages), activites: ouverts('activite', D.activites), restos: ouverts('resto', D.restos), cartes: D.cartes, lieux: D.lieux, taux: D.taux, villes: D.villes, cout: coutFamille, coutRepas, ouvertA, affin: affinite(), prevues: new Set(E.sorties.filter((s) => s.date >= isoJour(0) && s.ref).map((s) => s.ref)), decouvertes: [...tous().values()].filter((o) => o.type === 'decouverte' && visible(o)), rang: (t, id) => rangDe(trouver(t, id))?.e, tous: [...tous().values()].filter(visible), rangDe, faits: new Set(Object.keys(E.visites).filter((k) => k.startsWith('activite:')).map((k) => k.slice(9))), dernier: E.dernier, prevision: (j, p) => previsionDe(idRegion(p), j), classement: (j) => classement(j).filter((c) => !E.masques[`plage:${c.plage.id}`]) };
 }
 // Le premier départ assez loin de la destination : ta position, la ville choisie, ou le point de départ du séjour.
 export function departPour(dest, km = 15) {

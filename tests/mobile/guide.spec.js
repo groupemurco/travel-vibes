@@ -38,7 +38,7 @@ test('Google : rien sans clé, page isolée ensuite, arrêt à la limite', async
   await cle({ jour, nj: 45, mois: jour.slice(0, 7), n: 45 }); await ouvrir(page); await fiche(page, 'resto:arca'); await page.locator('dialog .google').scrollIntoViewIfNeeded(); await expect(page.locator('dialog .google')).toContainText('Limite atteinte'); expect(vus.length).toBe(2);
 });
 test('favori, visite et note fonctionnent encore', async ({ page }) => {
-  await ouvrir(page); await fiche(page, 'activite:muyil'); await page.locator('dialog [data-a="favori"]').click(); expect(await page.evaluate(() => localStorage.getItem('guide.favoris'))).toContain('activite:muyil'); await expect(page.locator('dialog [data-a="favori"]')).toHaveAttribute('aria-pressed', 'true'); await expect(page.locator('dialog[open]')).toBeVisible();
+  await ouvrir(page); await fiche(page, 'activite:muyil'); await page.locator('dialog .coeur[data-a="favori"]').click(); expect(await page.evaluate(() => localStorage.getItem('guide.favoris'))).toContain('activite:muyil'); await expect(page.locator('dialog .coeur[data-a="favori"]')).toHaveAttribute('aria-pressed', 'true'); await expect(page.locator('dialog[open]')).toBeVisible();
 });
 test('trajet réel : la tuile et le texte donnent la même durée', async ({ page }) => {
   await ouvrir(page); await page.unroute(/routing\.openstreetmap\.de/);

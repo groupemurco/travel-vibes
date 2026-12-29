@@ -5,7 +5,7 @@ import { boutonsMaps, h, $, feuille, icone, tete, nb, quand, ext, capital, ciel 
 import { fmtKm, fmtMin } from './geo.js';
 import { enFrancais } from './heures.js';
 import { detour, NIVEAUX } from './score.js';
-import { MICH, PRIX } from './listes.js';
+import { avisRapide, MICH, PRIX } from './listes.js';
 import { aTable, ambiance, autour, avis, bonASavoir, clubBref, doutePrix, galerie, photosDe, provenance, reperes, suivreGalerie, synthese, tableBudget, titre, toutPetitBloc, verdict } from './decision.js';
 import { blocGoogle, mapsDe, surveillerGoogle } from './google.js';
 import { emplacement } from './emplacement.js';
@@ -51,9 +51,9 @@ function placer(o) {
 const tel = (o) => o.x.tel ?? suivi(o)?.t ?? (o.type === 'lieu' || o.type === 'decouverte' ? o.x.t : null);
 // Une rangée de gestes secondaires, à faire glisser. Le geste principal reste dans la barre du bas.
 function gestes(o) {
-  const vu = !!E.visites[o.cle], t = tel(o), g = (a, n, x = '') => h`<button class="puce" data-a="${a}" data-v="${o.cle}" ${x}>${n}</button>`;
-  return h`<div class="trajet"><p id="trajet" class="petit">${(() => { const d = distance(o); return d.traversier ? 'Il faut prendre un traversier. Regarde le trajet dans Google Maps.' : `${fmtKm(d.km)} à vol d’oiseau. Environ ${fmtMin(d.auto)} en auto${d.pied <= 90 ? `, ${fmtMin(d.pied)} à pied` : ''} (estimation).`; })()}</p>
-  <div class="puces"><button class="puce forte" data-a="planifier" data-v="${o.cle}">${icone('plan')}Planifier</button>${t ? h`<a class="puce" href="tel:${numero(t).replace(/[^\d+]/g, '')}">Appeler</a>` : ''}${o.type === 'lieu' || o.type === 'decouverte' ? g('favori', 'Favori', h`aria-pressed="${E.favoris.has(o.cle) ? 'true' : 'false'}"`) : ''}${['activite', 'resto', 'plage'].includes(o.type) ? g('comparer', 'Comparer') : ''}${distance(o).km > 12 ? g('chemin', 'En chemin') : ''}${g('surcarte', 'Sur la carte')}${g('visite', vu ? 'Déjà visité' : 'Marquer visité', h`aria-pressed="${vu ? 'true' : 'false'}"`)}${g('partager', 'Partager')}</div>${placer(o)}</div>`;
+  const t = tel(o), g = (a, n, x = '') => h`<button class="puce" data-a="${a}" data-v="${o.cle}" ${x}>${n}</button>`;
+  return h`<div class="trajet">${avisRapide(o)}<p id="trajet" class="petit">${(() => { const d = distance(o); return d.traversier ? 'Il faut prendre un traversier. Regarde le trajet dans Google Maps.' : `${fmtKm(d.km)} à vol d’oiseau. Environ ${fmtMin(d.auto)} en auto${d.pied <= 90 ? `, ${fmtMin(d.pied)} à pied` : ''} (estimation).`; })()}</p>
+  <div class="puces"><button class="puce forte" data-a="planifier" data-v="${o.cle}">${icone('plan')}Planifier</button>${t ? h`<a class="puce" href="tel:${numero(t).replace(/[^\d+]/g, '')}">Appeler</a>` : ''}${['activite', 'resto', 'plage'].includes(o.type) ? g('comparer', 'Comparer') : ''}${distance(o).km > 12 ? g('chemin', 'En chemin') : ''}${g('surcarte', 'Sur la carte')}${g('partager', 'Partager')}</div>${placer(o)}</div>`;
 }
 const barre = (o) => boutonsMaps(emplacement(o), 'barre');
 const sommaire = (l) => h`<nav class="sommaire" aria-label="Dans cette fiche"><div>${l.map(([v, n], i) => h`<button data-a="section" data-v="${v}" ${i ? '' : h`aria-current="true"`}>${n}</button>`)}</div><button class="fermer" data-a="fermer" aria-label="Fermer la fiche">×</button></nav>`;
