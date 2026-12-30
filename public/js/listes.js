@@ -8,6 +8,7 @@ import { photosDe, prixCourt, synthese, enListe, taille, VCOURT } from './decisi
 import { signaleFerme } from './signaler.js';
 import { imageAmbiance, vignetteAmbiance } from './images.js';
 import { profil, toutPetit } from './profil.js';
+import { plat } from './gourmand.js';
 import { genre, service } from './genres.js';
 
 export const MICH = { etoile: '1 étoile Michelin', bib: 'Bib Gourmand', selection: 'Sélection Michelin' };
@@ -49,10 +50,10 @@ const sousTitre = (o) => (o.type === 'activite' && genre(o.x) ? `${o.cat}, ${o.r
 const tampon = (s, o) => (s && (s.v === 'non' || (s.v === 'oui' && ECLAIR.detour[1](o) && ['incontournable', 'tresor'].includes(rangDe(o)?.e))) ? h`<span class="tampon ${s.v}">${VCOURT[s.v]}</span>` : '');
 const GUIDE = ['activite', 'resto', 'plage'];
 
-export function ligne(o, plus, photo) {
-  const s = synthese(o), g = GUIDE.includes(o.type), ph = g ? photosDe(o) : [], pc = GUIDE.includes(o.type) ? prixCourt(o) : null, vu = E.visites[o.cle] ? etat('', 'Déjà visité') : '';
+export function ligne(o, plus, photo, place) {
+  const s = synthese(o), bon = !plus || place ? plat(D.commander?.[o.cle]) : null, g = GUIDE.includes(o.type), ph = g ? photosDe(o) : [], pc = GUIDE.includes(o.type) ? prixCourt(o) : null, vu = E.visites[o.cle] ? etat('', 'Déjà visité') : '';
   // Un lieu du guide a toujours sa grande image : la sienne, ou une photo d'ambiance qui le dit.
-  if (g) return h`<li class="carte-l"><button class="grande" data-a="fiche" data-v="${o.cle}"><span class="vue">${ph.length ? h`<img src="${enListe(ph[0].url)}" alt="${ph[0].legende ?? ''}" loading="lazy" data-cle="${o.cle}">` : imageAmbiance(o, { grand: true })}${tampon(s, o)}${ph.length > 1 ? h`<span class="compte">${icone('photo')}${ph.length}</span>` : ''}</span><span class="tx"><h3>${o.nom}</h3>${pc && o.x.club ? h`<p class="li-prix">${pc}</p>` : ''}${s ? h`<p>${s.p}</p>` : h`<p class="petit">${sousTitre(o)}</p>`}<p class="petit">${s ? `${sousTitre(o)}. ` : ''}${temps(o)}</p>${pc && !o.x.club ? h`<p class="li-prix">${pc}</p>` : ''}${etiquettes(o)} ${vu} ${plus}</span></button>${coeur(o)}</li>`;
+  if (g) return h`<li class="carte-l"><button class="grande" data-a="fiche" data-v="${o.cle}"><span class="vue">${ph.length ? h`<img src="${enListe(ph[0].url)}" alt="${ph[0].legende ?? ''}" loading="lazy" data-cle="${o.cle}">` : imageAmbiance(o, { grand: true })}${place ? h`<b class="place">${place}</b>` : tampon(s, o)}${ph.length > 1 ? h`<span class="compte">${icone('photo')}${ph.length}</span>` : ''}</span><span class="tx"><h3>${o.nom}</h3>${pc && o.x.club ? h`<p class="li-prix">${pc}</p>` : ''}${s ? h`<p>${s.p}</p>` : h`<p class="petit">${sousTitre(o)}</p>`}<p class="petit">${s ? `${sousTitre(o)}. ` : ''}${temps(o)}</p>${bon ? h`<p class="li-plat"><span>À commander</span> ${bon}</p>` : ''}${pc && !o.x.club ? h`<p class="li-prix">${pc}</p>` : ''}${etiquettes(o)} ${vu} ${plus}</span></button>${coeur(o)}</li>`;
   if (o.type === 'lieu') return h`<li class="carte-l"><button class="ligne ${photo || photosDe(o).length ? '' : 'sans'}" data-a="fiche" data-v="${o.cle}">${photo || photosDe(o).length ? vignette(o) : ''}<span><h3>${nomDe(o)}</h3><p class="petit">${sansNom(o) ? 'Sans nom sur la carte' : o.cat}. ${temps(o)}</p>${o.x.mot ? h`<p class="mot">${o.x.mot}</p>` : ''}${repere(o) ? h`<p class="mot">Dans les guides : ${repere(o).g.map(([n]) => n).join(', ')}</p>` : ''}${etiquettes(o)} ${vu} ${plus}</span></button></li>`;
   return h`<li class="carte-l"><button class="ligne" data-a="fiche" data-v="${o.cle}">${vignette(o)}<span><h3>${o.nom}</h3><p class="petit">${sousTitre(o)}</p>${s ? h`<p class="mot">${s.p}</p>` : ''}<p class="petit">${temps(o)}</p>${etiquettes(o)} ${vu} ${plus}</span></button></li>`;
 }

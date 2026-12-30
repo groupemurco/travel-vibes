@@ -160,6 +160,9 @@ function ouvertA(o, jour, min) {
   const x = D.fiches?.osm?.[o.id]?.h ?? o.h; if (o.ferme) return false; if (!x) return /^le matin/i.test(o.horaires?.v ?? '') && min > 870 ? false : null; // Une table du matin ne sert pas le souper.
   return ouvert(x, new Date(+new Date(`${isoJour(jour)}T00:00:00${DESTINATION.decalage}`) + (min - ecart(DESTINATION.fuseau, fuseau(position()))) * 6e4), fuseau(o));
 }
+// Ce qui nourrit les classements : les sources lues, le contrôle du lundi, puis tes notes, tes masques et tes signalements.
+export const jugement = () => ({ commander: D.commander, synthese, cites: D.reperes?.cites, note: notePerso, repas: repasDe, rang: (o) => rangDe(o)?.e, ecarte: (o) => !visible(o) || !!E.signalements[o.cle]?.q.includes('ferme') || !!D.fiches?.fermes?.[o.id] });
+const repasDe = (o) => { const b = o.type === 'resto' ? budget(o)?.a : null; return b ? (b[0] + b[1]) / 2 : null; };
 export const signaux = () => ({ favoris: E.favoris, notes: E.notes, visites: E.visites, masques: E.masques, trouver: (c) => tous().get(c) });
 function affinite() {
   const { s } = affinites(signaux());
@@ -168,7 +171,7 @@ function affinite() {
 export function contexte() {
   const pos = position(), ouverts = (t, l) => l.filter((x) => !E.masques[`${t}:${x.id}`] && !E.signalements[`${t}:${x.id}`]?.q.includes('ferme')); // Un lieu masqué, ou que tu signales fermé, n'est plus proposé.
   return { pos, gps: !!pos.gps, age: plusJeune() ?? (profil().pret ? 99 : 2.5), maintenant: new Date(), heure: local(new Date(), DESTINATION.fuseau).heure, minute: local(new Date(), DESTINATION.fuseau).min,
-    synthese, service, prixDe: (a) => prixCourt(tous().get(`activite:${a.id}`)), engage: (a) => miseClub(a.club, D.taux?.mxnParUsd)?.mise ?? null, evenements: chercherEvenements,
+    synthese, service, ...jugement(), rang: undefined, visites: new Set(Object.keys(E.visites)), prixDe: (a) => prixCourt(tous().get(`activite:${a.id}`)), engage: (a) => miseClub(a.club, D.taux?.mxnParUsd)?.mise ?? null, evenements: chercherEvenements,
     plages: ouverts('plage', D.plages), activites: ouverts('activite', D.activites), restos: ouverts('resto', D.restos), cartes: D.cartes, lieux: D.lieux, taux: D.taux, villes: D.villes, cout: coutFamille, coutRepas, ouvertA, affin: affinite(), prevues: new Set(E.sorties.filter((s) => s.date >= isoJour(0) && s.ref).map((s) => s.ref)), decouvertes: [...tous().values()].filter((o) => o.type === 'decouverte' && visible(o)), rang: (t, id) => rangDe(trouver(t, id))?.e, tous: [...tous().values()].filter(visible), rangDe, faits: new Set(Object.keys(E.visites).filter((k) => k.startsWith('activite:')).map((k) => k.slice(9))), dernier: E.dernier, prevision: (j, p) => previsionDe(idRegion(p), j), classement: (j) => classement(j).filter((c) => !E.masques[`plage:${c.plage.id}`]) };
 }
 // Le premier départ assez loin de la destination : ta position, la ville choisie, ou le point de départ du séjour.

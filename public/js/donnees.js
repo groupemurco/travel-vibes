@@ -21,8 +21,8 @@ export async function chargerBase() {
   if (v.meteo) semer(v.meteo);
 }
 export async function chargerReste() {
-  const v = await lireTout(['cartes', 'reperes', 'couverture', 'lieux', 'avis', 'nouvelles', 'liens', 'nouveautes', 'reservables', 'villes', 'decouvertes', 'traductions', 'sources', 'journal', 'version', 'evenements', 'agenda', 'ambiance'], 'low');
-  Object.assign(D, { lieux: v.lieux?.lieux ?? D.lieux, lieuxMaj: v.lieux?.maj ?? D.lieuxMaj, villes: v.villes?.villes ?? D.villes, trad: v.traductions?.t ?? D.trad, complet: true, ...Object.fromEntries(['cartes', 'reperes', 'couverture', 'avis', 'nouvelles', 'liens', 'nouveautes', 'reservables', 'decouvertes', 'sources', 'journal', 'version', 'evenements', 'agenda', 'ambiance'].map((k) => [k, v[k] ?? D[k] ?? null])) });
+  const v = await lireTout(['commander', 'cartes', 'reperes', 'couverture', 'lieux', 'avis', 'nouvelles', 'liens', 'nouveautes', 'reservables', 'villes', 'decouvertes', 'traductions', 'sources', 'journal', 'version', 'evenements', 'agenda', 'ambiance'], 'low');
+  Object.assign(D, { lieux: v.lieux?.lieux ?? D.lieux, lieuxMaj: v.lieux?.maj ?? D.lieuxMaj, villes: v.villes?.villes ?? D.villes, trad: v.traductions?.t ?? D.trad, complet: true, ...Object.fromEntries(['commander', 'cartes', 'reperes', 'couverture', 'avis', 'nouvelles', 'liens', 'nouveautes', 'reservables', 'decouvertes', 'sources', 'journal', 'version', 'evenements', 'agenda', 'ambiance'].map((k) => [k, v[k] ?? D[k] ?? null])) });
 }
 // Une application installée reste ouverte des jours : au retour, on relit les données si le service hébergé en a publié de nouvelles.
 let relu = Date.now();

@@ -1,5 +1,6 @@
 // Contenu rédigé et sourcé. Règle : un champ sans source reste null et s'affiche « Non vérifié ».
 // enfant.v : oui | prudence | non. C'est une évaluation de l'application pour un tout-petit de 2 ou 3 ans.
+import { QUARTIERS, commander, nouvelles } from './gourmand.mjs';
 import fs from 'node:fs/promises';
 import { SORTIES } from './sorties.mjs';
 const D = '2026-12-26';
@@ -97,7 +98,7 @@ export const RESTOS = [
   m('arca', 'ARCA', 'Tulum', 20.149471, -87.4594377, 'selection', 4, ['gastronomique'], 'Cuisine contemporaine au feu de bois.', { guides: ['ilm', 'md', 'qee'], enfant: 'non' }),
   m('casa-banana', 'Casa Banana', 'Tulum', 20.1507211, -87.4589474, 'selection', 3, ['steakhouse', 'argentin'], 'Grillades argentines : la meilleure piste pour une viande à Tulum.'),
   m('wild', 'Wild', 'Tulum', 20.1351475, -87.4642546, 'selection', 3, ['gastronomique'], 'Cuisine contemporaine dans la jungle.', { guides: ['md', 'qee'], enfant: 'non' }),
-  m('hartwood', 'Hartwood', 'Tulum', 20.1499647, -87.4594405, 'selection', 4, ['gastronomique', 'mexicain'], 'Produits locaux cuits au feu de bois.', { guides: ['ilm', 'md', 'qee'], enfant: 'non', horaires: s('Mardi au dimanche, 17 h 30 à 22 h, fermé le lundi', 'Site du restaurant', 'https://www.hartwoodtulum.com/', '2026-12-27') }),
+  m('hartwood', 'Hartwood', 'Tulum', 20.1499647, -87.4594405, 'selection', 4, ['gastronomique', 'mexicain'], 'Produits locaux cuits au feu de bois.', { guides: ['ilm', 'md', 'qee'], enfant: 'non', horaires: s('Tous les jours sauf le lundi, 17 h 30 à 22 h', 'Imagine Tulum, décembre 2026', 'https://imaginetulum.com/best-restaurants-tulum/', '2026-12-29') }),
   m('autor', 'Autor', 'Tulum', 20.3587118, -87.3372659, 'selection', 4, ['gastronomique'], 'Menus dégustation mexicains contemporains, à l’hôtel Conrad.', { enfant: 'non', horaires: s('18 h à 23 h', 'Site du restaurant', 'https://conradtulumrivieramaya.com/restaurants-bars/autor/', '2026-12-27') }),
   m('woodend', 'Woodend', 'Playa del Carmen', 20.741699, -86.9653711, 'selection', 3, ['gastronomique'], 'Grillades au feu de bois à l’hôtel Maroma, un hôtel Belmond. Ouvert aussi aux gens de l’extérieur.', { horaires: s('18 h à 23 h', 'Site du restaurant', 'https://www.belmond.com/en/hotels/north-america/mexico/maroma-riviera-maya/restaurants-and-bars/modal/woodend', '2026-12-27') }),
   m('kiis', 'KI’IS', 'Playa del Carmen', 20.7173828, -86.9919126, 'selection', 3, ['mexicain', 'gastronomique'], 'Cuisine mexicaine.'),
@@ -128,7 +129,7 @@ export const RESTOS = [
   r('marganzo', 'Marganzo', 'Campeche', 19.84579, -90.53805, ['mexicain', 'fruits de mer', 'familial'], 'Cuisine campechane au cœur de la vieille ville.', { guides: ['mdc', 'fod', 'ani'], enfant: 'oui' }),
   r('tio-fito', 'La Palapa del Tío Fito', 'Campeche', 19.83391, -90.55575, ['fruits de mer', 'mexicain'], 'Pan de cazón et poissons, recommandée pour les plats typiques.', { guides: ['mdc'] }),
   // Hors Michelin : présents parce que des guides ou la carte libre les confirment.
-  r('honorio', 'Taquería Honorio', 'Tulum', 20.21155, -87.45789, ['tacos', 'mexicain', 'déjeuner'], 'Tacos de cochinita et de lechón, le matin. Arriver tôt.', { guides: ['ilm', 'md', 'qee', 'dlt'], enfant: 'oui', prixNiveau: 1, horaires: s('Le matin, jusqu’à environ 15 h', 'Island Life Mexico', G.ilm[1], G.ilm[2]) }),
+  r('honorio', 'Taquería Honorio', 'Tulum', 20.21155, -87.45789, ['tacos', 'mexicain', 'déjeuner'], 'Tacos de cochinita et de lechón, le matin. Arriver tôt.', { guides: ['ilm', 'md', 'qee', 'dlt'], enfant: 'oui', prixNiveau: 1, horaires: s('Tous les jours sauf le mardi, 6 h 30 à 15 h', 'Imagine Tulum, décembre 2026', 'https://imaginetulum.com/best-restaurants-tulum/', '2026-12-29') }),
   r('chiapaneca', 'Antojitos La Chiapaneca', 'Tulum', 20.21004, -87.46696, ['tacos', 'mexicain'], 'Tacos al pastor, panuchos et salbutes. Simple, rapide, comptant seulement.', { guides: ['ilm', 'md'], enfant: 'oui', prixNiveau: 1 }),
   r('camello', 'El Camello Jr', 'Tulum', 20.20807, -87.47147, ['fruits de mer', 'mexicain'], 'Ceviches et poissons, très populaire en ville.', { guides: ['md', 'dlt'], enfant: 'oui' }),
   r('burrito-amor', 'Burrito Amor', 'Tulum', 20.20115, -87.47922, ['mexicain', 'familial'], 'Burritos dans une feuille de bananier, simple avec un enfant. Déménagé en 2026 dans La Veleta, à l’angle de la Calle 7 Sur et de l’Avenida 5 Sur.', { guides: ['md', 'qee'], enfant: 'oui', prixNiveau: 1, horaires: s('Tous les jours, 8 h à 22 h', 'Site officiel', 'https://www.burrito-amor.com/index.php/en/location', '2026-12-28') }),
@@ -141,7 +142,7 @@ export const RESTOS = [
   r('akuma', 'Akuma Tiger', 'Tulum', 20.2136, -87.45797, ['sushi'], 'Sushi et cuisine japonaise au centre-ville. Réserver.', { guides: ['dlt'], prixNiveau: 3, prixNote: '800 à 900 pesos par personne (septembre 2025)', horaires: s('18 h à 23 h 30', 'Destination Less Travel', G.dlt[1], G.dlt[2]) }),
   r('kokoro', 'Kokoro', 'Tulum', 20.1983, -87.4632, ['sushi'], 'Sushi sur un toit-terrasse, à l’hôtel Copal.', { approx: true, guides: ['ilm'], enfant: 'non' }),
   r('botanica', 'Botánica Garden Café', 'Tulum', 20.21232, -87.45619, ['déjeuner', 'familial'], 'Déjeuners et bols de fruits dans un jardin.', { guides: ['dlt', 'qee'], enfant: 'oui', prixNiveau: 1, prixNote: 'Environ 100 pesos le plat (septembre 2025)' }),
-  r('delcielo', 'DelCielo', 'Tulum', 20.2122, -87.45838, ['déjeuner'], 'Café et déjeuners au centre-ville.', { guides: ['wan'], enfant: 'oui' }),
+  r('delcielo', 'DelCielo', 'Tulum', 20.2122, -87.45838, ['déjeuner'], 'Café et déjeuners au centre-ville.', { guides: ['wan'], enfant: 'oui', horaires: s('Tous les jours, 8 h à 14 h, et certains soirs de fin de semaine', 'Imagine Tulum, décembre 2026', 'https://imaginetulum.com/best-restaurants-tulum/', '2026-12-29') }),
   r('safari', 'Safari', 'Tulum', 20.19844, -87.4621, ['mexicain', 'tacos'], 'Tacos et grillades au feu.', { guides: ['ilm'], horaires: osm('Lundi au samedi, 9 h à 21 h 30'), tel: '+52 984 238 6498', lien: 'https://www.safariculinary.com/', enfant: 'oui' }),
   r('buena-vida', 'La Buena Vida', 'Akumal', 20.40247, -87.30941, ['fruits de mer', 'mexicain', 'familial'], 'Restaurant les pieds dans le sable de Half Moon Bay.', { vue: true, tel: '+52 984 875 9061', lien: 'https://labuenavidarestaurant.com/', horaires: s('Tous les jours, 12 h à 21 h', 'Site officiel', 'https://labuenavidarestaurant.com/restaurant-menu/', '2026-12-28') }),
   r('turtle-bay', 'Turtle Bay Café & Bakery', 'Akumal', 20.39754, -87.31398, ['déjeuner', 'familial'], 'Déjeuners et boulangerie à côté de la baie.', { horaires: osm('Tous les jours, 7 h à 21 h'), tel: '+52 984 875 9138', enfant: 'oui' }),
@@ -169,7 +170,7 @@ export const RESTOS = [
   r('nativo-marinero', 'Nativo Marinero', 'Playa del Carmen', 20.62832, -87.08444, ['fruits de mer', 'tacos'], 'Tacos de crevettes, de poisson et de pieuvre, avec de grandes eaux de fruits.', { guides: ['pfo'], prixNiveau: 1, horaires: osm('Tous les jours, 7 h 20 à 23 h') }),
   r('dona-blandi', 'Tacos de Canasta Doña Blandi', 'Playa del Carmen', 20.63379, -87.07396, ['tacos', 'mexicain'], 'Tacos de panier gardés au chaud, à 20 pesos, sur l’avenue 30.', { guides: ['pfo'], prixNiveau: 1, tresor: true }),
   r('tropical-tacos', 'Tropical Tacos', 'Playa del Carmen', 20.64131, -87.06176, ['fruits de mer', 'tacos'], 'Tables sous les palmiers au bout tranquille de la 5e Avenue, avec des plats végétariens.', { guides: ['pfo'], prixNiveau: 1 }),
-  r('madre-masa', 'Madre Masa', 'Bacalar', 18.68125, -88.38669, ['déjeuner', 'familial'], 'Boulangerie artisanale et déjeuners copieux, à deux minutes de la baignade publique.', { guides: ['sc'], prixNiveau: 2 }),
+  r('madre-masa', 'Madre Masa', 'Bacalar', 18.68125, -88.38669, ['déjeuner', 'familial'], 'Boulangerie artisanale et déjeuners copieux, à deux minutes de la baignade publique.', { guides: ['sc'], prixNiveau: 2, horaires: s('Tous les jours sauf le mercredi, 8 h à 17 h', 'Mr. Playas, Bacalar, 2026', 'https://mrplayas.com/bacalar/restaurants', '2026-12-29') }),
   r('el-manati', 'El Manatí', 'Bacalar', 18.67807, -88.39078, ['déjeuner', 'mexicain', 'végétal'], 'Déjeuners dans un jardin rempli d’art, avec une galerie et une boutique d’artisanat.', { guides: ['sc'], prixNiveau: 2, horaires: s('8 h 30 à 14 h 30', 'Conoce Bacalar, décembre 2026', 'https://conocebacalar.com/restaurantes-en-bacalar/desayunos/', '2026-12-28') }),
   r('enamora', 'Enamora', 'Bacalar', 18.67623, -88.39115, ['déjeuner'], 'Sandwichs, pommes de terre et salsa macha maison, à quatre minutes du fort.', { guides: ['sc'], prixNiveau: 2, horaires: s('7 h 30 à 16 h, fermé le mardi', 'Conoce Bacalar, décembre 2026', 'https://conocebacalar.com/restaurantes-en-bacalar/desayunos/', '2026-12-28') }),
   r('el-socio', 'Taquería El Socio', 'Bacalar', 18.67717, -88.39181, ['tacos', 'mexicain'], 'Taquería de quartier où les gens de Bacalar mangent du matin à la fin d’après-midi.', { guides: ['sc'], prixNiveau: 1, tresor: true, horaires: s('7 h à 18 h environ', 'The Sailing Colibrí', 'https://thesailingcolibri.com/en/post/lugares-para-comer-como-un-aut%C3%A9ntico-local-en-bacalar', '2026-12-28') }),
@@ -202,6 +203,7 @@ export const RESTOS = [
   r('mango-chile', 'Mango y Chile', 'Bacalar', 18.67772, -88.38822, ['déjeuner', 'végétal'], 'Burgers et bols végétaux avec vue sur la lagune.', { vue: true, horaires: osm('12 h 30 à 20 h 30, fermé le mardi'), lien: 'https://www.mangoychile.com', enfant: 'oui' }),
   r('yerbabuena', 'Yerbabuena del Sisal', 'Valladolid', 20.68557, -88.21119, ['déjeuner', 'mexicain', 'familial'], 'Jardin tranquille devant le couvent.', { horaires: osm('Fermé lundi ; mardi, mercredi et dimanche 8 h à 17 h ; jeudi au samedi 8 h à 21 h'), tel: '+52 985 856 1406', lien: 'https://www.yerbabuenadelsisal.com/', enfant: 'oui' }),
   r('frailes', 'Taberna de los Frailes', 'Valladolid', 20.68614, -88.20931, ['mexicain'], 'Cuisine yucatèque près du couvent.', { horaires: osm('Tous les jours, 12 h à 23 h'), tel: '+52 985 856 0689', lien: 'http://tabernadelosfrailes.com/', enfant: 'oui' }),
+  ...nouvelles(r, s, osm),
 ];
 
 export const URGENCES = {
@@ -232,23 +234,31 @@ for (const k of Object.keys(TABLES)) if (!RESTOS.some((r) => r.id === k)) throw 
 const { compiler: cartes } = await import('./cartes.mjs'), CARTES = cartes(undefined, TABLES);
 for (const k of Object.keys(CARTES)) if (!RESTOS.some((r) => r.id === k)) throw new Error(`cartes.mjs : ${k} inconnu`);
 // Le repas type, tiré de la carte lue, voyage avec la fiche. La carte complète se charge après le premier écran.
-const { compiler } = await import('./syntheses.mjs'), syntheses = compiler();
+const { compiler, fines } = await import('./syntheses.mjs'), syntheses = compiler();
 // Résumé très court de la synthèse, pour classer et répondre sans charger tout le fichier.
 const avis = (r) => { const s = syntheses[`resto:${r.id}`]; return s?.src ? { ...r, avis: { v: s.v, n: s.src.length, ...(s.th?.plats && { plats: s.th.plats.t }) } } : r; };
 const repas = (r) => { const c = CARTES[r.id]; return c?.repas ? { ...r, table: { ...r.table, repas: { a: c.repas, t: c.dit, u: c.pages[0], lu: c.lu, ...(c.tiers && { tiers: c.tiers }) } } } : r; };
+const quartier = (r) => (QUARTIERS[r.id] ? { ...r, quartiers: QUARTIERS[r.id] } : r);
 const table = (r) => { const t = TABLES[r.id]; if (!t) return r; const { mort, menus, ambiance, ...x } = t; return { ...r, ...(mort && !r.michelin ? { lien: null } : {}), table: { ...x, lu: x.lu ?? LU, ...(menus ? { menus: menus.map(([n, u]) => ({ n, u })) } : {}), ...(ambiance ? { ambiance: { t: ambiance[0], n: ambiance[1], u: ambiance[2] } } : {}) } }; };
 // Un horaire écrit en français sert aussi au filtre « Ouvert maintenant », s'il est compris en entier.
 const { horaireFr } = await import('./heures-fr.mjs'), heures = (x) => { const h = !x.ferme && horaireFr(x.horaires?.v); return h ? { ...x, h } : x; };
+// Ce que la recherche quotidienne a trouvé sur les sites officiels et Wikimedia Commons. Une donnée écrite à la main passe toujours devant.
+const { appliquer } = await import('./completer.mjs'), COMPLETES = await fs.readFile(new URL('completes.json', DATA), 'utf8').then(JSON.parse).catch(() => null), complet = (t) => (x) => appliquer(x, `${t}:${x.id}`, COMPLETES);
 // Copies légères faites par scripts/copies.py : leur liste évite de demander un fichier absent.
 const dossierL = new URL('../public/photos/l/', import.meta.url), copies = (await fs.readdir(dossierL).catch(() => [])).filter((x) => x.endsWith('.webp') && !x.endsWith('-s.webp')), poids = await Promise.all(copies.map(async (x) => (await fs.stat(new URL(x, dossierL))).size));
-await fs.writeFile(new URL('contenu.json', DATA), JSON.stringify({ maps: JSON.parse(await fs.readFile(new URL('maps-liens.json', import.meta.url))), copies: copies.map((x) => x.split('.')[0]), poidsPhoto: Math.round(poids.reduce((a, b) => a + b, 0) / (poids.length || 1) / 1024), heros: (await fs.readdir(new URL('../public/photos/', import.meta.url))).filter((x) => x.endsWith('.webp')).map((x) => x.split('.')[0]), redige: D, activites: ACTIVITES.map((x) => ({ ...x, photo: photos[x.id] ?? null })).map(heures), restos: RESTOS.map(table).map(repas).map(avis).map(heures), urgences: URGENCES, releves: RELEVES, photosPlages: photos }));
+await fs.writeFile(new URL('contenu.json', DATA), JSON.stringify({ maps: JSON.parse(await fs.readFile(new URL('maps-liens.json', import.meta.url))), copies: copies.map((x) => x.split('.')[0]), poidsPhoto: Math.round(poids.reduce((a, b) => a + b, 0) / (poids.length || 1) / 1024), heros: (await fs.readdir(new URL('../public/photos/', import.meta.url))).filter((x) => x.endsWith('.webp')).map((x) => x.split('.')[0]), redige: D, activites: ACTIVITES.map((x) => ({ ...x, photo: photos[x.id] ?? null })).map(heures).map(complet('activite')), restos: RESTOS.map(quartier).map(table).map(repas).map(avis).map(heures).map(complet('resto')), urgences: URGENCES, releves: RELEVES, photosPlages: photos }));
 await fs.writeFile(new URL('cartes.json', DATA), JSON.stringify(CARTES));
+// « Quoi commander », plat par plat. Se charge après le premier écran, comme les cartes.
+const COMMANDES = commander(syntheses, fines);
+for (const k of Object.keys(COMMANDES)) if (![...RESTOS.map((x) => `resto:${x.id}`), ...ACTIVITES.map((x) => `activite:${x.id}`)].includes(k)) throw new Error(`gourmand.mjs : ${k} inconnu`);
+await fs.writeFile(new URL('commander.json', DATA), JSON.stringify(COMMANDES));
 // Fêtes datées et rendez-vous de la semaine. La collecte écrit à côté, dans agenda.json, ce qu'elle a pu confirmer.
 const evenements = (await import('./evenements.mjs')).compiler();
 for (const e of evenements.hebdo) if (e.ref && !ACTIVITES.some((x) => `activite:${x.id}` === e.ref)) throw new Error(`evenements.mjs : ${e.ref} inconnu`);
 for (const e of evenements.plans) if (e.ref?.startsWith('resto:') && !RESTOS.some((x) => `resto:${x.id}` === e.ref) || e.ref?.startsWith('activite:') && !ACTIVITES.some((x) => `activite:${x.id}` === e.ref)) throw new Error(`plans : ${e.ref} inconnu`);
 await fs.writeFile(new URL('evenements.json', DATA), JSON.stringify(evenements));
 let galeries = {}; try { galeries = JSON.parse(await fs.readFile(new URL('./galeries.json', import.meta.url), 'utf8')); } catch {}
+for (const [cle, e] of Object.entries(COMPLETES?.lieux ?? {})) if (e.photos?.length && !galeries[cle]?.length) galeries[cle] = e.photos.map((p) => ({ ...p, legende: null, auto: true }));
 await fs.writeFile(new URL('syntheses.json', DATA), JSON.stringify(syntheses)); await fs.writeFile(new URL('galeries.json', DATA), JSON.stringify(galeries));
 console.log(Object.keys(syntheses).length, 'synthèses', Object.values(galeries).flat().length, 'photos de galerie');
 console.log(Object.keys(CARTES).length, 'cartes', Object.values(CARTES).flatMap((c) => c.s.flatMap((x) => x.l)).length, 'plats avec prix');

@@ -22,6 +22,8 @@ Interdites : Google Images, Instagram, TripAdvisor, site du restaurant sans acco
 3. Garder de deux à six images qui répondent à des questions différentes : à quoi ça ressemble, où l'on se baigne, comment on y accède, ce qu'on mange.
 4. Inscrire le choix et la légende dans `scripts/galeries-choix.json`, puis lancer `node scripts/galeries-choisies.mjs`, `python -I scripts/copies.py` (copies légères pour les données mobiles) et `node scripts/contenu.mjs`.
 
+Wikimedia limite le rythme : une demande à la fois, 6 s entre deux, arrêt au deuxième refus (429). Une photo à moins de 300 m ne prouve pas le lieu : il faut aussi son nom, une enseigne ou une description. Toute nouvelle photo d'ambiance passe par `python -I scripts/avif.py`.
+
 ## Critères de qualité
 
 - Au moins 900 px de large, nette, sans filigrane.

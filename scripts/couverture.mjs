@@ -40,10 +40,10 @@ export function couvrir({ activites, restos, plages, lieux, evenements }) {
   return { note: Math.round(villes.reduce((s, x) => s + x.note, 0) / villes.length), villes, manques: manques.sort((a, b) => b.rang - a.rang || b.c - a.c) };
 }
 export async function mesurer(dossier = new URL('../public/data/', import.meta.url), maintenant = new Date().toISOString()) {
-  const J = async (n) => JSON.parse(await fs.readFile(new URL(`${n}.json`, dossier), 'utf8')), [c, p, l, e, a] = await Promise.all(['contenu', 'plages', 'lieux', 'evenements', 'agenda'].map((n) => J(n).catch(() => null)));
+  const J = async (n) => JSON.parse(await fs.readFile(new URL(`${n}.json`, dossier), 'utf8')), [c, p, l, e, a, z] = await Promise.all(['contenu', 'plages', 'lieux', 'evenements', 'agenda', 'completes'].map((n) => J(n).catch(() => null)));
   const r = couvrir({ activites: c.activites, restos: c.restos, plages: p.plages, lieux: l.lieux, evenements: [...(e?.evenements ?? e?.liste ?? []), ...(a?.trouves ?? [])] });
   // Les trous partent en liste courte : le téléphone n'a pas besoin du reste.
-  await fs.writeFile(new URL('couverture.json', dossier), JSON.stringify({ maj: maintenant, note: r.note, genres: Object.fromEntries(Object.entries(GENRES).map(([k, g]) => [k, g[0]])), villes: r.villes, manques: r.manques.slice(0, 40) }));
+  await fs.writeFile(new URL('couverture.json', dossier), JSON.stringify({ maj: maintenant, note: r.note, genres: Object.fromEntries(Object.entries(GENRES).map(([k, g]) => [k, g[0]])), villes: r.villes, manques: r.manques.slice(0, 40), file: (z?.file ?? []).slice(0, 8).map(({ cle, nom, manque }) => ({ cle, nom, manque })), reste: z?.reste ?? null }));
   return r;
 }
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())) {

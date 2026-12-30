@@ -3,6 +3,7 @@ import { budget, synthese } from './decision.js';
 import { chercher, chercherPlats } from './recherche.js';
 import { norm } from './assistant.js';
 import { detour } from './score.js';
+import { D } from './donnees.js';
 
 export const PLATS = ['Cochinita', 'Ceviche', 'Pastor', 'Birria', 'Chilaquiles', 'Pozole', 'Poisson', 'Pizza', 'Burger', 'Végétarien'];
 // Prix d'un repas pour une personne, en pesos : milieu de la fourchette lue. Inconnu : null.
@@ -26,6 +27,8 @@ export function parPlat(l, q, cartes) {
   const t = norm(q).trim(); if (t.length < 3) return null;
   const r = new Map(chercherPlats(cartes, l, q, { max: 200 }).map(({ o, x }) => [o.cle, x])), mots = t.split(/[^a-z0-9]+/).filter((m) => m.length > 2).map((m) => m.replace(/s$/, ''));
   for (const o of l) if (!r.has(o.cle)) { const p = synthese(o)?.th?.plats?.t, w = norm(`${p ?? ''} ${o.x.desc}`).split(/[^a-z0-9]+/); if (mots.length && mots.every((m) => w.some((x) => x.startsWith(m)))) r.set(o.cle, p ? { dit: p } : {}); }
+  // Un plat recommandé par les sources compte autant que la carte : c'est souvent la seule trace écrite d'une petite adresse.
+  for (const o of l) if (!r.has(o.cle) || !r.get(o.cle).p) { const k = D.commander?.[o.cle], b = [...(k?.top ?? []), k?.sp, k?.boire, k?.dessert].filter(Boolean).find((x) => { const w = norm(x.t).split(/[^a-z0-9]+/); return mots.length && mots.every((m) => w.some((y) => y.startsWith(m))); }); if (b) r.set(o.cle, { dit: b.t }); }
   for (const o of chercher(l, q, { max: 200 })) if (!r.has(o.cle)) r.set(o.cle, {});
   return r;
 }

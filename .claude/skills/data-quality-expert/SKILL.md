@@ -13,6 +13,7 @@ But : que l'application reste juste pendant des mois sans qu'un ordinateur perso
 |---|---|---|---|
 | Météo, mer | À l’ouverture | Téléphone | Confiance « faible » après 24 h |
 | Sargasses, presse, cyclones, taux | 4 fois par jour | GitHub Actions | Date affichée dans « État des données » |
+| Heures, menus et photos manquants | 4 fois par jour, 14 fiches | GitHub Actions, `completer.mjs` | File « Prochaines fiches à compléter » |
 | Lieux, villes, liens, découvertes, prix, sources des avis | Lundi | GitHub Actions | Date affichée, activités réservables retirées après 30 jours |
 | Synthèses d'avis et galeries | Relecture humaine | Dépôt | Alerte dans la fiche après 4 mois |
 

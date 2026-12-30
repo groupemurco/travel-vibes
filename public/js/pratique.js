@@ -17,10 +17,27 @@ export const FRUITS = {
 export const EPICERIE = {
   Tulum: { l: [
     ['Le marché Ca’axihil', 'Calle Orión Sur, surtout le matin : fruits, légumes, viande, poisson et petites cantines. Garde du comptant.'],
-    ['Pour tout trouver', 'La Comer est le plus grand et le plus récent. Chedraui et Súper Akí restent les plus centraux.'],
-    ['Pour payer moins', 'Mi Bodega Aurrera est donné comme le moins cher.'],
+    ['Les plus beaux produits', 'Chedraui est le magasin préféré d’un couple qui les a comparés : fruits frais, boucherie et poissonnerie propres, comptoirs pour manger sur place. La Comer est le plus grand et le plus récent.', ['Atlas Adventured', 'https://atlasadventured.com/guide-to-tulum-restaurants/']],
+    ['Les petites fruiteries', 'Souvent le meilleur prix, mais inégales : les fruits attendent dehors, à la chaleur. Vas-y tôt et choisis à l’œil.', ['Atlas Adventured', 'https://atlasadventured.com/guide-to-tulum-restaurants/']],
+    ['Fruits surgelés à smoothies', 'La Macarena vend en gros sacs, à bon prix. Le choix est plus limité pour le reste.', ['Atlas Adventured', 'https://atlasadventured.com/guide-to-tulum-restaurants/']],
+    ['Pour payer moins', 'Mi Bodega Aurrera est donné comme le moins cher. Súper Akí dépanne pour le sec, mais ses fruits et son poisson ont déçu.', ['Atlas Adventured', 'https://atlasadventured.com/guide-to-tulum-restaurants/']],
+    ['Bio et végétal', 'Seedling, rue Orión au centre : jus pressés, produits en vrac, desserts sans gluten. La fiche date de 2023 et le dernier avis de 2024, alors appelle avant : 984 114 6347. Gypsea Market, encore conseillé par de vieux guides, est signalé fermé depuis octobre 2026.', ['HappyCow', 'https://www.happycow.net/reviews/seedling-tulum-103057']],
+    ['Marchés du dimanche', 'Le Mercado Maya, le dimanche de 9 h à 16 h : fruits, œufs, viande, tamales et pains des producteurs. L’horaire n’est pas daté : confirme-le avant.', ['Loco Gringo', 'https://www.locogringo.com/local-markets']],
     ['Eau et sacs', 'La cruche de 20 L coûte de 47 à 60 pesos, sans la consigne. Apporte tes sacs : les magasins n’en donnent pas.'],
   ], s: 'Rent a Ren Tulum, guide des supermarchés', u: 'https://rentarentulum.com/guia/supermercados-y-compras-en-tulum/', lu: '2026-12-29' },
+  'Playa del Carmen': { l: [
+    ['Le DAC', 'Avenue 30 Norte, près de Constituyentes : le grand marché de fruits et légumes frais. Un guide de 2018 le donne ouvert tous les jours, avec une fermeture à 14 h le dimanche.', ['Let’s Retire in Mexico', 'https://www.topmexicorealestate.com/lets-retire-in-mexico/tag/markets/']],
+    ['Bio et végétal', 'Farmer’s Market Playa, en face du DAC : légumes bio, noix, farines, fromages végétaux et pain artisanal. Encore recommandé en décembre 2025.', ['HappyCow', 'https://happycow.net/reviews/farmers-market-playa-playa-del-carmen-229752']],
+    ['Les supermarchés', 'Chedraui, Walmart, Mega Soriana et Súper Akí ouvrent vers 7 h ou 8 h et ferment vers 22 h ou 23 h, selon une liste de 2021.', ['Ruptura 360', 'https://ruptura360.mx/lado-b/horarios-supermercados-en-playa-del-carmen/']],
+  ], lu: '2026-12-29' },
+  'Puerto Morelos': { l: [
+    ['Le marché hebdomadaire', 'À l’ouest de la place, près de l’église, de 9 h à midi, de la fin novembre à la fin avril : fruits, pains, plats maison. Mercredi et samedi, à confirmer.', ['Loco Gringo', 'https://www.locogringo.com/local-markets']],
+    ['Le marché de la jungle', 'Le dimanche de 10 h à 13 h, de décembre à avril, dans la Zona Urbana. Déjeuner maya préparé par des femmes du village et danse vers 11 h 30.', ['Loco Gringo', 'https://www.locogringo.com/local-markets']],
+  ], lu: '2026-12-29' },
+  Akumal: { l: [
+    ['Le marché de fruits', 'Juste après l’arche, à gauche, le mercredi de 9 h à midi, plus petit le samedi. Horaire non daté : confirme-le avant.', ['Loco Gringo', 'https://www.locogringo.com/local-markets']],
+    ['Puerto Aventuras', 'Marché de producteurs derrière la marina, à gauche du bureau de poste, mercredi et samedi de 8 h à 16 h, à confirmer.', ['Loco Gringo', 'https://www.locogringo.com/local-markets']],
+  ], lu: '2026-12-29' },
   Bacalar: { l: [
     ['Le marché municipal', 'Avenue 9 et calle 28, tous les jours de 7 h 30 à 17 h. Le plus vivant est le matin.'],
     ['Les épiceries', 'Súper Akí, de 7 h à 22 h, accepte les cartes. Willys et Dunosusa dépannent.'],

@@ -145,10 +145,20 @@ function extraits(o) {
   return h`<div class="carte-resto"><h4>Au menu</h4><ul>${l.map(([n, f]) => (prix[n] ? plat({ n, f, p: [prix[n]] }) : h`<li><span><b lang="es">${n}</b><span>${f}</span></span></li>`))}</ul><p class="mini">Extraits du menu officiel${Object.keys(prix).length ? `. Prix relevés automatiquement sur sa page le ${quand(k.date)}` : h`, qui n’affiche pas ses prix. ${page(mapsDe(o), 'Voir les prix sur Google Maps')}`}. ${k?.etat === 'vu' && !k.prix ? `Plats toujours au menu le ${quand(k.date)}.` : ''}${k?.etat === 'doute' ? `Le menu a beaucoup changé depuis le ${quand(k.date)} : fie-toi à la page du restaurant.` : ''}${k?.etat === 'change' ? `Le fichier du menu a été remplacé depuis le ${quand(k.date)}.` : ''}</p></div>`;
 }
 const cites = (o) => D.reperes?.cites?.[o.id] ?? [];
+// La question qui compte à table : quoi commander. Le choix et sa raison d'abord, le reste à déplier.
+const CAFE = { oui: 'Le café est vraiment bon', bon: 'Bon café, sans plus', decor: 'On y vient surtout pour le décor' };
+export function aCommander(o) {
+  const k = D.commander?.[o.cle], s = synthese(o); if (o.type !== 'resto' && !k) return '';
+  if (!k) return !D.complet && !D.commander ? h`<div class="plats"><h3>Quoi commander</h3><p class="petit">Les plats arrivent.</p></div>` : s?.th.plats ? h`<div class="plats"><h3>Quoi commander</h3><p>${s.th.plats.t}${refs(s.th.plats, s)}</p></div>` : h`<div class="plats"><h3>Quoi commander</h3><p class="petit">Aucun plat ne revient assez souvent dans les sources lues pour être recommandé. ${page(mapsDe(o), 'Voir les plats sur Google Maps')}</p></div>`;
+  const [un, ...autres] = k.top ?? [k.sp ?? k.boire].filter(Boolean), l = [['Spécialité', k.top ? k.sp : null], ['Vaut son prix', k.prix], ['À boire', k.boire], ['Dessert', k.dessert]].filter(([, x]) => x), manque = [['à boire', k.boire], ['dessert', k.dessert], ['vaut son prix', k.prix]].filter(([, x]) => !x).map(([n]) => n);
+  return h`<div class="plats"><h3>Quoi commander</h3><p class="premier">${un.t}${refs(un, k)}</p>${k.pq ? h`<p>${k.pq.t}</p>` : ''}${autres.length ? h`<p class="petit">Aussi recommandés</p><ul>${autres.map((x) => h`<li>${x.t}${refs(x, k)}</li>`)}</ul>` : ''}
+    ${k.moi ? h`<p class="conseil"><b>Mon conseil.</b> ${k.moi.t}</p>` : ''}${k.eviter ? h`<p class="moins"><b>Plaît moins.</b> ${k.eviter.t}${refs(k.eviter, k)}</p>` : ''}
+    ${l.length || k.cafe ? h`<details><summary>${[k.cafe && 'Café', ...l.map(([n]) => n)].filter(Boolean).map((x, i) => (i ? x.toLowerCase() : x)).join(', ')}</summary><div><dl class="savoir">${k.cafe ? h`<div><dt>${CAFE[k.cafe.v]}</dt><dd>${k.cafe.t}${refs(k.cafe, k)}</dd></div>` : ''}${l.map(([n, x]) => h`<div><dt>${n}</dt><dd>${x.t}${refs(x, k)}</dd></div>`)}</dl>${manque.length ? h`<p class="mini">Rien de fiable trouvé sur : ${manque.join(', ')}.</p>` : ''}</div></details>` : ''}
+    <p class="mini">Choisi d’après ${k.src.length > 1 ? `${k.src.length} sources lues` : 'une source lue'} le ${quand(k.lu)}. Le guide n’a goûté aucun plat.</p></div>`;
+}
 export function aTable(o) {
-  const s = synthese(o), t = o.x.table ?? {}, menus = t.menus ?? [];
+  const t = o.x.table ?? {}, menus = t.menus ?? [];
   return h`<section id="s-table"><h3>À table</h3><p class="cuisine">${capital(o.x.styles.join(', '))}</p>
-    ${s?.th.plats ? h`<div class="plats"><h4>Ce que les clients recommandent</h4><p>${s.th.plats.t}${refs(s.th.plats, s)}</p></div>` : h`<p class="petit">Aucun plat ne revient assez souvent dans les sources lues pour être recommandé.</p>`}
     ${cites(o).length ? h`<p class="petit">Nommé par ${cites(o).length > 1 ? `${cites(o).length} guides` : 'un guide'} : ${cites(o).map(([n, u], i) => h`${i ? ', ' : ''}${page(u, n)}`)}. Contrôlé chaque lundi.</p>` : ''}
     ${carte(o)}${extraits(o)}${menus.length ? h`<div class="rangee">${menus.map((m, i) => h`<a class="btn ${i ? 'doux' : ''}" href="${m.u}" target="_blank" rel="noopener noreferrer">${m.n}</a>`)}</div><p class="mini">${t.tiers ? `Menu relevé par ${t.tiers}, pas par le restaurant.` : 'Menu publié par le restaurant.'} Lien vérifié le ${quand(t.lu)}.${t.note ? ` ${t.note}` : ''}</p>`
     : h`<p class="petit">${t.note ? `${t.note} ` : ''}Aucun menu officiel en ligne trouvé. ${page(mapsDe(o), 'Voir le menu et les plats sur Google Maps')}</p>`}</section>`;

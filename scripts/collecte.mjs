@@ -1,5 +1,5 @@
 // Collecte automatique des données publiques gratuites, sans clé. Seule « reservables » (Amadeus) en demande une ; sans clé, elle n'appelle rien.
-// Usage : node scripts/collecte.mjs [lieux] [sargasses] [avis] [nouvelles] [cyclones] [taux] [meteo] [liens] [michelin] [decouvertes] [fiches] [traductions] [reservables] [villes] [syntheses]
+// Usage : node scripts/collecte.mjs [lieux] [sargasses] [avis] [nouvelles] [cyclones] [taux] [meteo] [liens] [michelin] [decouvertes] [fiches] [traductions] [reservables] [villes] [syntheses] [completer]
 // Ordre utile : « lieux », puis « decouvertes » et « fiches », puis « traductions ».
 // Règle : si une source échoue, on garde le dernier fichier et on note l'échec. On n'invente rien.
 import fs from 'node:fs/promises';
@@ -193,6 +193,11 @@ const taches = {
     for (const x of [...c.activites, ...c.restos]) { const i = osm[x.id] ? null : ancien?.osm?.[x.id]?.i ?? ancien?.fermes?.[x.id]?.i, p = i && partis.find((y) => y.i === i); if (p) fermes[x.id] = { i, vu: p.vu }; }
     await ecrire('fiches.json', { maj: maintenant, osmMaj: l.maj, prix, osm, fermes });
     return `${n('confirme')} prix confirmés, ${n('change')} à revoir, ${Object.keys(osm).length} fiches suivies`;
+  },
+  // Comble chaque jour quelques trous des fiches les plus utiles : heures et menu du site officiel, photo libre prouvée par son nom et sa position.
+  async completer() {
+    const { completer } = await import('./completer.mjs'), r = await completer(14), v = Object.values(r.lieux);
+    return `${r.essayes.length} fiches essayées, ${v.filter((x) => x.h).length} horaires, ${v.filter((x) => x.menu).length} menus, ${v.filter((x) => x.photos).length} lieux photographiés, ${r.reste} fiches incomplètes`;
   },
   // Cherche de bonnes tables absentes du guide : nommées par au moins deux guides indépendants et présentes sur la carte libre.
   async reperage() {

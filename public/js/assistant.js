@@ -8,6 +8,7 @@ import { fuseau } from './geo.js';
 import { chercherPlats } from './recherche.js';
 import { CHERCHE, envie } from './envies.js';
 import { service } from './genres.js';
+import { gourmet } from './gourmand.js';
 
 export const norm = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ').toLowerCase();
 const NOMBRES = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7 };
@@ -38,7 +39,7 @@ export function trouverNom(q, listes) {
   let mieux = null;
   for (const [type, liste] of listes) for (const x of liste) {
     const nom = norm(x.nom); const mots = nom.split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !MOTS_VIDES.has(w));
-    const s = q.includes(nom) ? 100 + nom.length : mots.filter((w) => new RegExp(`\\b${w}\\b`).test(q)).reduce((t, w) => t + w.length, 0);
+    const s = (nom.trim().length < 5 ? new RegExp(`\\b${nom.trim().replace(/[^a-z0-9 ]/g, '')}\\b`).test(q) : q.includes(nom)) ? 100 + nom.length : mots.filter((w) => new RegExp(`\\b${w}\\b`).test(q)).reduce((t, w) => t + w.length, 0);
     if (s >= 4 && (!mieux || s > mieux.s)) mieux = { type, x, s };
   }
   return mieux;
@@ -134,6 +135,7 @@ export function repondre(question, ctx) {
     return { texte: `Voici ${plan.length} jour${plan.length > 1 ? 's' : ''} à ${region}, avec une sortie le matin, la sieste, puis une sortie plus courte.${note}${manque}`, plan, region, cartes: [] };
   }
   const exact = trouverNom(q, [['activite', ctx.activites], ['plage', ctx.plages], ['resto', ctx.restos]]);
+  const g = gourmet(q, c, ctx, { pos, ou, quand, exact }); if (g) return g;
   const e = envie(q, c, { ...ctx, nomExact: exact?.s >= 100, suggerer: (o) => suggerer(ctx, o), trouverNom: (n) => { const x = trouverNom(n, [['activite', ctx.activites], ['plage', ctx.plages], ['resto', ctx.restos]]); return x && `${x.type}:${x.x.id}`; } }, { pos, ou, quand }); if (e) return e;
   const voulu = /tresors?|cache|insolite|hors des sentiers|peu connu|secret(s)?\b(?!.*rio)/.test(q) ? 'tresor' : /incontournable|immanquable|a ne pas manquer/.test(q) ? 'incontournable' : /populaire|connus?\b/.test(q) ? 'populaire' : null;
   if (voulu && ctx.tous && !/rio secreto/.test(q)) {

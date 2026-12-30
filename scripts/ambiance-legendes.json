@@ -36,5 +36,9 @@
 "pluie": [["plants-after-rain", "Feuille sous la pluie"], ["rainy-window-pane", "Pluie sur la vitre"]],
 "van": [["long-distance-cyclists", "Sur la route"], ["dirt-road-through-tropical-greenery", "Petite route de village"]],
 "tulum": [["c-20230324-tulum-1", "Lits de plage à Tulum", 1]],
-"piscine": [["tropical-pool-outside-a-white-house", "Piscine et palmiers"], ["beach-resort-holiday", "Palmiers et transats"], ["grassy-beach-umbrellas", "Parasols de paille"], ["woman-on-hammock-at-beach", "Hamac au bord de la plage"], ["margaritas-on-the-beach", "Boisson fraîche face à la mer"]]
+"piscine": [["tropical-pool-outside-a-white-house", "Piscine et palmiers"], ["beach-resort-holiday", "Palmiers et transats"], ["grassy-beach-umbrellas", "Parasols de paille"], ["woman-on-hammock-at-beach", "Hamac au bord de la plage"], ["margaritas-on-the-beach", "Boisson fraîche face à la mer"]],
+"pizza": [["margarita-pizza-and-fresh-tomatos", "Pizza margherita"], ["pizza-and-wine-dinner", "Pizzas à partager"], ["a-fresh-margherita-pizza-with-fresh-toppings", "Pizza et basilic frais"]],
+"patisserie": [["croissant-coffee", "Croissant et café"], ["bright-bakery", "Le comptoir d’une boulangerie"], ["black-coffee-and-a-croissant", "Café noir et croissant"]],
+"pates": [["gourmet-pasta-in-white-bowl", "Pâtes fraîches"], ["shellfish-pasta-pizza-and-italian-food", "Table italienne"]],
+"bao": [["camera-looks-down-on-wooden-table-with-two-bao-buns", "Deux baos"], ["close-up-of-a-bao-bun-on-a-wooden-table", "Bao aux herbes"]]
 }

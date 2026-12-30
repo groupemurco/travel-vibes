@@ -63,5 +63,7 @@ test('calendrier de l’État : la date du jour de lecture n’est pas une date 
 });
 test('photo d’ouverture : un fichier du guide, le même dans l’annonce et dans la page', () => {
   const s = [...fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8').matchAll(/photos\/[^"]+/g)].map(([x]) => x);
-  assert.equal(new Set(s).size, 1); assert.ok(fs.existsSync(new URL(`../public/${s[0]}`, import.meta.url)));
+  assert.equal(new Set(s.map((x) => x.split('.')[0])).size, 1); for (const x of s) assert.ok(fs.existsSync(new URL(`../public/${x}`, import.meta.url)), x);
+  // La version légère est annoncée d'avance, et le WebP reste pour les vieux téléphones.
+  assert.match(s[0], /\.avif$/); assert.ok(s.some((x) => x.endsWith('.webp')));
 });

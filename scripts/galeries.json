@@ -2714,5 +2714,25 @@
    "legende": "La plage Mamitas",
    "date": "2014"
   }
+ ],
+ "resto:sexy-pizza": [
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/Sexy_Pizza%2C_Tulum_QR.jpg/960px-Sexy_Pizza%2C_Tulum_QR.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Sexy_Pizza,_Tulum_QR.jpg",
+   "auteur": "Eden, Janine and Jim from New York City",
+   "licence": "CC BY 2.0",
+   "legende": "La devanture et sa terrasse",
+   "date": "2024"
+  }
+ ],
+ "resto:negro-huitlacoxe": [
+  {
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Churro_Ice_Cream_Sandwich.jpg/960px-Churro_Ice_Cream_Sandwich.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Churro_Ice_Cream_Sandwich.jpg",
+   "auteur": "edenpictures",
+   "licence": "CC BY 2.0",
+   "legende": "Un dessert : sandwich de churro à la glace",
+   "date": "2024"
+  }
  ]
 }

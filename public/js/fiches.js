@@ -6,7 +6,7 @@ import { enRoute, fmtKm, fmtMin } from './geo.js';
 import { enFrancais } from './heures.js';
 import { detour, NIVEAUX } from './score.js';
 import { avisRapide, MICH, PRIX } from './listes.js';
-import { aTable, ambiance, autour, avis, bonASavoir, clubBref, doutePrix, galerie, photosDe, provenance, reperes, suivreGalerie, synthese, tableBudget, titre, toutPetitBloc, verdict } from './decision.js';
+import { aCommander, aTable, ambiance, autour, avis, bonASavoir, clubBref, doutePrix, galerie, photosDe, provenance, reperes, suivreGalerie, synthese, tableBudget, titre, toutPetitBloc, verdict } from './decision.js';
 import { blocGoogle, mapsDe, surveillerGoogle } from './google.js';
 import { emplacement } from './emplacement.js';
 import { APPAREIL } from './appareil.js';
@@ -71,7 +71,7 @@ const famille = () => toutPetit() || !profil().pret;
 function guidee(o, { apercu, milieu = '', avant = '', infos }) {
   const resto = o.type === 'resto', sansPhoto = !photosDe(o).length, g = blocGoogle(o), av = avis(o);
   const l = [['s-apercu', 'Aperçu'], [resto ? 's-table' : 's-prix', resto ? 'À table' : 'Prix'], ['s-avis', 'Avis'], ['s-avant', 'Avant d’y aller'], ['s-infos', 'Infos']];
-  return h`${verdict(o)}${reperes(o)}${entete(o)}${sansPhoto ? g : ''}${gestes(o)}${sommaire(l)}
+  return h`${verdict(o)}${reperes(o)}${entete(o)}${aCommander(o)}${sansPhoto ? g : ''}${gestes(o)}${sommaire(l)}
     <section id="s-apercu"><h3 class="cache">Aperçu</h3>${apercu}</section>${milieu}${tableBudget(o, (b) => (b.source ? controle(o) : doutePrix(o)))}
     <section id="s-avis">${av || h`<h3>Ce qu’en disent les visiteurs</h3><p class="petit">Pas assez de sources libres pour en faire une synthèse honnête. <a href="${mapsDe(o)}" target="_blank" rel="noopener noreferrer">Lire les avis sur Google Maps</a></p>`}${sansPhoto ? '' : g}</section>
     <section id="s-avant"><h3>Avant d’y aller</h3>${avant}${bonASavoir(o)}</section>
@@ -119,7 +119,14 @@ function lieu(o) {
 
 // Une fiche de restaurant ouverte avant la carte des plats se complète quand elle arrive.
 let courante = null;
-export function cartesArrivees() { const d = $('#feuille'); if (!courante || !d.open || d.querySelector('.google iframe') || d.getAttribute('aria-label') !== courante.nom) return; if (!D.cartes?.[courante.id]) { surveillerGoogle(d, courante); return; } const y = d.scrollTop; ouvrirFiche(courante); $('#feuille').scrollTop = y; }
+// Un doigt posé ou un défilement en cours : on attend qu'il finisse avant de compléter la fiche.
+let bouge = 0; for (const e of ['scroll', 'pointerdown', 'pointermove', 'click']) document.addEventListener(e, (x) => { if (x.target?.closest?.('#feuille')) bouge = performance.now(); }, { capture: true, passive: true });
+export function cartesArrivees() { const d = $('#feuille'); if (d.open && performance.now() - bouge < 450) { setTimeout(cartesArrivees, 200); return; } if (!courante || !d.open || d.querySelector('.google iframe') || d.getAttribute('aria-label') !== courante.nom) return; if (!D.cartes?.[courante.id] && !D.commander?.[courante.cle] && !d.querySelector('.plats')) { surveillerGoogle(d, courante); return; } 
+  // Une section déjà ouverte le reste : rien ne se referme sous le doigt. Ce qui s'ajoute au-dessus ne déplace pas non plus ce qu'on lit.
+  const nom = (e) => e.querySelector('summary')?.textContent, ouverts = new Set([...d.querySelectorAll('details[open]')].map(nom)), repere = [...d.querySelectorAll('summary,h3')].find((e) => e.getBoundingClientRect().top > d.getBoundingClientRect().top + 60), haut = repere?.getBoundingClientRect().top, mot = repere?.textContent, y = d.scrollTop;
+  ouvrirFiche(courante); const n = $('#feuille'); n.querySelectorAll('details').forEach((e) => { if (ouverts.has(nom(e))) e.open = true; }); n.scrollTo({ top: y, behavior: 'instant' });
+  const la = y > 40 && [...n.querySelectorAll('summary,h3')].find((e) => e.textContent === mot); if (la) n.scrollTop += la.getBoundingClientRect().top - haut;
+}
 // Une fiche de plage ouverte avant la météo, ou sur une copie datée, se met à jour quand la prévision fraîche arrive. Jamais pendant qu'on y écrit.
 let attente = null;
 const recuDe = (id) => D.meteo?.points?.[id]?.recu ?? null;
@@ -128,7 +135,7 @@ export function ouvrirFiche(o, j = 0) {
   const recu = o.type === 'plage' && previsionDe(o.id, j) ? recuDe(o.id) : null;
   attente = o.type === 'plage' && (!recu || Date.now() - Date.parse(recu) > 45 * 60e3) ? { o, j, recu } : null;
   if (attente) document.dispatchEvent(new CustomEvent('meteo-voulue', { detail: o.id }));
-  courante = o.type === 'resto' && !D.cartes ? o : null;
+  courante = (o.type === 'resto' || o.x.types?.includes('cafe')) && !D.cartes ? o : null;
   const x = o.x; E.dernier = { type: o.type, x };
   const sous = o.type === 'resto' ? capital([MICH[x.michelin], x.styles.join(', '), o.region].filter(Boolean).join(', ')) : [o.cat, o.region].filter(Boolean).join(', ');
   const visuel = photosDe(o).length > 0 || ['plage', 'activite', 'resto'].includes(o.type);

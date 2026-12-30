@@ -56,7 +56,7 @@ test('calendrier : aujourd’hui, le mois et des dates choisies', async ({ page 
   await page.locator('main .puces').getByRole('button', { name: /dates/i }).click(); await expect(page.locator('main input[type=date]')).toHaveCount(2); await propre(page); expect(err).toEqual([]);
 });
 test('couverture : le guide dit ce qui lui manque', async ({ page }) => {
-  const err = await ouvrir(page, '#pratique'); const s = page.locator('#couverture'); await expect(s).toBeVisible(); await s.locator('summary').click(); await expect(s.locator('meter')).toHaveCount(26); await propre(page); expect(err).toEqual([]);
+  const err = await ouvrir(page, '#pratique'); const s = page.locator('#couverture'); await expect(s).toBeVisible(); await expect(s.locator('summary').first()).toHaveText('Prochaines fiches à compléter'); await s.locator('summary').last().click(); await expect(s.locator('meter')).toHaveCount(26); await propre(page); expect(err).toEqual([]);
 });
 test('un toucher n’est jamais perdu, même si les données arrivent pendant que le doigt appuie', async ({ page }) => {
   await page.route('**/data/agenda.json', async (r) => { await new Promise((f) => setTimeout(f, 1500)); await r.continue(); }); await ouvrir(page, '#explorer');

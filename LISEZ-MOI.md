@@ -38,8 +38,15 @@ Les prix, horaires et textes des fiches sont rédigés dans `scripts/contenu.mjs
 - **Restaurants** : menus officiels, site et ambiance dans `scripts/tables.json`, avec la page lue pour chaque ligne. Sans menu officiel, la fiche le dit et propose une recherche.
 - **Personnalisation** : `public/js/profil.js`. Groupe, âges, goûts et rythme restent dans le téléphone. Aucune valeur de départ ne décrit une personne réelle.
 - **Photos** : `node scripts/photos-commons.mjs` réunit des candidates libres de Wikimedia Commons, puis le choix et les légendes vont dans `scripts/galeries-choix.json` (lancer ensuite `galeries-choisies.mjs`, `contenu.mjs` et `version.mjs`). Auteur, licence et lien sont affichés sous chaque photo. Sans photo libre du lieu, l'application montre une photo du même genre d'endroit, étiquetée « Photo d'ambiance » partout où elle apparaît.
-- **Photos d'ambiance** : 140 photos libres pour un usage commercial (Burst et Wikimedia Commons), choisies dans `scripts/ambiance-legendes.json` et préparées par `scripts/ambiance.py`. Leur crédit s'affiche dans chaque fiche.
+- **Photos d'ambiance** : 153 photos libres pour un usage commercial (Burst et Wikimedia Commons), choisies dans `scripts/ambiance-legendes.json` et préparées par `scripts/ambiance.py`. Leur crédit s'affiche dans chaque fiche.
 - **Apparence** : direction « Littoral », décrite dans `.claude/skills/premium-travel-art-director/`. Tout le style tient dans `public/css/app.css`. Polices Marcellus et Figtree, licence OFL, hébergées avec l'application.
+
+## Manger et boire
+
+- **Quoi commander** : `scripts/gourmand.mjs`. Plats, boissons, desserts et réserves, chacun relié à une page ouverte et relue. Pas de source, pas de plat : la fiche le dit.
+- **Classements** : `public/js/palmares.js`. Calculés dans le téléphone, à chaque ouverture, à partir du verdict, du nombre de sources indépendantes, de la distinction Michelin, du rapport qualité-prix, puis de tes notes. Rien n'y est écrit à la main : une nouvelle source ou une mauvaise note change l'ordre.
+- **Questions de table** : `public/js/gourmand.js` répond à « où déjeuner ce matin près de… », « quoi commander ici », « jamais visité ». Les quartiers de Tulum sont dans `public/js/destination.js`.
+- **Fiches incomplètes** : `scripts/completer.mjs` classe les trous par utilité (région, tout-petit, nombre de manques), puis cherche à chaque passage les heures et le menu dans le site officiel, et une photo libre dont le titre ET la position prouvent le lieu. Un plat, un prix ou un avis demande toujours une lecture humaine. Un site officiel racheté par un site de paris perd son lien.
 
 ## Google, sans carte de crédit
 
@@ -127,6 +134,8 @@ Chaque fiche a un carnet : note, photos et « Signaler une information incorrect
 ## Photos et données mobiles
 
 `python -I scripts/copies.py` prépare des copies légères dans `public/photos/l/`. Sur données mobiles, le guide les utilise automatiquement. Le réglage est dans Pratique. À lancer après chaque nouvelle galerie, entre deux passages de `node scripts/contenu.mjs`.
+
+Après l’ajout d’une photo d’ambiance ou d’ouverture : `python -I scripts/avif.py` en prépare une copie AVIF, deux fois plus légère. Les téléphones qui ne la lisent pas reçoivent le WebP.
 
 ## Vie privée
 

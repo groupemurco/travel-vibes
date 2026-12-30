@@ -34,6 +34,14 @@ Permises : site et réseaux du restaurant, Guide Michelin pour sa seule distinct
 
 Google : lien direct vers Google Maps pour la note, les photos, les avis et tout ce qui manque. Aucune solution avec carte de crédit. Les copier, les résumer ou en tirer des plats recommandés est interdit par ses conditions. Yelp et TripAdvisor : lien seulement.
 
+Interdites par leurs conditions : tomato.mx, Wanderlog, listes Google, menus des sites de livraison. Un guide qui relaie des avis Google compte pour une seule source, sans ses chiffres.
+
+Domaines officiels rachetés ou trompeurs, jamais liés : bistroalegria.com, lahojaverde.com, lapebeta.com, rawlovetulum.com, mamazultulum.com. Ouvrir le site avant de l'inscrire.
+
+## Quoi commander
+
+`scripts/gourmand.mjs` : au plus trois plats, la spécialité, le bon rapport, la boisson, le dessert, ce qui plaît moins, le conseil et sa raison. Chaque ligne porte le numéro de ses sources. Pour un café, `cafe.v` tranche : `oui` (la tasse est la raison d'y aller), `bon`, ou `decor`. Une adresse avec une seule source indépendante n'entre pas dans le guide. Les classements se calculent seuls (`public/js/palmares.js`) : corriger la donnée, jamais l'ordre.
+
 ## Contre l'invention
 
 - Pas de plat signature déduit du type de cuisine.

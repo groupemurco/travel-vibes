@@ -2,6 +2,8 @@
 export const DESTINATION = {
   id: 'riviera-maya', nom: 'Riviera Maya et Yucatán', fuseau: 'America/Cancun', decalage: '-05:00',
   depart: { nom: 'Tulum', lat: 20.2114, lon: -87.4654 },
+  // Quartiers qu'on nomme en parlant : nom, comment il s'écrit, centre approximatif, et ce que le guide avoue ne pas savoir.
+  quartiers: [['Aldea Zama', /aldea\s*zam/, 20.1996, -87.4628], ['La Veleta', /veleta/, 20.2015, -87.477], ['La Veleta', /region\s*(15|quinze)/, 20.2015, -87.477, 'Aucune source lue ne décrit une table de Region 15. Les plus proches documentées sont à La Veleta.'], ['Centro', /tulum centro|centro de tulum|centre[- ]ville/, 20.2114, -87.4654], ['Zone hôtelière', /zone hoteliere|plage de tulum/, 20.15, -87.456]],
   etats: ['Quintana Roo', 'Yucatán', 'Campeche'],
   regions: [
     ['Tulum', 20.21, -87.46], ['Akumal', 20.395, -87.315], ['Playa del Carmen', 20.63, -87.075], ['Puerto Morelos', 20.848, -86.878],
