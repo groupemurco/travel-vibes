@@ -27,3 +27,7 @@ test('file : la base et les fiches les plus trouées d’abord, un essai récent
   const contenu = { restos: [r('loin', 'Mérida'), r('pres', 'Tulum'), r('complet', 'Tulum', { horaires: {}, enfant: 'oui', photo: {}, table: { menus: [{}], repas: {} } })], activites: [], photosPlages: {} };
   const l = file({ ...base, contenu }).map((x) => x.cle); assert.deepEqual(l, ['resto:pres', 'resto:complet', 'resto:loin']); assert.equal(file({ ...base, contenu, essais: { 'resto:pres': { essai: '2027-02-05' } } }).at(-1).cle, 'resto:pres');
 });
+test('photos par ville : le nom entier du lieu, pas un mot courant', async () => {
+  const { croiser } = await import('../scripts/photos-villes.mjs'), p = [['Panna e Cioccolato (48).jpg', 'Tulum'], ['Calle.jpg', 'Los Aguachiles, Tulum'], ['Azul.jpg', 'mar azul']];
+  const r = croiser([{ nom: 'Panna e Cioccolato' }, { nom: 'Los Aguachiles' }, { nom: 'Azul' }, { nom: 'La Mar' }], p); assert.deepEqual(r.map((x) => [x.nom, x.photos.length]), [['Panna e Cioccolato', 1], ['Los Aguachiles', 1]]);
+});

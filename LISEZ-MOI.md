@@ -135,6 +135,8 @@ Chaque fiche a un carnet : note, photos et « Signaler une information incorrect
 
 `python -I scripts/copies.py` prépare des copies légères dans `public/photos/l/`. Sur données mobiles, le guide les utilise automatiquement. Le réglage est dans Pratique. À lancer après chaque nouvelle galerie, entre deux passages de `node scripts/contenu.mjs`.
 
+`node scripts/photos-villes.mjs 300` compare toutes les photos libres d’une ville aux noms du guide et liste les candidates à regarder. Rien n’est publié sans avoir été vu.
+
 Après l’ajout d’une photo d’ambiance ou d’ouverture : `python -I scripts/avif.py` en prépare une copie AVIF, deux fois plus légère. Les téléphones qui ne la lisent pas reçoivent le WebP.
 
 ## Vie privée

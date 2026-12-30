@@ -838,6 +838,14 @@
   [
    "Los Aguachiles 1.jpg",
    "La salle"
+  ],
+  [
+   "Aguachiles mixto en salsa negra (34320421193).jpg",
+   "Aguachile noir, servi à la succursale de Tulum"
+  ],
+  [
+   "Tostada de camarones (35130343265).jpg",
+   "Tostada de crevettes, à la succursale de Tulum"
   ]
  ],
  "resto:cocina-autor": [
@@ -1145,6 +1153,10 @@
   [
    "El Camello Jr 2.jpg",
    "Un grand ceviche à partager"
+  ],
+  [
+   "El Camello Jr 1.jpg",
+   "Une table pleine : ceviche, tacos, haricots"
   ]
  ],
  "resto:chiapaneca": [
@@ -1467,6 +1479,58 @@
   [
    "Churro Ice Cream Sandwich.jpg",
    "Un dessert : sandwich de churro à la glace"
+  ]
+ ],
+ "activite:zacil-ha": [
+  [
+   "Cenote Zacil-Ha.jpg",
+   "Le bassin, son escalier et ses palapas"
+  ]
+ ],
+ "activite:palma-central": [
+  [
+   "Food Truck, Palma Central, Tulum, Quintana Roo.jpg",
+   "Un des camions de cuisine, le soir"
+  ]
+ ],
+ "resto:panna": [
+  [
+   "Panna e Cioccolato (4880763785).jpg",
+   "La devanture, le soir"
+  ]
+ ],
+ "plage:playa-paraiso": [
+  [
+   "Playa Paraíso, Tulum, México - panoramio.jpg",
+   "Sable blanc et barques de pêcheurs"
+  ],
+  [
+   "Playa Paraiso, Tulum QR Oct 2023.jpg",
+   "La plage en fin de journée"
+  ]
+ ],
+ "resto:mi-burrito": [
+  [
+   "Bacalar, Quintana Roo, Mexico Mayo 2021 - Mi Burrito Bacalar.jpg",
+   "Le camion et ses tables à l’ombre"
+  ]
+ ],
+ "plage:cancun-tortugas": [
+  [
+   "Playa Tortugas cancun.jpg",
+   "La plage, un matin"
+  ]
+ ],
+ "plage:holbox-cocos": [
+  [
+   "Playa tortuga and Punta Cocos, Isla Holbox (42877726544).jpg",
+   "La pointe vue du ciel"
+  ]
+ ],
+ "plage:xcalacoco": [
+  [
+   "Xcalacoco Beach - panoramio.jpg",
+   "Kayaks au bord de l’eau"
   ]
  ]
 }

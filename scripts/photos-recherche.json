@@ -731,6 +731,16 @@
    "w": 5457,
    "h": 3638,
    "mime": "image/jpeg"
+  },
+  {
+   "t": "El Camello Jr 1.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/El_Camello_Jr_1.jpg/960px-El_Camello_Jr_1.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:El_Camello_Jr_1.jpg",
+   "w": 4706,
+   "h": 3570,
+   "auteur": "City Foodsters",
+   "licence": "CC BY 2.0",
+   "date": "2017"
   }
  ],
  "resto:chiapaneca": [
@@ -1164,6 +1174,130 @@
    "auteur": "Eden, Janine and Jim",
    "licence": "CC BY 2.0",
    "date": "2024"
+  }
+ ],
+ "activite:zacil-ha": [
+  {
+   "t": "Cenote Zacil-Ha.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Cenote_Zacil-Ha.jpg/960px-Cenote_Zacil-Ha.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Cenote_Zacil-Ha.jpg",
+   "w": 4592,
+   "h": 2584,
+   "auteur": "ROberto Carlos Román Don",
+   "licence": "CC BY-SA 4.0"
+  }
+ ],
+ "activite:palma-central": [
+  {
+   "t": "Food Truck, Palma Central, Tulum, Quintana Roo.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Food_Truck%2C_Palma_Central%2C_Tulum%2C_Quintana_Roo.jpg/960px-Food_Truck%2C_Palma_Central%2C_Tulum%2C_Quintana_Roo.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Food_Truck,_Palma_Central,_Tulum,_Quintana_Roo.jpg",
+   "w": 3264,
+   "h": 1836,
+   "auteur": "Bernard DUPONT",
+   "licence": "CC BY-SA 2.0",
+   "date": "2020"
+  }
+ ],
+ "resto:panna": [
+  {
+   "t": "Panna e Cioccolato (4880763785).jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Panna_e_Cioccolato_%284880763785%29.jpg/960px-Panna_e_Cioccolato_%284880763785%29.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Panna_e_Cioccolato_(4880763785).jpg",
+   "w": 4288,
+   "h": 2848,
+   "auteur": "eric molina",
+   "licence": "CC BY 2.0",
+   "date": "2010"
+  }
+ ],
+ "plage:playa-paraiso": [
+  {
+   "t": "Playa Paraíso, Tulum, México - panoramio.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Playa_Para%C3%ADso%2C_Tulum%2C_M%C3%A9xico_-_panoramio.jpg/960px-Playa_Para%C3%ADso%2C_Tulum%2C_M%C3%A9xico_-_panoramio.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Playa_Para%C3%ADso,_Tulum,_M%C3%A9xico_-_panoramio.jpg",
+   "w": 5184,
+   "h": 3456,
+   "auteur": "diego_cue",
+   "licence": "CC BY-SA 3.0"
+  },
+  {
+   "t": "Playa Paraiso, Tulum QR Oct 2023.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Playa_Paraiso%2C_Tulum_QR_Oct_2023.jpg/960px-Playa_Paraiso%2C_Tulum_QR_Oct_2023.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Playa_Paraiso,_Tulum_QR_Oct_2023.jpg",
+   "w": 4032,
+   "h": 3024,
+   "auteur": "Erik Cleves Kristensen",
+   "licence": "CC BY 2.0"
+  }
+ ],
+ "resto:mi-burrito": [
+  {
+   "t": "Bacalar, Quintana Roo, Mexico Mayo 2021 - Mi Burrito Bacalar.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Bacalar%2C_Quintana_Roo%2C_Mexico_Mayo_2021_-_Mi_Burrito_Bacalar.jpg/960px-Bacalar%2C_Quintana_Roo%2C_Mexico_Mayo_2021_-_Mi_Burrito_Bacalar.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Bacalar,_Quintana_Roo,_Mexico_Mayo_2021_-_Mi_Burrito_Bacalar.jpg",
+   "w": 4032,
+   "h": 3024,
+   "auteur": "Sharon Hahn Darlin",
+   "licence": "CC BY 2.0",
+   "date": "2021"
+  }
+ ],
+ "plage:cancun-tortugas": [
+  {
+   "t": "Playa Tortugas cancun.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Playa_Tortugas_cancun.jpg/960px-Playa_Tortugas_cancun.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Playa_Tortugas_cancun.jpg",
+   "w": 1280,
+   "h": 960,
+   "auteur": "Jacquidiaz",
+   "licence": "CC BY-SA 4.0",
+   "date": "2023"
+  }
+ ],
+ "plage:holbox-cocos": [
+  {
+   "t": "Playa tortuga and Punta Cocos, Isla Holbox (42877726544).jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Playa_tortuga_and_Punta_Cocos%2C_Isla_Holbox_%2842877726544%29.jpg/960px-Playa_tortuga_and_Punta_Cocos%2C_Isla_Holbox_%2842877726544%29.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Playa_tortuga_and_Punta_Cocos,_Isla_Holbox_(42877726544).jpg",
+   "w": 5464,
+   "h": 3070,
+   "auteur": "dronepicr",
+   "licence": "CC BY 2.0",
+   "date": "2018"
+  }
+ ],
+ "plage:xcalacoco": [
+  {
+   "t": "Xcalacoco Beach - panoramio.jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Xcalacoco_Beach_-_panoramio.jpg/960px-Xcalacoco_Beach_-_panoramio.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Xcalacoco_Beach_-_panoramio.jpg",
+   "w": 4096,
+   "h": 2720,
+   "auteur": "Alfonzo Buscemi",
+   "licence": "CC BY 3.0"
+  }
+ ],
+ "resto:aguachiles": [
+  {
+   "t": "Aguachiles mixto en salsa negra (34320421193).jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Aguachiles_mixto_en_salsa_negra_%2834320421193%29.jpg/960px-Aguachiles_mixto_en_salsa_negra_%2834320421193%29.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Aguachiles_mixto_en_salsa_negra_(34320421193).jpg",
+   "w": 4032,
+   "h": 3024,
+   "auteur": "T.Tseng",
+   "licence": "CC BY 2.0",
+   "date": "2017"
+  },
+  {
+   "t": "Tostada de camarones (35130343265).jpg",
+   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Tostada_de_camarones_%2835130343265%29.jpg/960px-Tostada_de_camarones_%2835130343265%29.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Tostada_de_camarones_(35130343265).jpg",
+   "w": 4032,
+   "h": 3024,
+   "auteur": "T.Tseng",
+   "licence": "CC BY 2.0",
+   "date": "2017"
   }
  ]
 }
