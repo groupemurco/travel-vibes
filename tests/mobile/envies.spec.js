@@ -4,7 +4,7 @@ const agir = (page, a, v) => page.evaluate(([a, v]) => { const b = document.crea
 const D = 'dialog[open]', pret = (page) => page.waitForResponse(/data\/agenda\.json/).then(() => page.waitForTimeout(400));
 test('sorties : chaque univers s’ouvre d’un toucher, ses filtres aussi, sans rien déborder', async ({ page }) => {
   const err = await ouvrir(page, '#explorer');
-  for (const nom of ['Avec les enfants', 'Beach clubs', 'Ateliers', 'Activités gratuites', 'Journées de pluie', 'Gastronomie', 'Vie locale', 'Activités', 'Apéros et soirées', 'Petits plaisirs', 'Événements', 'Nouveaux lieux', 'Plages du jour', 'Bien-être']) { await page.locator('main .cartes').getByRole('button', { name: nom, exact: true }).first().click(); await expect(page.locator('main h1')).toHaveText(nom === 'Bien-être' ? 'Bien-être et sport' : nom); await propre(page); if (nom !== 'Bien-être') { await page.getByRole('button', { name: 'Explorer' }).first().click(); await expect(page.locator('main h1')).toHaveText('Découvre le Mexique autrement'); } }
+  for (const nom of ['Avec les enfants', 'Beach clubs', 'Ateliers', 'Activités gratuites', 'Jours de pluie', 'Restaurants', 'Vie locale', 'Activités', 'Apéros et soirées', 'Petits plaisirs', 'Événements', 'Nouveaux lieux', 'Plages du jour', 'Bien-être']) { await page.locator('main .cartes').getByRole('button', { name: nom, exact: true }).first().click(); await expect(page.locator('main h1')).toHaveText(nom === 'Bien-être' ? 'Bien-être et sport' : nom); await propre(page); if (nom !== 'Bien-être') { await page.getByRole('button', { name: 'Explorer' }).first().click(); await expect(page.locator('main h1')).toHaveText('Découvre le Mexique autrement'); } }
   await page.locator('main .puces button', { hasText: 'Massages et spas' }).click(); await expect(page.locator('main')).toContainText('Quinto Elemento'); await expect(page.locator('main')).not.toContainText('Jungle Gym');
   await page.reload(); await expect(page.locator('main h1')).toBeVisible(); expect(err).toEqual([]);
 });
@@ -41,13 +41,13 @@ test('texte agrandi à 130 % sur un petit écran : rien ne déborde', async ({ p
   await page.setViewportSize({ width: 360, height: 740 }); await ouvrir(page); await page.addStyleTag({ content: 'html{font-size:130%}' });
   for (const u of ['clubs', 'soir', 'agenda', 'enfants', 'moment']) { await agir(page, 'raccourci', `activites|u:${u}`); await propre(page); } await agir(page, 'comparer', 'activite:la-zebra|activite:ziggys'); await expect(page.locator(D)).toBeVisible(); await propre(page, 'dialog');
 });
-test('une heure ou deux : le temps choisi est respecté, de l’accueil à la fiche', async ({ page }) => {
-  const err = await ouvrir(page); await page.getByRole('button', { name: 'J’ai une heure ou deux' }).click(); await expect(page.locator('main .puces [aria-pressed=true]').first()).toBeVisible(); await expect(page.locator('main .carte-l, main .ligne').first()).toBeVisible(); await propre(page);
+test('une heure ou deux : le temps choisi est respecté, d’Explorer à la fiche', async ({ page }) => {
+  const err = await ouvrir(page, '#explorer'); await page.getByRole('button', { name: 'Deux heures' }).click(); await expect(page.locator('main .puces [aria-pressed=true]').first()).toBeVisible(); await expect(page.locator('main .carte-l, main .ligne').first()).toBeVisible(); await propre(page);
   await page.locator('main .puces button', { hasText: 'Une heure' }).first().click(); await expect(page.locator('main .puces [aria-pressed=true]').first()).toHaveText('Une heure'); await propre(page); expect(err).toEqual([]);
 });
 test('enfants : un besoin coché ne garde que ce qui est prouvé, et la fiche avoue le reste', async ({ page }) => {
   const err = await ouvrir(page); await agir(page, 'raccourci', 'activites|u:enfants'); const lignes = page.locator('main .carte-l'); await expect(lignes.first()).toBeVisible(); await page.waitForTimeout(600);
-  await page.locator('details.affiner summary').click(); await page.locator('details.affiner').getByRole('button', { name: 'Toilettes' }).click(); await expect(page.locator('main')).toContainText('n’est pas vérifié est masqué'); await propre(page);
+  await page.locator('.ouvreur').click(); await page.locator('.affiner').getByRole('button', { name: 'Toilettes' }).click(); await expect(page.locator('main')).toContainText('n’est pas vérifié est masqué'); await propre(page);
   await fiche(page, 'activite:animaya'); await expect(page.locator(D)).toContainText('Avec un tout-petit'); await expect(page.locator(D)).toContainText('Non vérifié'); await propre(page, 'dialog'); expect(err).toEqual([]);
 });
 test('calendrier : aujourd’hui, le mois et des dates choisies', async ({ page }) => {

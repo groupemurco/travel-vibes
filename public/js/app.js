@@ -1,13 +1,14 @@
 import { DESTINATION } from './destination.js';
 import { D, garder, chargerBase, chargerReste, majMeteo, majHeures, majTaux, meteoEnVol, isoJour, relire, traduire } from './donnees.js';
-import { E, sauver, position, region, tous, trouver, contexte, consolider, coutFamille, reindexer, nbFiltres, RAPIDES } from './etat.js';
+import { E, sauver, position, region, tous, dresserDoucement, trouver, contexte, consolider, coutFamille, reindexer, nbFiltres, RAPIDES } from './etat.js';
 import { suivreVersion } from './version.js';
 import { ouvrirGoogle, regler, reglerCle, garderTrouvaille, trouvailles } from './google.js';
 import { chercherAutour, decouvrir, ouvrirTrouvaille, voirAutour, autourArrive } from './decouvrir.js';
-import { h, $, icone, feuille, feuilleOuverte, fermer, preparerFeuille, tete, dire, nb, capital, jourLong } from './ui.js';
+import { h, $, icone, feuille, feuilleOuverte, fermer, preparerFeuille, tete, dire, nb, capital, jourCourt, jourLong } from './ui.js';
 import { ETATS, REGIONS, regionDe, fmtKm, fuseau, distanceKm } from './geo.js';
 import { norm, repondre, itineraire } from './assistant.js';
 import { chercherVilles } from './villes.js';
+import { local } from './heures.js';
 import { versIcs } from './ics.js';
 import * as V from './vues.js';
 import { accueil, formProfil, ligneCourte, recherche, resultats } from './accueil.js';
@@ -39,18 +40,26 @@ let courante = null, cible = null; // cible : section à garder à l'écran pend
 const fiche = (cle, j = 0) => { const o = tous().get(cle); if (o) ouvrirFiche(o, +j); else dire('Ce lieu n’est plus dans les données.'); };
 
 const RANGS_H = 'main .puces, main .cartes, main .rail';
-let peint = '';
+let peint = ''; const ecrits = {};
+const ecrire = (z, t) => { if (ecrits[z] !== `${t}`) $(z).innerHTML = ecrits[z] = `${t}`; };
+// À l'accueil, seules les sections qui ont changé sont remplacées : la grande photo ne clignote pas quand la météo arrive.
+function remplacer(v, texte) {
+  const m = document.createElement('template'); m.innerHTML = texte; const a = [...v.childNodes], b = [...m.content.childNodes]; let i = 0, f = 0;
+  while (i < a.length && i < b.length && a[i].isEqualNode(b[i])) i++;
+  while (f < a.length - i && f < b.length - i && a.at(-1 - f).isEqualNode(b.at(-1 - f))) f++;
+  const suite = f ? a[a.length - f] : null; a.slice(i, a.length - f).forEach((x) => x.remove()); b.slice(i, b.length - f).forEach((x) => v.insertBefore(x, suite));
+}
 function dessiner(haut = false, auto = false) {
   const p = page(), pos = position();
-  $('#entete').innerHTML = h`<button class="ou" data-a="lieu" aria-label="Autour de ${pos.nom}. ${pos.note}. Changer"><span>${pos.gps ? 'Autour de toi' : 'Autour de'}</span><b>${pos.nom}${icone('fleche')}</b></button><button class="loupe" data-a="aller" data-v="chercher">${icone('loupe')}<span>Chercher, demander</span></button><button class="rond sos" data-a="sos" aria-label="Urgences">SOS</button>`;
-  $('#onglets').innerHTML = h`${ONG.map(([v, t]) => { const on = v === p || (v === 'accueil' && p === 'pourtoi') || (v === 'explorer' && EXP.includes(p)); return h`<button data-a="aller" data-v="${v}" ${on ? h`aria-current="page"` : ''}>${icone(v)}${t}</button>`; })}`;
+  ecrire('#entete', h`<button class="ou" data-a="lieu" aria-label="Autour de ${pos.nom}. ${pos.note}. Changer"><span>${pos.gps ? 'Autour de toi' : 'Autour de'}</span><b>${pos.nom}${icone('fleche')}</b></button><button class="loupe" data-a="aller" data-v="chercher">${icone('loupe')}<span>Chercher, demander</span></button><button class="rond sos" data-a="sos" aria-label="Urgences">SOS</button>`);
+  ecrire('#onglets', h`${ONG.map(([v, t]) => { const on = v === p || (v === 'accueil' && p === 'pourtoi') || (v === 'explorer' && EXP.includes(p)); return h`<button data-a="aller" data-v="${v}" ${on ? h`aria-current="page"` : ''}>${icone(v)}${t}</button>`; })}`);
   const y = scrollY, defil = [...document.querySelectorAll(RANGS_H)].map((e) => e.scrollLeft), ouverts = [...document.querySelectorAll('main details')].map((d) => d.open);
   const page1 = String(VUES[p]()), pareil = auto && !haut && courante === p && page1 === peint; // Une donnée relue sans changement ne redessine rien : la page ne tremble pas et la pile s'use moins.
   if (pareil) { if (p === 'carte') C.majCarte(); chargerMeteo(); return; }
-  peint = page1; $('#vue').innerHTML = page1;
+  peint = page1; if (auto && !haut && courante === p && p === 'accueil') remplacer($('#vue'), page1); else $('#vue').innerHTML = page1;
   document.body.dataset.page = p;
   if (p === 'carte') { C.montrerCarte(apercu); if (choisie) apercu(choisie); else if (zone) montrerZone(); const z = $('.zone'); if (z) z.hidden = !bougee; } else { choisie = zone = null; bougee = false; C.cacherCarte(); }
-  if (haut || courante !== p) scrollTo(0, 0); else { document.querySelectorAll(RANGS_H).forEach((e, i) => { e.scrollLeft = defil[i] ?? 0; }); document.querySelectorAll('main details').forEach((d, i) => { d.open = ouverts[i] ?? false; }); scrollTo(0, y); }
+  if (haut || courante !== p) { if (courante) scrollTo(0, 0); } else { document.querySelectorAll(RANGS_H).forEach((e, i) => { if (defil[i]) e.scrollLeft = defil[i]; }); document.querySelectorAll('main details').forEach((d, i) => { d.open = ouverts[i] ?? false; }); scrollTo(0, y); }
   document.querySelectorAll('main .puces, main .cartes').forEach((z) => { const b = z.querySelector('[aria-pressed=true]:last-of-type, [aria-pressed=true]'); if (b && (b.offsetLeft < z.scrollLeft || b.offsetLeft + b.offsetWidth > z.scrollLeft + z.clientWidth)) z.scrollLeft = b.offsetLeft - 60; });
   if (cible) $(cible)?.scrollIntoView({ block: 'start' });
   courante = p; chargerMeteo(); if (p === 'plages') traduirePresse();
@@ -73,7 +82,7 @@ let erreurVue = false; const rafraichirErreur = () => { if (!erreurVue) { erreur
 // Un réaffichage pendant que le doigt touche l'écran ferait disparaître le bouton visé : il attend que le doigt se lève.
 let doigt = false, retenu = false;
 const rafraichir = () => { if (doigt) { retenu = true; return; } const a = document.activeElement; if (!(a?.matches?.('main input, main textarea, main select'))) { dessiner(false, true); return; } const z = a.dataset.c === 'plat' && $('#tables'); if (z) z.innerHTML = String(V.tables()); };
-const aller = async (v) => { await fermer(); if (page() === v) dessiner(true); else location.hash = v; if (v === 'chercher') setTimeout(() => $('main input[type=search]')?.focus({ preventScroll: true }), 40); };
+const aller = async (v) => { await fermer(); if (['accueil', 'explorer'].includes(page())) E.depuis = page(); if (page() === v) dessiner(true); else location.hash = v; if (v === 'chercher') setTimeout(() => $('main input[type=search]')?.focus({ preventScroll: true }), 40); };
 
 // Un point touché sur la carte montre d'abord un aperçu : la carte reste visible.
 let choisie = null, zone = null, bougee = false; // zone : la partie de carte cherchée. bougee : la carte a été déplacée depuis.
@@ -103,7 +112,7 @@ function demander(q) {
   if (page() !== 'assistant') aller('assistant'); else dessiner();
   const nv = E.conv.at(-1).r; if (nv.chemin || (nv.comparer && !nv.cartes.length)) setTimeout(() => (nv.chemin ? A.cheminNom(nv.chemin) : A.comparer(nv.comparer.join('|'))), 120);
   if (E.conv.at(-1).r.journee) setTimeout(() => ouvrirJournee(E.conv.at(-1).r.journee), 120);
-  setTimeout(() => { const b = document.querySelectorAll('.bulle.moi2'); b[b.length - 1]?.scrollIntoView({ block: 'start' }); scrollBy(0, -90); }, 60);
+  setTimeout(() => { const b = document.querySelectorAll('.bulle.moi2'); if (b.length < 2) scrollTo(0, 0); else { b[b.length - 1].scrollIntoView({ block: 'start' }); scrollBy(0, -90); } }, 60);
 }
 function formSortie(s) {
   feuille(h`<div class="fiche">${tete(s.nouveau ? 'Nouvelle sortie' : s.titre)}<form class="pile" data-f="sortie" data-k="${s.id}">
@@ -188,7 +197,7 @@ const A = {
   maison: (v) => { if (v === 'gps') E.maison = { lat: E.gps.lat, lon: E.gps.lon }; else if (v === 'carte') { if (!C.carte) { fermer(); aller('carte'); dire('Place la maison au centre de la carte, puis reviens ici.'); return; } const c = C.carte.getCenter(); E.maison = { lat: c.lat, lon: c.lng }; } else E.maison = null; fermer(); enr(E.maison ? 'Maison enregistrée sur cet appareil.' : 'Maison effacée.', 'maison'); dessiner(); },
   favori: (v, b) => { const on = !E.favoris.has(v); if (on) E.favoris.add(v); else E.favoris.delete(v); enr(on ? 'Gardé. Tu le retrouves dans Planifier.' : 'Retiré de tes favoris.', 'favoris'); document.querySelectorAll('[data-a="favori"]').forEach((x) => { if (x.dataset.v === v) { x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); } }); if (on) b.classList.add('bat'); if (page() === 'plan') dessiner(); },
   section: allerSection, finApercu: () => { C.choisir(''); apercu(null); },
-  raccourci: (v) => { const [p, f = ''] = v.split('|'); if (p === 'activites') Object.assign(E.f, { u: '', fu: '', type: '', b: '', plus: '', ev: '', evt: '' }); for (const x of f.split(';')) { const i = x.indexOf(':'); if (i > 0) E.f[x.slice(0, i)] = x.slice(i + 1); } aller(p); },
+  raccourci: (v) => { const [p, f = ''] = v.split('|'); if (p === 'activites') Object.assign(E.f, { u: '', fu: '', type: '', b: '', plus: '', ev: '', evt: '' }); E.f.affiner = ''; for (const x of f.split(';')) { const i = x.indexOf(':'); if (i > 0) E.f[x.slice(0, i)] = x.slice(i + 1); } aller(p); },
   comparer: (v) => comparaison((m) => m.ajouterComparaison(v.split('|'))), clubs: (v) => { const [c, t] = v.split('#'); comparaison((m) => m.montrerClubs(c.split('|'), t)); }, compareRetirer: (v) => comparaison((m) => m.retirerComparaison(v)),
   chemin: (v) => { const o = tous().get(v); chemin((R) => R.ouvrirChemin(o, o.nom)); }, cheminVers: (v) => { const [lat, lon, nom] = v.split('|'); chemin((R) => R.ouvrirChemin({ lat: +lat, lon: +lon }, nom)); }, cheminNom: (v) => { const r = REGIONS.find((x) => x.nom === v); chemin((R) => R.ouvrirChemin(r, r.nom)); },
   cheminOu: () => { const p = E.gps && regionDe(E.gps) ? E.gps : position(); chemin((R) => R.choisirDestination(REGIONS.filter((r) => distanceKm(p, r) > 15))); }, cheminTheme: (v) => chemin((R) => R.regler('theme', v)), cheminMax: (v) => chemin((R) => R.regler('max', v)), cheminArret: (v) => chemin((R) => R.basculerArret(v)),
@@ -343,20 +352,22 @@ function demarrerGps(manuel = false) {
 }
 async function actualiser(force = false) {
   const r = await Promise.allSettled([chargerMeteo(force), majHeures(position()), Date.now() - Date.parse(D.taux?.maj ?? 0) > 12 * 36e5 ? majTaux() : false]);
-  if (r.some((x) => x.status === 'rejected' || x.value !== false)) rafraichir();
+  if (r.slice(1).some((x) => x.status === 'rejected' || x.value !== false)) rafraichir(); // La météo redessine déjà l'écran en arrivant.
 }
 const souffle = () => new Promise((r) => setTimeout(r)); // Rend la main au doigt entre deux gros calculs.
 async function demarrer() {
-  const idees = lienRecu();
-  try { await chargerBase(); } catch { $('#vue').innerHTML = h`<div class="bloc pile"><h1>Le guide n’a pas pu s’ouvrir</h1><p>Vérifie ta connexion, puis réessaie. Après une première ouverture, il fonctionne aussi hors ligne.</p><button class="btn">Réessayer</button></div>`; $('#vue .btn').onclick = () => location.reload(); return; }
-  D.images = page() !== 'accueil'; preparerFeuille(); reindexer(); dessiner(true); const direct = actualiser();
+  // Pendant que les données voyagent, les calendriers des deux fuseaux et les formats français se préparent.
+  const idees = lienRecu(), base = chargerBase(); base.catch(() => {});
+  for (const f of [() => local(new Date(), DESTINATION.fuseau), () => REGIONS.forEach((r) => local(new Date(), fuseau(r))), () => { jourLong(isoJour(0)); jourCourt(isoJour(0)); nb(1.5, 1); }]) { await souffle(); f(); }
+  try { await base; } catch { $('#vue').innerHTML = h`<div class="bloc pile"><h1>Le guide n’a pas pu s’ouvrir</h1><p>Vérifie ta connexion, puis réessaie. Après une première ouverture, il fonctionne aussi hors ligne.</p><button class="btn">Réessayer</button></div>`; $('#vue .btn').onclick = () => location.reload(); return; }
+  D.images = page() !== 'accueil'; preparerFeuille(); reindexer(); tous(); await souffle(); D.bref = page() === 'accueil'; dessiner(true); D.bref = false; const direct = actualiser(); await souffle(); rafraichir();
   const partage = new URLSearchParams(location.search).get('lieu'); if (partage) history.replaceState(null, '', location.pathname + location.hash);
   // Les 8 000 commerces laissent passer la photo du jour, sans jamais l'attendre plus de 2,5 s. Ailleurs qu'à l'accueil, ils partent tout de suite.
   const photo = () => new Promise((r) => { const i = $('#vue .fond'); if (!i || i.complete) r(); else { i.addEventListener('load', r); i.addEventListener('error', r); } });
   // Les vignettes plus bas laissent d'abord passer la grande photo.
   const vignettes = () => { D.images = true; document.querySelectorAll('img[data-plus]').forEach((i) => { i.src = i.dataset.plus; }); };
   const pret = partage || idees || page() !== 'accueil' ? Promise.resolve() : Promise.race([direct.then(meteoEnVol).then(photo), new Promise((r) => setTimeout(r, 2500))]);
-  pret.then(vignettes); pret.then(chargerPhotos).then(() => { const k = feuilleOuverte(); if (photosDeMoi(k).length) fiche(k); if (nbPhotos()) rafraichir(); }); pret.then(() => Promise.all([chargerReste(), chargerPhotos()])).then(() => { reindexer(); tous(); return souffle(); }).then(() => { consolider(); return souffle(); }).then(() => { rafraichir(); cartesArrivees(); autourArrive(); creditArrive(); if (partage && !$('#feuille').open) fiche(partage); if (idees === 'illisible') lienAbime(); else if (idees) montrerPartage(idees); if (garder.lire('rappel', false)) pourtoi((m) => m.suivreRappel()); }).catch(() => {});
+  pret.then(vignettes); pret.then(chargerPhotos).then(() => { const k = feuilleOuverte(); if (photosDeMoi(k).length) fiche(k); if (nbPhotos()) rafraichir(); }); pret.then(() => Promise.all([chargerReste(), chargerPhotos()])).then(() => dresserDoucement(souffle)).then(souffle).then(() => { consolider(); return souffle(); }).then(() => { rafraichir(); cartesArrivees(); autourArrive(); creditArrive(); if (partage && !$('#feuille').open) fiche(partage); if (idees === 'illisible') lienAbime(); else if (idees) montrerPartage(idees); if (garder.lire('rappel', false)) pourtoi((m) => m.suivreRappel()); }).catch(() => {});
   if (partage && tous().has(partage)) fiche(partage);
   const perm = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
   if (perm?.state === 'granted') demarrerGps();

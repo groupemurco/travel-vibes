@@ -12,6 +12,7 @@ export const DESTINATION = {
     ['Campeche', 19.845, -90.537, 'Campeche'], ['Champotón', 19.348, -90.723, 'Campeche'], ['Isla Aguada', 18.785, -91.49, 'Campeche'], ['Ciudad del Carmen', 18.637, -91.825, 'Campeche'], ['Calakmul', 18.507, -89.394, 'Campeche'],
   ],
   // Îles sans pont : nom, sud, nord, ouest, est. On n'y va qu'en bateau.
+  sansAuto: ['Holbox'], // Rues sans autos : on y va à pied ou en voiturette.
   iles: [['Cozumel', 20.25, 20.62, -87.04, -86.7], ['Isla Mujeres', 21.19, 21.275, -86.765, 0], ['Holbox', 21.47, 90, -87.46, -87.1]],
   // Où l'on laisse l'auto avant de prendre le bateau (OpenStreetMap).
   quais: { Cozumel: ['Playa del Carmen', 20.62093, -87.07497], Holbox: ['Chiquilá', 21.4278, -87.3393], 'Isla Mujeres': ['Puerto Juárez, à Cancún', 21.18374, -86.80695] },

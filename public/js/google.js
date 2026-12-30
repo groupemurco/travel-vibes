@@ -35,13 +35,13 @@ export const oterTrouvaille = (id) => garder.ecrire('trouvailles', trouvailles()
 
 export { lienMaps };
 export const mapsDe = (o) => emplacement(o).fiche;
+// Le bouton « Voir sur Google Maps » est déjà dans la barre du bas : ici, seulement le chemin vers ses avis.
 function versMaps(o) {
-  const e = emplacement(o), dit = e.precis ? 'Ses photos, ses avis et ses heures' : e.approx ? 'Google peut proposer plusieurs lieux de ce nom' : 'Son point exact sur la carte';
-  return h`<a class="versgoogle" href="${e.fiche}" target="_blank" rel="noopener noreferrer"><b>Voir sur Google Maps</b><span>${dit}</span></a>${e.recherche && !e.approx ? h`<p class="petit">Pour ses avis, ${ext(e.recherche, 'cherche son nom dans Google', '')}. Plusieurs résultats peuvent apparaître.</p>` : ''}`;
+  const e = emplacement(o); return e.recherche && !e.approx ? h`<p class="petit">Pour ses avis, ${ext(e.recherche, 'cherche son nom dans Google', '')}. Plusieurs résultats peuvent apparaître.</p>` : '';
 }
 export function blocGoogle(o) {
   const g = lireGoogle();
-  if (!g.cle) return h`<div class="google">${versMaps(o)}</div>`;
+  if (!g.cle) return versMaps(o);
   if (plein()) return h`<div class="google"><p class="petit">Limite atteinte pour aujourd’hui : rien de plus n’est demandé à Google.</p>${versMaps(o)}</div>`;
   return h`<div class="google" ${g.auto ? h`data-auto` : ''}><h3>En direct de Google</h3><button class="btn doux large" data-a="google" data-v="${o.cle}">Voir la note, les prix et les heures</button>${versMaps(o)}</div>`;
 }

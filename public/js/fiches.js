@@ -2,7 +2,7 @@
 import { D, isoJour, meteoEnRoute, previsionDe, route } from './donnees.js';
 import { E, disparu, position, classement, distance, mxnVersCad, notePerso, suivi, RANGS, rangDe, texteDe, repere, nomDe, sansNom } from './etat.js';
 import { boutonsMaps, h, $, feuille, icone, tete, nb, quand, ext, capital, ciel } from './ui.js';
-import { fmtKm, fmtMin } from './geo.js';
+import { enRoute, fmtKm, fmtMin } from './geo.js';
 import { enFrancais } from './heures.js';
 import { detour, NIVEAUX } from './score.js';
 import { avisRapide, MICH, PRIX } from './listes.js';
@@ -52,7 +52,7 @@ const tel = (o) => o.x.tel ?? suivi(o)?.t ?? (o.type === 'lieu' || o.type === 'd
 // Une rangée de gestes secondaires, à faire glisser. Le geste principal reste dans la barre du bas.
 function gestes(o) {
   const t = tel(o), g = (a, n, x = '') => h`<button class="puce" data-a="${a}" data-v="${o.cle}" ${x}>${n}</button>`;
-  return h`<div class="trajet">${avisRapide(o)}<p id="trajet" class="petit">${(() => { const d = distance(o); return d.traversier ? 'Il faut prendre un traversier. Regarde le trajet dans Google Maps.' : `${fmtKm(d.km)} à vol d’oiseau. Environ ${fmtMin(d.auto)} en auto${d.pied <= 90 ? `, ${fmtMin(d.pied)} à pied` : ''} (estimation).`; })()}</p>
+  return h`<div class="trajet">${avisRapide(o)}<p id="trajet" class="petit">${(() => { const d = distance(o); return d.traversier ? 'Il faut prendre un traversier. Regarde le trajet dans Google Maps.' : `${fmtKm(d.km)} à vol d’oiseau. Environ ${fmtMin(d.auto)} ${enRoute(o)}${d.pied <= 90 ? `, ${fmtMin(d.pied)} à pied` : ''} (estimation).`; })()}</p>
   <div class="puces"><button class="puce forte" data-a="planifier" data-v="${o.cle}">${icone('plan')}Planifier</button>${t ? h`<a class="puce" href="tel:${numero(t).replace(/[^\d+]/g, '')}">Appeler</a>` : ''}${['activite', 'resto', 'plage'].includes(o.type) ? g('comparer', 'Comparer') : ''}${distance(o).km > 12 ? g('chemin', 'En chemin') : ''}${g('surcarte', 'Sur la carte')}${g('partager', 'Partager')}</div>${placer(o)}</div>`;
 }
 const barre = (o) => boutonsMaps(emplacement(o), 'barre');
@@ -114,7 +114,7 @@ function decouverte(o) {
 function lieu(o) {
   const x = o.x;
   if (o.perso) return h`${x.mot ? h`<p class="mot-moi">${x.mot}</p>` : ''}<p class="petit">Ajouté par toi le ${quand(x.ajoute)}.</p>${gestes(o)}${blocGoogle(o)}${carnet(o)}`;
-  return h`${disparu(o) ? h`<p class="alerte">Ce lieu n’est plus dans les données du guide. Tu l’avais gardé, alors il reste ici. Vérifie qu’il existe encore avant d’y aller.</p>` : ''}${gestes(o)}${repere(o) ? h`<section class="bloc"><h3>Nommé par ${repere(o).g.length} guides</h3><p>${repere(o).g.map(([n, u], i) => h`${i ? ', ' : ''}<a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>`)}.</p><p class="mini">Trouvée automatiquement le ${quand(repere(o).vu.slice(0, 10))}. Aucune fiche complète encore : confirme l’horaire avant d’y aller.</p></section>` : ''}${blocGoogle(o)}<dl>${rang('Heures', x.h ? enFrancais(x.h) : null)}${rang('Téléphone', x.t ? appel(x.t) : null)}${x.w ? rang('Site', h`<a href="${x.w}" target="_blank" rel="noopener noreferrer">Ouvrir le site</a>`) : ''}${x.a ? rang('Adresse', x.a) : ''}${x.k ? rang('Cuisine', capital(x.k.replace(/[;_]/g, ' '))) : ''}${o.c === 'resto' ? rang('Chaise haute', x.b ? { yes: 'Oui', no: 'Non' }[x.b] ?? null : null) : ''}${x.r ? rang('Accès roulant', { yes: 'Oui', no: 'Non', limited: 'En partie' }[x.r] ?? null) : ''}${rang('Source', h`OpenStreetMap<span class="mini">${x.d ? `Fiche modifiée le ${quand(x.d)}. ` : ''}Confiance moyenne : appelle avant un long trajet.</span>`)}</dl>${carnet(o)}`;
+  return h`${disparu(o) ? h`<p class="alerte">Ce lieu n’est plus dans les données du guide. Tu l’avais gardé, alors il reste ici. Vérifie qu’il existe encore avant d’y aller.</p>` : ''}${gestes(o)}${repere(o) ? h`<section class="bloc"><h3>Nommé par ${repere(o).g.length} guides</h3><p>${repere(o).g.map(([n, u], i) => h`${i ? ', ' : ''}<a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>`)}.</p><p class="mini">Trouvée automatiquement le ${quand(repere(o).vu.slice(0, 10))}. Aucune fiche complète encore : confirme l’horaire avant d’y aller.</p></section>` : ''}${blocGoogle(o)}${grille([['Heures', x.h ? enFrancais(x.h) : null], ['Téléphone', x.t ? appel(x.t) : null]])}<dl>${x.w ? rang('Site', h`<a href="${x.w}" target="_blank" rel="noopener noreferrer">Ouvrir le site</a>`) : ''}${x.a ? rang('Adresse', x.a) : ''}${x.k ? rang('Cuisine', capital(x.k.replace(/[;_]/g, ' '))) : ''}${o.c === 'resto' ? rang('Chaise haute', x.b ? { yes: 'Oui', no: 'Non' }[x.b] ?? null : null) : ''}${x.r ? rang('Accès roulant', { yes: 'Oui', no: 'Non', limited: 'En partie' }[x.r] ?? null) : ''}${rang('Source', h`OpenStreetMap<span class="mini">${x.d ? `Fiche modifiée le ${quand(x.d)}. ` : ''}Confiance moyenne : ${x.t ? 'appelle' : 'vérifie'} avant un long trajet.</span>`)}</dl>${carnet(o)}`;
 }
 
 // Une fiche de restaurant ouverte avant la carte des plats se complète quand elle arrive.

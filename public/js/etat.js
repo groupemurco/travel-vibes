@@ -46,9 +46,11 @@ export const TYPES = { cenote: 'Cénotes', ruines: 'Ruines mayas', animaux: 'Ani
 
 const GENRES = { voir: 'À voir', faire: 'À faire', manger: 'Restaurant', boire: 'Café ou bar', acheter: 'Marché ou boutique' };
 let index = null;
-export function tous() {
-  if (index) return index;
-  index = new Map();
+export function tous() { if (!index) for (const _ of dresser()); return index; }
+// La même liste, dressée par petits morceaux : l'écran répond au doigt pendant que les 8 000 commerces s'ajoutent.
+export async function dresserDoucement(souffle) { let fin = Date.now() + 25; for (const _ of dresser()) if (Date.now() > fin) { await souffle(); fin = Date.now() + 25; } }
+function* dresser() {
+  const index = new Map();
   for (const p of D.plages) index.set(`plage:${p.id}`, { cle: `plage:${p.id}`, type: 'plage', id: p.id, nom: p.nom, lat: p.lat, lon: p.lon, cat: 'Plage', region: p.region, prixN: p.prix ? 1 : null, x: p });
   for (const a of D.activites) index.set(`activite:${a.id}`, { cle: `activite:${a.id}`, type: 'activite', id: a.id, nom: a.nom, lat: a.lat, lon: a.lon, cat: nature(a), approx: a.approx, region: a.region, prixN: niveauPrix(a), x: a });
   for (const r of D.restos) index.set(`resto:${r.id}`, { cle: `resto:${r.id}`, type: 'resto', id: r.id, nom: r.nom, lat: r.lat, lon: r.lon, cat: 'Restaurant', region: r.region, prixN: r.prixNiveau, x: r });
@@ -56,16 +58,19 @@ export function tous() {
   const connus = new Set(D.restos.map((r) => `${norm(r.nom)}|${r.lat.toFixed(2)}|${r.lon.toFixed(2)}`));
   const carreau = (y, x) => Math.round(y * 100) * 1e5 + Math.round(x * 100), places = new Set(D.restos.map((r) => carreau(r.lat, r.lon))), double = (l) => places.has(carreau(l.y, l.x)) && connus.has(`${norm(l.n)}|${l.y.toFixed(2)}|${l.x.toFixed(2)}`);
   const parId = new Map(D.lieux.map((l) => [l.i, l.c])), pris = new Set(Object.values(D.fiches?.osm ?? {}).map((x) => x.i)); // Un lieu déjà raconté par une fiche ne revient pas depuis la carte.
+  let n = 0; yield;
   for (const x of D.decouvertes?.liste ?? []) {
+    if (!(++n % 50)) yield;
     if (x.i) pris.add(x.i);
     const c = parId.get(x.i) ?? (x.g === 'acheter' && /mercado|market/i.test(x.n) ? 'marche' : { manger: 'resto', boire: 'cafe' }[x.g]);
     index.set(`decouverte:${x.id}`, { cle: `decouverte:${x.id}`, type: 'decouverte', id: x.id, nom: x.n, lat: x.y, lon: x.x, cat: x.cat ?? GENRES[x.g], region: regionDe({ lat: x.y, lon: x.x }), prixN: null, g: x.g, c, x });
   }
-  for (const l of D.lieux) if (!pris.has(l.i) && !double(l)) index.set(`lieu:${l.i}`, { cle: `lieu:${l.i}`, type: 'lieu', id: String(l.i), nom: l.n, lat: l.y, lon: l.x, cat: CATS[l.c] ?? 'Lieu', c: l.c, x: l });
+  for (const l of D.lieux) { if (!(++n % 400)) yield; if (!pris.has(l.i) && !double(l)) index.set(`lieu:${l.i}`, { cle: `lieu:${l.i}`, type: 'lieu', id: String(l.i), nom: l.n, lat: l.y, lon: l.x, cat: CATS[l.c] ?? 'Lieu', c: l.c, x: l }); }
   for (const p of E.perso) index.set(`perso:${p.id}`, { cle: `perso:${p.id}`, type: 'lieu', perso: true, id: p.id, nom: p.nom, lat: p.lat, lon: p.lon, cat: CATS[p.c] ?? CATS.autre, c: p.c, region: regionDe(p), prixN: null, x: { n: p.nom, y: p.lat, x: p.lon, c: p.c, mot: p.t, ajoute: p.date } });
   for (const cle of gardes()) if (!index.has(cle) && E.souvenirs[cle]) { const s = E.souvenirs[cle]; index.set(cle, depuisSouvenir(cle, s, regionDe({ lat: s.y, lon: s.x }))); }
-  return index;
+  poser(index);
 }
+const poser = (m) => { index = m; };
 const gardes = () => new Set([...E.favoris, ...Object.keys(E.visites), ...Object.keys(E.notes), ...Object.keys(E.signalements), ...Object.keys(E.masques), ...clesPhotos()]);
 // Après chaque chargement complet et chaque geste : ce qui a changé de numéro est suivi, rien n'est effacé.
 export function consolider() {

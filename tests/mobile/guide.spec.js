@@ -31,7 +31,7 @@ test('avis : pour, contre, sources cliquables et niveaux de preuve', async ({ pa
 test('Google : rien sans clé, page isolée ensuite, arrêt à la limite', async ({ page }) => {
   const vus = []; page.on('request', (r) => { if (/googleapis|gstatic/.test(r.url())) vus.push(r.url()); }); await page.route(/googleapis\.com/, (r) => r.abort());
   const cle = (x) => page.evaluate((y) => localStorage.setItem('guide.google', JSON.stringify({ cle: 'cle-factice-pour-essai-seulement-000', ...y })), x), jour = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Los_Angeles' }).format(new Date());
-  await ouvrir(page); await fiche(page, 'resto:arca'); await expect(page.locator('dialog .google a')).toHaveAttribute('href', /maps\.google\.com\/\?cid=\d+$/); expect(vus).toEqual([]);
+  await ouvrir(page); await fiche(page, 'resto:arca'); await expect(page.locator('dialog .barre a').first()).toHaveAttribute('href', /maps\.google\.com\/\?cid=\d+$/); expect(vus).toEqual([]);
   await cle({}); await ouvrir(page); await fiche(page, 'resto:arca'); await page.locator('dialog .google').scrollIntoViewIfNeeded(); await page.waitForTimeout(400); expect(vus).toEqual([]);
   await page.locator('dialog [data-a="google"]').click(); await expect(page.frameLocator('dialog iframe').locator('#etat')).toContainText(/Google ne répond pas/); expect(vus.length).toBe(1);
   await cle({ auto: true }); await ouvrir(page); await fiche(page, 'resto:arca'); await page.locator('dialog .google').scrollIntoViewIfNeeded(); await expect(page.locator('dialog iframe')).toBeVisible(); await expect.poll(() => vus.length).toBe(2);

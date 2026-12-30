@@ -5,9 +5,20 @@ const formats = {}; // Créer un format coûte cher : un seul par fuseau.
 const minutes = new Map();
 export function local(date, tz) {
   const cle = `${tz}|${Math.floor(date / 6e4)}`, vu = minutes.get(cle); if (vu) return vu;
+  const d = decalage(date, tz); if (d != null) { const x = new Date(Math.floor(date / 6e4) * 6e4 + d), r = { jour: x.getUTCDay(), min: x.getUTCHours() * 60 + x.getUTCMinutes(), iso: x.toISOString().slice(0, 10), heure: x.getUTCHours() }; if (minutes.size > 500) minutes.clear(); minutes.set(cle, r); return r; }
+  const r = lue(date, tz); if (minutes.size > 500) minutes.clear(); minutes.set(cle, r); return r;
+}
+function lue(date, tz) {
   const p = Object.fromEntries((formats[tz] ??= new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })).formatToParts(date).map((x) => [x.type, x.value]));
   const r = { jour: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday), min: +p.hour * 60 + +p.minute, iso: `${p.year}-${p.month}-${p.day}`, heure: +p.hour };
-  if (minutes.size > 500) minutes.clear(); minutes.set(cle, r); return r;
+  return r;
+}
+// Le décalage d'un fuseau est lu au début et à la fin de la journée. S'il n'a pas bougé, le reste de cette journée se calcule sans relire le calendrier.
+const decalages = new Map();
+function decalage(date, tz) {
+  const j = Math.floor(date / 864e5), cle = `${tz}|${j}`; if (decalages.has(cle)) return decalages.get(cle);
+  const lire = (t) => { const r = lue(new Date(t), tz); return Date.parse(`${r.iso}T00:00:00Z`) + r.min * 6e4 - t; }, a = lire(j * 864e5), b = lire((j + 1) * 864e5), d = a === b ? a : null;
+  if (decalages.size > 200) decalages.clear(); decalages.set(cle, d); return d;
 }
 // Minutes à ajouter à l'heure de « a » pour obtenir celle de « b ». Le Yucatán a une heure de moins que Tulum.
 export function ecart(a, b, date = new Date()) { if (a === b) return 0; const d = local(date, b).min - local(date, a).min; return d > 720 ? d - 1440 : d < -720 ? d + 1440 : d; }

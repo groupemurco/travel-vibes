@@ -1,6 +1,6 @@
 // Les questions du quotidien : un verre au coucher du soleil, un beach club, du yoga demain matin, deux heures à occuper, une soirée à deux.
 // Même règle que l'assistant : on répond avec les données du guide, et on dit ce qui manque.
-import { fmtMin, fuseau, ile, trajet } from './geo.js';
+import { enRoute, fmtMin, fuseau, trajet } from './geo.js';
 import { ouvert } from './heures.js';
 import { fenetre, heureDe } from './concierge.js';
 import { detour } from './score.js';
@@ -47,11 +47,13 @@ export function dansLeTemps(ctx, { pos, temps, petit, n = 4 }) {
   return { top: l.sort((a, b) => b.s - a.s).filter((x) => !vus.has(x.o.cle) && vus.add(x.o.cle) && !noms.has(x.o.nom) && noms.add(x.o.nom)).slice(0, n), nuit, pluie, chaud };
 }
 
+export const CHERCHE = /activite|\bfaire\b|\bfait\b|sortie|sortir|occuper|\bidees?\b|jouer|amuser|ou aller/;
 export function envie(q, c, ctx, { pos, ou, quand }) {
   if (!ctx.tous) return null;
   const jour = c.jour, region = c.region, max = c.minutes ?? 45, manger = /manger|resto|souper|tacos?\b/.test(q), moment = /matin/.test(q) ? 540 : /apres[- ]midi/.test(q) ? 900 : /soir/.test(q) ? 1170 : jour === 0 ? null : null, usd = ctx.taux?.mxnParUsd;
   const petit = /fille|fils|enfant|bebe|petite?s?\b|famille/.test(q) || (ctx.age ?? 99) < 5;
-  const soleil = coucherSoleil(pos, iso(ctx, jour)), nuages = ctx.prevision(jour, pos);
+  const now = ctx.minute ?? (ctx.heure ?? 12) * 60, soleil = coucherSoleil(pos, iso(ctx, jour)), couche = jour === 0 && now > soleil - 10; // Trop tard pour celui d'aujourd'hui.
+  const min = (e) => +e.heure.slice(0, 2) * 60 + +e.heure.slice(3);
 
   // Comparer deux lieux nommés.
   if (/\bcompare|comparaison|plutot .* ou /.test(q)) {
@@ -63,14 +65,16 @@ export function envie(q, c, ctx, { pos, ou, quand }) {
   if (/en chemin|en route (vers|pour)|sur la route|sur le chemin|arrets? (vers|entre|en)/.test(q) && region) return { texte: `Je cherche ce qui vaut un arrêt entre ici et ${region}, avec le détour en minutes.`, chemin: region, cartes: [] };
   // Fêtes, rendez-vous de la semaine.
   // Le soir, la plupart des sites sont fermés : on propose ce qui vit après le coucher du soleil.
-  const soiree = () => {
-    const l = autour(ctx, (o) => !(o.type === 'activite' && o.x.types.includes('cafe')) && (dans('soir')(o) || dans('petits', 'douceur')(o)), pos, { region, max: Math.min(max, 30), jour, minute: 1170, n: 12 }).filter((x) => !petit || (x.o.type === 'activite' ? x.o.x.enfant.v !== 'non' : !['bar', 'nuit'].includes(x.o.c))).slice(0, 3);
+  const soiree = (abri = false) => {
+    const l = abri ? [] : autour(ctx, (o) => !(o.type === 'activite' && o.x.types.includes('cafe')) && (dans('soir')(o) || dans('petits', 'douceur')(o)), pos, { region, max: Math.min(max, 30), jour, minute: 1170, n: 12 }).filter((x) => !petit || (x.o.type === 'activite' ? x.o.x.enfant.v !== 'non' : !['bar', 'nuit'].includes(x.o.c))).slice(0, 3);
     const tables = ctx.restos.filter((r) => (region ? r.region === region : true) && !(petit && r.enfant === 'non') && ctx.ouvertA?.(r, jour, 1140) !== false).map((r) => ({ r, t: trajet(pos, r), n: detour(r).note + (ctx.ouvertA?.(r, jour, 1140) ? 25 : 0) + (petit && r.enfant === 'oui' ? 20 : 0) })).filter((x) => !x.t.traversier && x.t.auto <= 30).sort((a, b) => b.n - a.n).slice(0, 2);
-    return l.length + tables.length ? { texte: `Le soleil se couche vers ${heureDe(soleil)} ${quand}. Après, les cénotes et les ruines sont fermés. ${tables.length ? `Je commencerais par souper chez ${tables[0].r.nom}, à ${fmtMin(tables[0].t.auto)} en auto` : 'Voici ce qui reste vivant le soir'}${tables.length && l.length ? `, puis ${l[0].o.nom}` : ''}. Aucun événement vérifié ${ou} ${jour ? quand : 'ce soir'}.`, cartes: [...tables.map((x) => ({ type: 'resto', id: x.r.id })), ...l.map((x) => carte(x.o))] } : null;
+    return l.length + tables.length ? { texte: `${abri ? 'À l’abri à cette heure-ci, il reste surtout les restaurants.' : `Le soleil se couche vers ${heureDe(soleil)} ${quand}. Après, les cénotes et les ruines sont fermés.`} ${tables.length ? `Je commencerais par souper chez ${tables[0].r.nom}, à ${fmtMin(tables[0].t.auto)} ${enRoute(tables[0].r)}` : 'Voici ce qui reste vivant le soir'}${tables.length && l.length ? `, puis ${l[0].o.nom}` : ''}. ${abri ? '' : `Aucun événement vérifié ${ou} ${jour ? quand : 'ce soir'}.`}`, cartes: [...tables.map((x) => ({ type: 'resto', id: x.r.id })), ...l.map((x) => carte(x.o))] } : null;
   };
   const ceSoir = /(faire|sortir) (ce|demain) soir/.test(q);
   if (!/beach ?club/.test(q) && (ceSoir || /evenement|festival|carnaval|\bfetes?\b(?! foraine)|\bferia\b|que se passe|quoi de prevu|sortir ce soir|soirees? (gratuite|de la semaine)/.test(q)) && ctx.evenements) {
-    const precis = /ce soir|demain|aujourd/.test(q), l = ctx.evenements({ pos, region, jour: precis ? jour : null, jours: /carnaval|festival|feria/.test(q) ? 90 : 21, theme: /carnaval/.test(q) ? /carnaval/i : null });
+    const precis = /ce soir|demain|aujourd/.test(q), l = ctx.evenements({ pos, region, jour: precis ? jour : null, jours: /carnaval|festival|feria/.test(q) ? 90 : 21, theme: /carnaval/.test(q) ? /carnaval/i : null })
+      // Ce qui est fini ne sert plus. « Ce soir » commence à 16 h, et ce qui a une heure passe devant.
+      .filter((e) => !precis || !e.heure || (!(jour === 0 && min(e) + 120 < now) && !(/soir/.test(q) && min(e) < 960))).sort((a, b) => (precis && /soir/.test(q) ? !a.heure - !b.heure : 0));
     if (ceSoir && !l.length) return soiree();
     const fete = /carnaval|festival|feria|fete/.test(q), partout = fete && !l.length ? ['Mérida', 'Valladolid', 'Cozumel', 'Holbox', 'Playa del Carmen', 'Cancún'].flatMap((r) => ctx.evenements({ pos, region: r, jours: 120, theme: /carnaval/.test(q) ? /carnaval/i : null })).filter((e) => !e.hebdo) : [];
     if (partout.length) return { texte: `Rien d’annoncé ${ou}, mais voici les prochaines dates dans la région. ${partout.some((e) => !e.sur) ? 'Une date « à confirmer » n’est pas encore officielle.' : ''}`, evenements: partout.sort((a, b) => a.du.localeCompare(b.du)).slice(0, 5).map((e) => e.id), cartes: [] };
@@ -79,8 +83,8 @@ export function envie(q, c, ctx, { pos, ou, quand }) {
   }
   // Un verre au coucher du soleil.
   if (/couch(er|ant)s? (de |du )?soleil|sunset|crepuscule/.test(q)) {
-    const l = autour(ctx, dans('soir', 'coucher'), pos, { region, max: Math.max(max, 60), jour, minute: soleil - 30 }), ciel = nuages && (nuages.code >= 45 ? ' Le ciel sera chargé : peu de couleurs à attendre.' : nuages.code >= 3 ? ' Ciel couvert annoncé.' : '');
-    return { texte: `${maj(quand)}, le soleil se couche vers ${heureDe(soleil)}. Arrive vers ${heureDe(Math.round((soleil - 45) / 5) * 5)} pour avoir une bonne place.${ciel ?? ''} ${l.length ? `Mon premier choix ${ou} : ${l[0].o.nom}, à ${fmtMin(l[0].t.auto)} en auto. ${ctx.synthese?.(l[0].o)?.p ?? l[0].o.x.desc ?? ''}` : `Je n’ai pas de bar vérifié pour ça ${ou}. Sur la côte caraïbe, la mer regarde vers l’est : cherche plutôt un toit ou une lagune.`}${l.length && l[0].o.x.enfant?.v === 'non' && petit ? ' Plutôt entre adultes.' : ''}`, cartes: l.map((x) => carte(x.o)) };
+    const j = couche ? 1 : jour, s = couche ? coucherSoleil(pos, iso(ctx, 1)) : soleil, nuages = ctx.prevision(j, pos), l = autour(ctx, dans('soir', 'coucher'), pos, { region, max: Math.max(max, 60), jour: j, minute: s - 30, n: 12 }).filter((x) => j || now < s - 60 || now + x.t.auto <= s - 5).sort((a, b) => (!j && now >= s - 60 ? a.t.auto - b.t.auto : 0)).slice(0, 4), ciel = nuages && (nuages.code >= 45 ? ' Le ciel sera chargé : peu de couleurs à attendre.' : nuages.code >= 3 ? ' Ciel couvert annoncé.' : '');
+    return { texte: `${couche ? 'C’est passé pour aujourd’hui. Demain' : maj(quand)}, le soleil se couche vers ${heureDe(s)}. ${j === 0 && now > s - 60 ? 'Pars maintenant.' : `Arrive vers ${heureDe(Math.round((s - 45) / 5) * 5)} pour avoir une bonne place.`}${ciel ?? ''} ${l.length ? `Mon premier choix ${ou} : ${l[0].o.nom}, à ${fmtMin(l[0].t.auto)} ${enRoute(l[0].o)}. ${ctx.synthese?.(l[0].o)?.p ?? l[0].o.x.desc ?? ''}` : `Je n’ai pas de bar vérifié pour ça ${ou}. Sur la côte caraïbe, la mer regarde vers l’est : cherche plutôt un toit ou une lagune.`}${l.length && l[0].o.x.enfant?.v === 'non' && petit ? ' Plutôt entre adultes.' : ''}`, cartes: l.map((x) => carte(x.o)) };
   }
   // Beach clubs.
   if (/beach ?clubs?|clubs? de plage|lits? de plage|chaises? de plage/.test(q)) {
@@ -95,9 +99,17 @@ export function envie(q, c, ctx, { pos, ou, quand }) {
   if (/en couple|romantique|amoureux|en tete a tete|\ba deux\b|sans (les )?enfants?/.test(q) && !/journee/.test(q)) {
     const sur = (k) => (o) => o.type === 'activite' && dans('soir', k)(o), verre = autour(ctx, sur('coucher'), pos, { region, max: Math.max(max, 45), n: 1, jour })[0] ?? autour(ctx, sur('bar'), pos, { region, max, n: 1, jour })[0];
     const tables = ctx.restos.filter((r) => (region ? r.region === region : true) && ctx.ouvertA?.(r, jour, 1170) !== false).map((r) => ({ r, t: trajet(pos, r), n: detour(r).note + (r.styles.includes('gastronomique') ? 25 : 0) + (r.vue ? 15 : 0) + (r.michelin ? 10 : 0) + (r.enfant === 'non' ? 8 : 0) })).filter((x) => !x.t.traversier && x.t.auto <= Math.max(max, 45) && x.n > 30).sort((a, b) => b.n - a.n).slice(0, 2);
-    const suite = autour(ctx, dans('soir', 'musique'), pos, { region, max, n: 3, jour, minute: 1260 }).filter((x) => x.o.type === 'activite' && x.o.id !== verre?.o.id)[0], etapes = [verre && `un verre chez ${verre.o.nom} vers ${heureDe(Math.round((soleil - 45) / 5) * 5)}, avant le coucher du soleil`, tables[0] && `le souper chez ${tables[0].r.nom}`, suite && `la musique chez ${suite.o.nom}`].filter(Boolean);
+    const suite = autour(ctx, dans('soir', 'musique'), pos, { region, max, n: 3, jour, minute: 1260 }).filter((x) => x.o.type === 'activite' && x.o.id !== verre?.o.id)[0], etapes = [verre && (couche ? `un verre chez ${verre.o.nom}` : `un verre chez ${verre.o.nom} vers ${heureDe(Math.max(Math.round((soleil - 45) / 5) * 5, jour ? 0 : Math.ceil((now + verre.t.auto) / 5) * 5))}, avant le coucher du soleil`), tables[0] && `le souper chez ${tables[0].r.nom}`, suite && `la musique chez ${suite.o.nom}`].filter(Boolean);
     if (!etapes.length) return { texte: `Je n’ai rien de vérifié ${ou} pour une soirée à deux. Essaie avec plus de route.`, cartes: [] };
     return { texte: `Pour une soirée à deux ${ou} : ${etapes.join(', puis ')}. ${tables[0] ? 'Réserve la table.' : ''}${(ctx.age ?? 99) < 12 ? ' Pense à faire garder les enfants.' : ''}${verre?.o.x.horaires || suite?.o.x.horaires ? '' : ' Confirme les heures.'}`, cartes: [verre && carte(verre.o), ...tables.map((x) => ({ type: 'resto', id: x.r.id })), suite && carte(suite.o)].filter(Boolean) };
+  }
+  // « Une activité avec un enfant de 2 ans », « il pleut, on fait quoi ? » : le plus simple, tout près, à partir de maintenant.
+  const pleut = /pluie|pleut|pleuvoir|pluvieu/.test(q), jeune = /enfant|fille|fils|bebe|petite?s?\b|famille|\b\d+ (ans|mois)/.test(q);
+  if ((pleut || jeune) && jour === 0 && !region && !manger && !ctx.nomExact && CHERCHE.test(q) && !/cenote|ruine|animaux|gratuit|matin|apres[- ]midi|pesos|dollar|\$|\d+ ?h\b|heures?\b|journee|convient|\bcet?te\b/.test(q)) {
+    const c2 = pleut ? { ...ctx, prevision: (j, p) => ({ ...ctx.prevision(j, p), pluie: 90 }) } : ctx, sec = (o) => (o.type === 'activite' ? o.x.pluie || o.x.types.includes('atelier') : ABRI.includes(o.c)), prix = (o) => (o.type === 'activite' ? Math.min(35, (ctx.cout?.(o.x) ?? 0) / 90) : 0);
+    const { top, nuit } = dansLeTemps(c2, { pos, temps: 180, petit, n: 30 }), l = top.filter((x) => (!pleut || sec(x.o)) && !(petit && ['cafe', 'boulangerie'].includes(x.o.c)) && ctx.synthese?.(x.o)?.v !== 'non').map((x) => ({ ...x, s: x.s - x.t.auto - prix(x.o) })).sort((a, b) => b.s - a.s).slice(0, 4);
+    if (!l.length && nuit) { const s = soiree(pleut); if (s) return s; }
+    if (l.length) return { texte: `${pleut ? 'À l’abri, le plus simple' : nuit ? 'À cette heure-ci, le plus simple' : 'Le plus simple'} ${ou} : ${l[0].o.nom}, à ${fmtMin(Math.max(1, l[0].t.auto))} ${enRoute(l[0].o)}. ${l[0].o.type === 'activite' ? (petit ? l[0].o.x.enfant.raison : l[0].o.x.desc) : 'Trouvé sur la carte libre, sans avis vérifié.'}`, cartes: l.map((x) => carte(x.o)) };
   }
   // Les prochaines heures.
   const h = q.match(/(\d|un|une|deux|trois|quatre)?\s*prochaines? heures?/) ?? (/tout de suite|\bmaintenant\b|la,? la/.test(q) && /faire|occuper|aller/.test(q) ? [null, 'deux'] : null);
@@ -105,7 +117,7 @@ export function envie(q, c, ctx, { pos, ou, quand }) {
     const temps = (+h[1] || EN[h[1]] || (h[0]?.includes('heures') ? 2 : 1)) * 60, { top, nuit, pluie, chaud } = dansLeTemps(ctx, { pos, temps, petit });
     if (nuit && top.length < 2) { const s = soiree(); if (s) return s; }
     if (!top.length) return { texte: `Rien de vérifié ne tient en ${fmtMin(temps)} ${ou}${nuit ? ' à cette heure-ci' : ''}. Essaie avec plus de temps, ou demande un café ou une glace.`, cartes: [] };
-    return { texte: `Pour les ${temps / 60 > 1 ? `${temps / 60} prochaines heures` : 'soixante prochaines minutes'}, route comprise : ${top[0].o.nom}, à ${fmtMin(top[0].t.auto)} en auto.${top[0].o.type === 'activite' ? ` ${petit ? top[0].o.x.enfant.raison : top[0].o.x.desc}` : ''}${pluie ? ' La pluie est probable : garde un plan à l’abri.' : chaud && petit ? ' Il est midi passé ou presque : cherche l’ombre et apporte de l’eau.' : nuit ? ' Il fera noir bientôt : j’ai écarté ce qui se visite de jour.' : ''}`, cartes: top.map((x) => carte(x.o)) };
+    return { texte: `Pour les ${temps / 60 > 1 ? `${temps / 60} prochaines heures` : 'soixante prochaines minutes'}, route comprise : ${top[0].o.nom}, à ${fmtMin(top[0].t.auto)} ${enRoute(top[0].o)}.${top[0].o.type === 'activite' ? ` ${petit ? top[0].o.x.enfant.raison : top[0].o.x.desc}` : ''}${pluie ? ' La pluie est probable : garde un plan à l’abri.' : chaud && petit ? ' Il est midi passé ou presque : cherche l’ombre et apporte de l’eau.' : nuit ? ' Il fera noir bientôt : j’ai écarté ce qui se visite de jour.' : ''}`, cartes: top.map((x) => carte(x.o)) };
   }
   // Un genre précis : yoga, bar, café, atelier…
   if ((manger && !/chocolat/.test(q)) || ctx.nomExact) return null;
@@ -113,5 +125,5 @@ export function envie(q, c, ctx, { pos, ou, quand }) {
   const [, u, k, nom] = f, l = autour(ctx, dans(u, k), pos, { region, max, jour, minute: moment, n: 5 }), v = l.filter((x) => x.o.type === 'activite'), evts = ['danse', 'musique'].includes(k) ? ctx.evenements?.({ pos, region, jour: /demain|soir|aujourd/.test(q) ? jour : null, jours: 7, theme: k === 'danse' ? /danse/ : /musique|danse|spectacle/ }) ?? [] : [];
   if (!l.length && !evts.length) return { texte: `Je n’ai rien trouvé pour ${nom} ${ou} à ${max} minutes ou moins. Essaie avec plus de route, ou regarde dans Explorer, « ${UNIVERS[u][1]} ».`, cartes: [] };
   const b = v[0] ?? l[0], hr = b?.o.x.horaires?.v, momentTxt = moment === 540 ? ` ${quand === 'aujourd’hui' ? 'ce' : quand} matin` : jour ? ` ${quand}` : '';
-  return { texte: `${b && (v.length || !evts.length) ? `Pour ${nom}${momentTxt}, ${v.length ? 'mon premier choix' : 'le plus proche sur la carte'} ${ou} : ${b.o.nom}, à ${fmtMin(b.t.auto)} en auto. ${v.length ? `${hr ? `Horaire publié : ${bas(hr)}.` : 'Horaire non publié : écris-leur avant de partir.'}${ctx.prixDe?.(b.o.x) ? ` ${ctx.prixDe(b.o.x)}.` : ''}` : 'Aucun avis vérifié : confirme avant d’y aller.'}${l.length > v.length && v.length ? ' Les autres viennent de la carte libre, sans avis vérifié.' : ''}` : `Voici ce qui est prévu pour ${nom} ${ou}.`}`, cartes: l.map((x) => carte(x.o)), evenements: evts.slice(0, 3).map((e) => e.id) };
+  return { texte: `${b && (v.length || !evts.length) ? `Pour ${nom}${momentTxt}, ${v.length ? 'mon premier choix' : 'le plus proche sur la carte'} ${ou} : ${b.o.nom}, à ${fmtMin(b.t.auto)} ${enRoute(b.o)}. ${v.length ? `${hr ? `Horaire publié : ${bas(hr)}.` : 'Horaire non publié : écris-leur avant de partir.'}${ctx.prixDe?.(b.o.x) ? ` ${ctx.prixDe(b.o.x)}.` : ''}` : 'Aucun avis vérifié : confirme avant d’y aller.'}${l.length > v.length && v.length ? ' Les autres viennent de la carte libre, sans avis vérifié.' : ''}` : `Voici ce qui est prévu pour ${nom} ${ou}.`}`, cartes: l.map((x) => carte(x.o)), evenements: evts.slice(0, 3).map((e) => e.id) };
 }

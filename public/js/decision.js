@@ -56,7 +56,13 @@ export function budget(o) {
   return { type: 'entree', pp: parPersonne(o.x), a: [a, b], e, ...total({ a: [a, b], e }, { groupe: f(false), tete: f(true) }), note: t.note, source: t.source, dev: t.dev, usd: t.dev === 'USD' ? t.a : null, extras: s?.x ?? [], obligatoires: ob };
 }
 const zero = (o) => (o.x.club ? 'Sans minimum' : 'Gratuit');
+// Un beach club se choisit sur ce qu'un adulte engage, et sur ce qui lui revient en consommation.
+function prixClub(k) {
+  const m = miseClub(k, D.taux?.mxnParUsd); if (!m) return 'Minimum non vérifié'; if (!m.mise) return 'Sans minimum';
+  const f = (x) => somme(x).cad ?? somme(x).mxn; return `${f(m.mise)} par adulte${m.perdu === 0 ? ', tout se consomme' : m.perdu ? `, dont ${f(m.perdu)} non rendus` : ''}`;
+}
 export function prixCourt(o) {
+  if (o.x.club) return prixClub(o.x.club);
   const b = budget(o); if (!b) return null; if (!b.total[1]) return zero(o);
   const t = somme(...(b.pp ? b.a : b.total)); return `${b.type === 'repas' ? 'Repas' : unite(o.x)} : ${t.cad ?? t.mxn} ${b.pp ? 'par personne' : aCombien(b.compte)}`;
 }

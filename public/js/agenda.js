@@ -96,7 +96,7 @@ export function rendezVousDe(cle) { const l = agenda().semaine.filter((e) => e.r
 // Un bon plan dit d'abord ce qu'on paie, puis quand. Un rabais que la page n'écrit pas reste « à demander ».
 const lignePlan = (e, n) => h`<li><button class="ligne" data-a="evenement" data-v="${e.id}">${vignetteTheme(THEME[e.theme] ?? 'cocktail', e.id)}<span><h3>${e.nom}</h3><p class="mot">${e.prix ?? 'Rabais à demander sur place'}</p><p class="petit">${e.date === isoJour(0) ? 'Aujourd’hui' : capital(jourLong(e.date))}${horaire(e)}</p><p class="petit">${e.lieu}, ${e.region}</p>${n === true ? neuf : ''}${e.enCours ? h`<span class="etat bon">En ce moment</span>` : ''}${e.sur ? '' : h`<span class="etat moyen">À confirmer sur place</span>`}</span></button></li>`;
 const SUJET = [['', 'Événements'], ['plans', 'Bons plans']];
-const onglets = () => h`<div class="puces" role="group" aria-label="Quoi">${SUJET.map(([k, n]) => puce('regler', `evq:${k}`, n, (E.f.evq ?? '') === k))}</div>`;
+const onglets = (plus = '', panneau = '') => h`<div class="puces" role="group" aria-label="Quoi">${SUJET.map(([k, n]) => puce('regler', `evq:${k}`, n, (E.f.evq ?? '') === k))}${plus}</div>${panneau}`;
 function vuePlans() {
   const r = E.f.ra, tous = plans(), ici = tous.filter((e) => (r === '*' ? true : r ? e.region === r : pres(e, 60))), l = ici.length ? ici : tous, entre = !profil().pret || toutPetit(), adultes = entre && !E.f.eva ? l.filter((e) => e.famille === false).length : 0;
   return h`${ici.length ? '' : h`<p class="petit">Aucun bon plan vérifié ${r ? `à ${r}` : `près de ${position().nom}`}. Voici ceux du reste de la région.</p>`}<ul class="liste">${l.filter((e) => !(adultes && e.famille === false)).map(lignePlan)}</ul>
@@ -106,16 +106,16 @@ function vuePlans() {
 }
 export const themesAgenda = () => [...new Set(tousEvts().map((e) => e.theme).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
 export const reglagesAgenda = () => h`<label class="champ">Genre<select data-c="f" data-k="evt"><option value="">Tout</option>${themesAgenda().map((t) => h`<option value="${t}" ${E.f.evt === t ? h`selected` : ''}>${capital(t)}</option>`)}</select></label>`;
-export function vueAgenda(presse) {
+export function vueAgenda(presse, ouvreur, panneau) {
   if (!D.evenements || (!D.agenda && !D.complet)) return h`<p class="petit" role="status">Chargement des événements…</p>`;
-  if (E.f.evq === 'plans') return h`${onglets()}${vuePlans()}`;
+  if (E.f.evq === 'plans') return h`${onglets(ouvreur, panneau)}${vuePlans()}`;
   const a = agenda(), r = E.f.ra, p = PERIODES[E.f.ev] ? E.f.ev : 'semaine', auj = isoJour(0), [du, au] = bornes(p, auj, E.f.evdu, E.f.evau), adultes = E.f.eva ?? (profil().pret && !toutPetit());
   const ici = (e, km = 60) => (r === '*' ? true : r ? e.region === r || !e.region : pres(e, km)), genre = (e) => !E.f.evt || e.theme === E.f.evt, tout = [...a.semaine, ...a.fetes].filter((e) => genre(e) && ici(e, e.auto || e.hebdo ? 60 : 170));
   const l = tout.filter((e) => adultes || e.famille !== false || !e.auto), c = calendrier(l, du, au), caches = tout.length - l.length, plusTard = l.filter((e) => !e.jours && e.du > au && !e.auto).slice(0, 5), trouves = l.some((e) => e.auto);
   const minute = +new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: fuseau(position()) }).format(new Date()) * 60, fini = (d, e) => d === auj && e.heure && +e.heure.slice(0, 2) * 60 + 120 < minute; // Commencé depuis plus de deux heures.
   c.jours = c.jours.map(([d, x]) => [d, x.filter((e) => !fini(d, e))]).filter(([, x]) => x.length); const vide = !c.jours.length && !c.longs.length && !c.semaine.length;
   const lignes = (x) => h`<ul class="liste">${x.map(ligneJour)}</ul>`;
-  return h`${onglets()}<div class="puces" role="group" aria-label="Période">${Object.entries(PERIODES).map(([k, n]) => puce('regler', `ev:${k}`, n, p === k))}</div>
+  return h`${onglets(ouvreur, panneau)}<div class="puces" role="group" aria-label="Période">${Object.entries(PERIODES).map(([k, n]) => puce('regler', `ev:${k}`, n, p === k))}</div>
   ${p === 'dates' ? h`<div class="deux"><label class="champ">Du<input type="date" data-c="f" data-k="evdu" min="${auj}" value="${du}"></label><label class="champ">Au<input type="date" data-c="f" data-k="evau" min="${du}" value="${au}"></label></div>` : ''}
   ${vide ? h`<p class="vide">Rien d’annoncé ${r === '*' ? 'dans la péninsule' : r ? `à ${r}` : `près de ${position().nom}`} pour ces dates. Essaie une période plus longue${r === '*' ? '' : ', ou toute la péninsule'}.</p>${r === '*' ? '' : h`<button class="btn doux large" data-a="f" data-v="ra:*">Voir toute la péninsule</button>`}` : ''}
   ${c.jours.map(([d, x]) => { const n = E.f[`j${d}`] ? 99 : 6; return h`<section class="jour-bloc"><h2>${d === auj ? 'Aujourd’hui' : d === plus(auj, 1) ? 'Demain' : capital(jourLong(d))}</h2>${lignes(x.slice(0, n))}${x.length > n ? h`<button class="btn doux large" data-a="regler" data-v="j${d}:1">${x.length - n} autres ce jour-là</button>` : ''}</section>`; })}

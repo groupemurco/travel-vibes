@@ -23,6 +23,7 @@ const I = {
   route: 'M12 3l9 9-9 9-9-9zM9 14v-2.500h5.500M12.500 9.500l2 2-2 2',
   partage: 'M12 15V4M8 7.500L12 3.500l4 4M6 11H5v9h14v-9h-1',
   photo: 'M4 7h4l1.500-2h5L16 7h4v12H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  filtre: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM9 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',
   horloge: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.500 2',
   fleche: 'M7 10l5 5 5-5',
   soin: 'M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z',
@@ -41,7 +42,8 @@ export function quand(d) {
 }
 export const capital = (s) => s[0].toUpperCase() + s.slice(1);
 const CIEL = [[0, 'Ciel dégagé'], [1, 'Plutôt ensoleillé'], [2, 'Partiellement nuageux'], [3, 'Couvert'], [48, 'Brouillard'], [57, 'Bruine'], [67, 'Pluie'], [77, 'Pluie'], [82, 'Averses'], [94, 'Averses'], [99, 'Orages']];
-export const ciel = (c) => (c == null ? 'Non disponible' : (CIEL.find(([n]) => c <= n) ?? CIEL.at(-1))[1]);
+// Une bruine annoncée avec presque aucun risque de pluie est un ciel nuageux.
+export const ciel = (c, pluie) => (c >= 51 && c <= 57 && pluie < 25 ? ciel(3) : c == null ? 'Non disponible' : (CIEL.find(([n]) => c <= n) ?? CIEL.at(-1))[1]);
 
 let minuterie;
 export function dire(t, geste) { const z = $('#avis'); z.innerHTML = h`<p>${t}${geste && h`<button data-a="${geste[0]}">${geste[1]}</button>`}</p>`; clearTimeout(minuterie); minuterie = setTimeout(() => { z.innerHTML = ''; }, geste ? 15000 : 4200); }

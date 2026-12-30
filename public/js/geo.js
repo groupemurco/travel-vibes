@@ -11,6 +11,7 @@ export const hache = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h
 export const ETATS = X.etats;
 export const etatDe = (region) => REGIONS.find((r) => r.nom === region)?.etat ?? X.etats[0];
 
+export const enRoute = (o) => (X.sansAuto?.includes(ile(o)) ? 'en voiturette' : 'en auto');
 export const ile = ({ lat, lon }) => X.iles.find(([, s, n, o, e]) => lat > s && lat < n && lon > o && lon < e)?.[0] ?? null;
 
 export function regionDe(pos) {

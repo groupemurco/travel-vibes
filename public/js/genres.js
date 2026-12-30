@@ -36,7 +36,7 @@ export const UNIVERS = {
     cuisine: ['Cuisine', t('cuisine'), 'clase de cocina mexicana'], poterie: ['Poterie et peinture', ou(t('poterie'), c('atelier')), 'taller de cerámica pintura'], chocolat: ['Chocolat', t('chocolat'), 'taller de chocolate'], danse: ['Danse', ou((o) => t('danse')(o) && t('atelier')(o), c('danse')), 'clases de baile salsa'] }, 'talleres clases'],
   gratuit: ['velo.1', 'Activités gratuites', {
     plage: ['Plages', (o) => o.type === 'plage' && libre(o), 'playa pública'], parc: ['Parcs et jeux', c('parc', 'jeux'), 'parque'], voir: ['À visiter', (o) => o.type === 'activite' && libre(o) && !t('plage')(o), 'gratis'], vue: ['Points de vue', c('vue'), 'mirador'], lecture: ['Bibliothèques', c('biblio'), 'biblioteca'] }, 'actividades gratis'],
-  pluie: ['pluie.1', 'Journées de pluie', {
+  pluie: ['pluie.1', 'Jours de pluie', {
     jeux: ['Jeux intérieurs', c('jeuxint'), 'juegos infantiles interior'], musee: ['Musées', ou((o) => o.type === 'activite' && o.x.pluie && t('culture')(o), c('musee')), 'museo'], cinema: ['Cinémas', c('cinema'), 'cine'], atelier: ['Ateliers', ou(t('atelier'), c('atelier')), 'talleres'], massage: ['Spas', ou(t('massage'), c('spa')), 'spa masaje'], lecture: ['Bibliothèques', c('biblio'), 'biblioteca'] }, 'actividades bajo techo'],
   moment: ['soleil', 'Un moment de libre', {}, 'actividades'],
   petits: ['balancoire', 'Petits plaisirs', {

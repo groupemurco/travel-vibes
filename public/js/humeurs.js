@@ -10,7 +10,7 @@ import { dans, service } from './genres.js';
 import { detour } from './score.js';
 import { suggerer, candidats, norm } from './assistant.js';
 import { dansLeTemps } from './envies.js';
-import { fmtMin, hache } from './geo.js';
+import { enRoute, fmtMin, hache } from './geo.js';
 
 const a = (o, ...k) => o.type === 'activite' && o.x.types.some((x) => k.includes(x)), r = (o) => o.type === 'resto', lieu = (o, ...k) => !!o.nom && o.type !== 'activite' && k.includes(o.c);
 const phrase1 = (t) => { const p = String(t ?? '').split(/(?<=\.)\s/)[0].replace(/\.$/, ''); return p.length <= 90 ? p : null; };
@@ -57,6 +57,17 @@ function moment(o, min, pluie) {
   return (/\b(soir|soirée|souper)\b/i.test(t) && !/matin|midi|journée/i.test(t) && min < 960 ? -60 : 0) - (/\b(midi|matin|déjeuner)\b/i.test(t) && !/soir/i.test(t) && min >= 960 ? 45 : 0) - (/pluie/i.test(synthese(o)?.p ?? '') && !pluie ? 35 : 0);
 }
 const REPAS = [[570, 'Au déjeuner', 510, true], [825, 'Au dîner', 750], [1200, 'Au souper', 1110]];
+// Le repas qui vient. « Où souper » à 18 h ne montre pas d'abord une taquería du matin.
+const TITRES = { 510: 'Où déjeuner', 750: 'Où dîner', 1110: 'Où souper' };
+export function prochainRepas(ctx) {
+  const now = ctx.heure * 60 + (ctx.minute % 60), r = REPAS.find(([fin]) => now < fin), min = r?.[2] ?? 540;
+  return { min: r ? Math.max(min, now + 20) : min, jour: r ? 0 : 1, matin: r ? !!r[3] : true, titre: r ? TITRES[min] : 'Où déjeuner demain', mot: r ? ['pour le ', { 510: 'déjeuner', 750: 'dîner', 1110: 'souper' }[min]].join('') : 'pour le déjeuner de demain' };
+}
+// Points à ajouter ou à retirer à une table selon ce repas : horaire publié, puis ce que la fiche dit du bon moment.
+export function pourRepas(ctx, o, r) {
+  const ou = ctx.ouvertA(o.x, r.jour, r.min), m = moment(o, r.min, true);
+  return (ou === false ? -90 : ou ? 14 : 0) + m + (r.matin && !o.x.styles.includes('déjeuner') ? -45 : 0) - (!r.matin && r.min >= 960 && o.x.styles.includes('déjeuner') && o.x.styles.length < 3 && ou !== true ? 30 : 0);
+}
 // Trois idées, chacune à son moment : tout de suite, au prochain repas, puis plus tard dans la journée ou demain.
 export function programme(ctx = contexte(), h = humeur()) {
   const now = ctx.heure * 60 + (ctx.minute % 60), aff = affinites(signaux()), pris = [], guide = ctx.tous.filter((o) => ['activite', 'resto', 'plage'].includes(o.type)), pres = (o, max) => { const t = distance(o); return !t.traversier && t.auto <= max; }, ajouter = (x, quand, bas) => { if (x) pris.push({ ...x, quand, bas: bas(x) }); };
@@ -67,17 +78,17 @@ export function programme(ctx = contexte(), h = humeur()) {
     const l = d.top.filter((x) => x.t.auto <= 30).map((x) => ({ o: x.o, s: x.s, duree: x.place + 2 * x.t.auto })), deja = new Set(l.map((x) => x.o.cle));
     // Les beach clubs, spas et tables ne font pas partie des sorties en famille : l'humeur les fait entrer, s'ils sont ouverts à cette heure.
     if (h) for (const o of guide) if (o.type !== 'plage' && !deja.has(o.cle) && pres(o, 30) && ouvertMaintenant(o) === true && HUMEURS[h][2](o, 0)) l.push({ o, s: 40 + (qualite(o) ?? 40) * 0.3 - distance(o).auto, duree: 90 + 2 * distance(o).auto });
-    ajouter(choisir(l.map((x) => ({ ...x, s: x.s + moment(x.o, now, mouille(0)) })), { h, aff, pluie: mouille(0) }, pris), 'Maintenant', (x) => `${pres(x.o, 5) ? 'Tout près' : `À ${fmtMin(distance(x.o).auto)} en auto`}. Prévois ${fmtMin(Math.max(15, Math.round(x.duree / 15) * 15))} en tout.`);
+    ajouter(choisir(l.map((x) => ({ ...x, s: x.s + moment(x.o, now, mouille(0)) })), { h, aff, pluie: mouille(0) }, pris), 'Maintenant', (x) => `${pres(x.o, 5) ? 'Tout près' : `À ${fmtMin(distance(x.o).auto)} ${enRoute(x.o)}`}. Prévois ${fmtMin(Math.max(15, Math.round(x.duree / 15) * 15))} en tout.`);
   }
   const [, nom, min, matin] = REPAS.find(([fin, , de]) => now < fin && (h !== 'romantique' || de === 1110)) ?? [0, 'Demain au déjeuner', 540, true], demain = now >= 1200, plats = new Map(tablesDesPlats(ctx, 40).map((x) => [x.o.cle, x]));
   const tables = guide.filter((o) => o.type === 'resto' && pres(o, 40) && (!matin || o.x.styles.includes('déjeuner')) && ctx.ouvertA(o.x, demain ? 1 : 0, Math.max(min, now + 20)) !== false).map((o) => ({ o, s: detour(o.x).note * 0.6 - distance(o).auto * 0.7 + (plats.has(o.cle) ? 32 : 0) + (ctx.ouvertA(o.x, demain ? 1 : 0, Math.max(min, now + 20)) ? 12 : 0) + moment(o, min, true) })), table = choisir(tables, { h, aff }, pris);
   if (table && plats.has(table.o.cle) && !table.m) table.raison = plats.get(table.o.cle).raison;
-  ajouter(table, nom, (x) => `À ${fmtMin(Math.max(1, distance(x.o).auto))} en auto. ${ctx.ouvertA(x.o.x, demain ? 1 : 0, Math.max(min, now + 20)) === true ? 'Ouvert à cette heure-là.' : 'Heures à vérifier.'}`);
+  ajouter(table, nom, (x) => `À ${fmtMin(Math.max(1, distance(x.o).auto))} ${enRoute(x.o)}. ${ctx.ouvertA(x.o.x, demain ? 1 : 0, Math.max(min, now + 20)) === true ? 'Ouvert à cette heure-là.' : 'Heures à vérifier.'}`);
   const j = now < 780 ? 0 : 1, sorties = candidats(ctx, { pos: ctx.pos, jour: j, age: ctx.age }).filter((x) => x.route.auto <= 75 && (j || now + x.route.auto + x.place <= 1110)).map((x) => ({ o: trouver(x.type, x.id), s: x.s, duree: x.place + 2 * x.route.auto })).map((x) => ({ ...x, s: x.s + (x.o ? moment(x.o, 960, mouille(j)) : 0) - (x.duree < 60 ? 25 : 0) })).filter((x) => x.o);
   if (h) for (const o of guide) if (o.type === 'activite' && service(o.x) && pres(o, 45) && HUMEURS[h][2](o, j)) sorties.push({ o, s: 45 - distance(o).auto * 0.5, duree: 120 + 2 * distance(o).auto });
-  ajouter(choisir(sorties, { h, aff, jour: j, pluie: mouille(j) }, pris), j ? 'Demain' : 'Plus tard aujourd’hui', (x) => (x.o.type === 'plage' ? `${mer(x.o, j).note} sur 100 ${j ? 'demain' : 'aujourd’hui'}, à ${fmtMin(distance(x.o).auto)} en auto.` : `À ${fmtMin(distance(x.o).auto)} en auto. Prévois ${fmtMin(Math.round(x.duree / 15) * 15)} en tout.`));
+  ajouter(choisir(sorties, { h, aff, jour: j, pluie: mouille(j) }, pris), j ? 'Demain' : 'Plus tard aujourd’hui', (x) => (x.o.type === 'plage' ? `${mer(x.o, j).note} sur 100 ${j ? 'demain' : 'aujourd’hui'}, à ${fmtMin(distance(x.o).auto)} ${enRoute(x.o)}.` : `À ${fmtMin(distance(x.o).auto)} ${enRoute(x.o)}. Prévois ${fmtMin(Math.round(x.duree / 15) * 15)} en tout.`));
   retenir(pris.map((x) => x.o.cle));
-  return { l: pris, perso: !!h || pris.some((x) => x.perso) || profil().plats.length > 0, ciel: dehors, titre: ctx.heure < 4 || ctx.heure >= 21 ? 'Pour demain' : ctx.heure < 11 ? 'Ce matin' : ctx.heure < 17 ? 'Cet après-midi' : 'Ce soir' };
+  return { l: pris, table: table?.o.cle, perso: !!h || pris.some((x) => x.perso) || profil().plats.length > 0, ciel: dehors, titre: ctx.heure < 4 || ctx.heure >= 21 ? 'Pour demain' : ctx.heure < 11 ? 'Ce matin' : ctx.heure < 17 ? 'Cet après-midi' : 'Ce soir' };
 }
 // Ce qui a été montré hier passe son tour aujourd'hui : chaque matin apporte autre chose.
 function retenir(cles) {

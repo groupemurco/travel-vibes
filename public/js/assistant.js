@@ -1,12 +1,12 @@
 // Assistant local : il cherche dans les données de l'application, sans service payant et même hors ligne.
 // Il ne répond que ce que les données permettent, et dit quand une information manque.
 import { DESTINATION } from './destination.js';
-import { trajet, REGIONS, regionDe, fmtMin, ile } from './geo.js';
+import { enRoute, trajet, REGIONS, regionDe, fmtMin, ile } from './geo.js';
 import { detour } from './score.js';
 import { ouvert } from './heures.js';
 import { fuseau } from './geo.js';
 import { chercherPlats } from './recherche.js';
-import { envie } from './envies.js';
+import { CHERCHE, envie } from './envies.js';
 import { service } from './genres.js';
 
 export const norm = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ').toLowerCase();
@@ -33,7 +33,7 @@ export function comprendre(question) {
     nbJours: n ? Math.min(7, +n[1] || NOMBRES[n[1]]) : /fin de semaine|week-?end/.test(q) ? 2 : null,
   };
 }
-const MOTS_VIDES = new Set(['cenote', 'parc', 'plage', 'ruines', 'site', 'baie', 'playa', 'restaurant', 'cafe', 'jardin', 'traversier', 'vers', 'lagune', 'laguna', 'musee', 'village', 'tortues', 'isla', 'mujeres', 'holbox', 'cozumel', 'tulum', 'cancun', 'bacalar', 'valladolid', 'akumal', 'carmen', 'puerto', 'morelos', 'tour', 'bateau', 'tacos', 'taqueria', 'plages', 'couvent', 'reserve', 'singes', 'municipal', 'balneario', 'grand', 'sur', 'dans', 'del', 'los', 'las', 'fort', 'parque', 'casa', 'sanctuary', 'bancs', 'sable', 'cocina', 'mexico', 'autor', 'centre', 'mango']);
+const MOTS_VIDES = new Set(['cenote', 'parc', 'plage', 'ruines', 'site', 'baie', 'playa', 'restaurant', 'cafe', 'jardin', 'traversier', 'vers', 'lagune', 'laguna', 'musee', 'village', 'tortues', 'isla', 'mujeres', 'holbox', 'cozumel', 'tulum', 'cancun', 'bacalar', 'valladolid', 'akumal', 'carmen', 'puerto', 'morelos', 'tour', 'bateau', 'tacos', 'taqueria', 'plages', 'couvent', 'reserve', 'singes', 'municipal', 'balneario', 'grand', 'avec', 'pour', 'les', 'des', 'une', 'aux', 'chez', 'enfant', 'enfants', 'journee', 'ans', 'sur', 'dans', 'del', 'los', 'las', 'fort', 'parque', 'casa', 'sanctuary', 'bancs', 'sable', 'cocina', 'mexico', 'autor', 'centre', 'mango']);
 export function trouverNom(q, listes) {
   let mieux = null;
   for (const [type, liste] of listes) for (const x of liste) {
@@ -125,6 +125,8 @@ export function repondre(question, ctx) {
     return { texte: 'Pour une urgence, appelle le 911. Voici aussi les soins les plus proches trouvés sur la carte. Appelle avant de te déplacer : je ne peux pas confirmer qu’un pédiatre est sur place.', urgence: true, cartes: proches(ctx, ['hopital', 'clinique'], pos, 4, {}) };
   }
   if (!c.nbJours && !c.region && !ailleurs && /organise|planifi|prepare|programme/.test(q) && /journee|aujourd|demain|apres[- ]midi/.test(q)) return { texte: `Voici ta journée ${c.jour ? `(${quand})` : ''} : sorties, repas et route, avec les heures. Touche « Autre idée » pour changer une étape.`.replace('  ', ' '), journee: { jour: c.jour, ...(/apres[- ]midi/.test(q) && { debut: 840 }) }, cartes: [] };
+  // Une seule journée ailleurs : le même programme heure par heure, au départ de là-bas.
+  if (c.region && !c.nbJours && /journee/.test(q) && !/demi[- ]journee/.test(q) && !/combien|meteo/.test(q)) return { texte: `Voici une journée à ${c.region} : sorties, repas et trajets, avec les heures sur place.${DESTINATION.quais[c.region] && ile(ctx.pos) !== c.region ? ` Avant, compte la route jusqu’à ${DESTINATION.quais[c.region][0]} et le traversier.` : ''}${c.region === 'Holbox' ? ' L’auto reste au quai.' : ''}`, journee: { lieu: c.region, jour: c.jour || (c.region === regionDe(ctx.pos) ? 0 : 1) }, cartes: [] };
   if ((c.nbJours && /organise|planifi|itineraire|prevoi|prepare|que faire|programme/.test(q)) || (c.nbJours && c.region)) {
     const region = c.region ?? regionDe(ctx.pos) ?? DESTINATION.depart.nom, plan = itineraire(ctx, { region, jours: c.nbJours });
     const manque = plan.length < c.nbJours ? ` Je n’ai assez d’activités adaptées que pour ${plan.length} jour${plan.length > 1 ? 's' : ''}.` : '';
@@ -152,9 +154,9 @@ export function repondre(question, ctx) {
     const f = (x) => x.toLocaleString('fr-CA', { maximumFractionDigits: 2 });
     return { texte: n ? (versCad ? `${f(n)} pesos valent environ ${f(n / t.mxnParCad)} $ CA.` : `${f(n)} $ CA valent environ ${f(n * t.mxnParCad)} pesos.`) + ` Taux du ${t.date}.` : `1 $ CA vaut environ ${f(t.mxnParCad)} pesos, taux du ${t.date}.`, cartes: [] };
   }
-  const demandeAvis = /convient|adapte|2 ans|deux ans|tout-petit|tout petit|age minimum|poussette|securitaire|bon pour/.test(q);
+  const demandeAvis = /convient|adapte|2 ans|deux ans|tout-petit|tout petit|age minimum|poussette|securitaire|bon pour/.test(q) && !(CHERCHE.test(q) && !(exact?.s >= 100) && !/convient|\bcet?te\b|ce lieu|cet endroit/.test(q));
   const nom = exact;
-  if (demandeAvis || (nom && nom.s >= 5 && !/meilleur|proche|pres de/.test(q))) {
+  if (demandeAvis || (nom && nom.s >= 5 && !/meilleur|proche|pres de/.test(q) && !(CHERCHE.test(q) && nom.s < 100))) {
     const cible = nom ?? (ctx.dernier ? { type: ctx.dernier.type, x: ctx.dernier.x } : null);
     if (!cible) return { texte: 'De quelle sortie parles-tu ? Écris son nom, ou ouvre sa fiche puis repose la question.', cartes: [] };
     const { type, x } = cible;
@@ -203,7 +205,7 @@ export function repondre(question, ctx) {
     return { texte: p ? `${quand[0].toUpperCase()}${quand.slice(1)} ${ou} : jusqu’à ${Math.round(p.tmax)} °C, risque de pluie de ${p.pluie} %, rafales de ${Math.round(p.rafales)} km/h${p.uv ? `, indice UV de ${Math.round(p.uv)}` : ''}.` : 'La météo n’est pas disponible pour le moment.', cartes: [] };
   }
   if (/faire|activite|sortie|visiter|excursion|cenote|ruine|animaux|apres[- ]midi|matin|soir|occuper/.test(q)) {
-    const p = ctx.prevision(c.jour, pos), pluie = p ? p.pluie >= 60 : /pluie|pleut/.test(q);
+    const p = ctx.prevision(c.jour, pos), pluie = p?.pluie >= 60 || /pluie|pleut/.test(q);
     const type = [[/cenote/, 'cenote'], [/ruine|maya/, 'ruines'], [/animaux|singe/, 'animaux'], [/gratuit/, 'gratuit']].find(([re]) => re.test(q))?.[1];
     const sous = type ? { ...ctx, activites: ctx.activites.filter((a) => a.types.includes(type)) } : ctx;
     const l = choisirActivites(sous, { pos, jour: c.jour, region: c.region, minutes: c.minutes ?? (/apres[- ]midi|soir/.test(q) ? 50 : 80), pluie });

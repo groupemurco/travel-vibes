@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { ouvrir, propre } from './outils.js';
-const organiser = async (page) => { await page.getByRole('button', { name: 'Organiser ma journée' }).click(); await page.locator('dialog select[data-k="jour"]').selectOption('1'); await expect(page.locator('dialog .etapes .nom-etape').first()).toBeVisible(); };
+const organiser = async (page) => { await page.locator('#onglets').getByRole('button', { name: 'Planifier' }).click(); await page.getByRole('button', { name: 'Organiser une journée' }).click(); await page.locator('dialog select[data-k="jour"]').selectOption('1'); await expect(page.locator('dialog .etapes .nom-etape').first()).toBeVisible(); };
 const presse = (page) => page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.copie = t; } } }); });
 test('organiser une journée, changer une étape et la garder', async ({ page }) => {
   const err = await ouvrir(page); await organiser(page); await propre(page);

@@ -30,14 +30,23 @@ function rangDans(o) {
   return m.get(o.cle) ?? [...hache(o.cle)].reduce((n, c) => n + c.charCodeAt(0), 0);
 }
 export const fichier = (id, grand) => `photos/a/${id}${grand ? '' : '-s'}.webp`;
-export function ambianceDe(o) { const l = neutres(themeDe(o)), id = l[rangDans(o) % l.length], [legende, auteur, licence, page] = D.ambiance?.[id] ?? []; return { id, legende, auteur, licence, page }; }
+// Dans une même liste, la photo la moins vue passe devant : deux tables voisines à l'écran ne se ressemblent pas.
+const choisies = new Map(), vues = new Map();
+function choisir(cle, l, d) {
+  let id = choisies.get(cle);
+  if (!id) { id = [...l.slice(d), ...l.slice(0, d)].reduce((a, b) => ((vues.get(b) ?? 0) < (vues.get(a) ?? 0) ? b : a)); choisies.set(cle, id); vues.set(id, (vues.get(id) ?? 0) + 1); }
+  return id;
+}
+export function ambianceDe(o) { const l = neutres(themeDe(o)), d = rangDans(o) % l.length, id = o.type === 'plage' ? l[d] : choisir(o.cle, l, d), // La plage d'ouverture est préparée d'avance : son choix reste fixe.
+   [legende, auteur, licence, page] = D.ambiance?.[id] ?? []; return { id, legende, auteur, licence, page }; }
 export const AMBIANCE = h`<span class="ambiance-t">Photo d’ambiance</span>`;
 export const imageAmbiance = (o, { grand, plus } = {}) => h`<img ${plus ? 'data-plus' : 'src'}="${fichier(ambianceDe(o).id, grand)}" alt="" loading="lazy" ${plus ? 'fetchpriority=low' : ''}>${AMBIANCE}`;
 export const vignetteAmbiance = (o) => h`<span class="vignette amb"><img src="${fichier(ambianceDe(o).id)}" alt="" loading="lazy"><span>Ambiance</span></span>`;
 const somme = (s) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
-export const vignetteTheme = (k, graine) => { const [t, i] = k.split('.'), l = neutres(t); return h`<span class="vignette amb"><img src="${fichier(l[i ?? somme(graine) % l.length])}" alt="" loading="lazy"><span>Ambiance</span></span>`; };
+export const vignetteTheme = (k, graine) => { const [t, i] = k.split('.'), l = neutres(t); return h`<span class="vignette amb"><img src="${fichier(i ? l[i] : choisir(`t:${graine}`, l, somme(graine) % l.length))}" alt="" loading="lazy"><span>Ambiance</span></span>`; };
 // La porte d'entrée d'une rubrique : une photo, un nom dessous.
 // Les rubriques faites de simples lignes ont une photo d'ouverture.
 export const ouverture = (k, titre) => h`<div class="affiche basse"><img src="${fichier(photoDe(k), true)}" alt="" fetchpriority="high"><h1>${titre}</h1></div>`;
 const photoDe = (k) => { const [t, i = 0] = k.split('.'); return THEMES[t]?.[+i] ?? k; };
+for (const k of ['mole', 'balancoire', 'soleil', 'fruits', 'fanion.1']) vues.set(photoDe(k), 1); // Déjà sur les portes de l'accueil.
 export const carteRubrique = (k, nom, a, v, on, pleine) => h`<button class="porte${pleine ? ' pleine' : ''}" data-a="${a}" data-v="${v}" ${on == null ? '' : h`aria-pressed="${on ? 'true' : 'false'}"`}><span><img ${D.images ? 'src' : 'data-plus'}="${fichier(photoDe(k), pleine)}" alt="" loading="lazy" fetchpriority="low"></span><b>${nom}</b></button>`;

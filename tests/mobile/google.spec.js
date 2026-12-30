@@ -14,7 +14,7 @@ const toucher = async (page) => { await page.locator('dialog [data-a="google"]')
 test('fiche : note, prix et heures sans demander ce que la clé gratuite exclut', async ({ page }) => {
   await preparer(page); const err = await ouvrir(page); await fiche(page, 'resto:arca'); let f = await toucher(page);
   await expect(f.getByText('Contenu de Google')).toBeVisible(); let l = await demandes(page); expect(l.length).toBe(2); expect(l[0]).toMatch(/max-result-count="1"/); for (const m of ['gmp-place-rating', 'gmp-place-price', 'gmp-place-opening-hours', 'gmp-place-attribution']) expect(l[1]).toContain(m); for (const m of ['gmp-place-media', 'gmp-place-reviews']) expect(l[1]).not.toContain(m);
-  await ouvrir(page); await fiche(page, 'resto:arca'); await expect(page.locator('dialog .google .versgoogle')).toHaveAttribute('href', /maps\.google\.com\/\?cid=\d+$/); f = await toucher(page); await expect(f.getByText('Contenu de Google')).toBeVisible(); l = await demandes(page); expect(l.length).toBe(3); expect(l[2]).toContain('gmp-advanced');
+  await ouvrir(page); await fiche(page, 'resto:arca'); await expect(page.locator('dialog .barre a').first()).toHaveAttribute('href', /maps\.google\.com\/\?cid=\d+$/); f = await toucher(page); await expect(f.getByText('Contenu de Google')).toBeVisible(); l = await demandes(page); expect(l.length).toBe(3); expect(l[2]).toContain('gmp-advanced');
   const g = await google(page); expect([g.n, g.f, g.r, g.lieux['resto:arca']]).toEqual([3, 2, 1, 'lieu-1']); expect(JSON.stringify(g)).not.toContain('Contenu'); expect(err).toEqual([]);
 });
 test('un homonyme dans une autre ville n’est jamais affiché', async ({ page }) => {
