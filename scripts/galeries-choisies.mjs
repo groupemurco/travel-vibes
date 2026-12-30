@@ -9,7 +9,7 @@ const deja = (k) => { const [t, id] = k.split(':'); return (t === 'plage' ? cont
 for (const [k, l] of Object.entries(choix)) {
   const out = []; const { premiere, photos } = Array.isArray(l) ? { photos: l } : l, a = deja(k);
   if (a && premiere !== false) out.push({ url: a.url, page: a.page, auteur: a.auteur, licence: a.licence, legende: premiere ?? a.legende ?? null, ...(a.date && { date: a.date }) });
-  for (const [t, legende] of photos) { const p = parTitre.get(t); if (!p) { absents.push(`${k} ${t}`); continue; } if (out.some((q) => q.page === p.page)) continue; out.push({ url: p.url, page: p.page, auteur: p.auteur, licence: p.licence, legende, ...(p.date && { date: p.date }) }); }
+  for (const [t, legende] of photos) { const p = parTitre.get(t); if (!p) { absents.push(`${k} ${t}`); continue; } if (out.some((q) => q.page === p.page)) continue; out.push({ url: p.url, page: p.page, auteur: p.auteur, licence: p.licence, legende, ...(/^(19|20)\d\d/.test(p.date ?? '') && { date: p.date }) }); }
   if (out.length) sortie[k] = out;
 }
 // Un auteur Flickr donné par son adresse s'affiche par son nom de compte. Le lien vers la page de la photo reste.
