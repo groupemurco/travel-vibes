@@ -10,7 +10,9 @@ await suivre('app.js');
 const OUVERTURE = /(<link rel="preload" href="|<img class="fond" src=")photos\/[^"]+"/g, photo = process.argv[2] ? DEFAUT : await photoDuJour();
 const premier = (await fs.readFile(path.join(base, 'js/donnees.js'), 'utf8')).match(/PREMIER = \[([^\]]+)\]/)[1].match(/[\w-]+/g), page = path.join(base, 'index.html');
 const liens = [...[...vus].map((f) => `<link rel="modulepreload" href="js/${f}">`), ...premier.map((n) => `<link rel="preload" href="data/${n}.json" as="fetch" crossorigin>`)].join('\n');
-await fs.writeFile(page, (await fs.readFile(page, 'utf8')).replace(/<!-- premier -->[^]*<!-- \/premier -->/, `<!-- premier -->\n${liens}\n<!-- /premier -->`).replace(OUVERTURE, (_, a) => `${a}${photo}"`));
+// La feuille de style voyage dans la page : l'écran s'affiche sans attendre un autre fichier. On modifie toujours css/app.css.
+const style = (await fs.readFile(path.join(base, 'css/app.css'), 'utf8')).replaceAll('url(../', 'url(').trim();
+await fs.writeFile(page, (await fs.readFile(page, 'utf8')).replace(/<!-- premier -->[^]*<!-- \/premier -->/, `<!-- premier -->\n${liens}\n<!-- /premier -->`).replace(/<!-- style -->[^]*<!-- \/style -->/, () => `<!-- style --><style>${style}</style><!-- /style -->`).replace(OUVERTURE, (_, a) => `${a}${photo}"`));
 const m = await fs.readFile(new URL('./sw.modele.js', import.meta.url), 'utf8'); h.update(m);
 for (const f of l) h.update(f).update(f === 'index.html' ? (await fs.readFile(path.join(base, f), 'utf8')).replace(OUVERTURE, '') : await fs.readFile(path.join(base, f)));
 const v = h.digest('hex').slice(0, 10);

@@ -18,7 +18,7 @@ test('fermer puis changer d’onglet fonctionne sans page fantôme', async ({ pa
 test('recherche : un nom sans accent suffit, une phrase va au guide', async ({ page }) => {
   await ouvrir(page); await page.locator('.loupe').click(); const c = page.locator('main input[type=search]'); await expect(c).toBeFocused();
   await c.fill('xelha'); await expect(page.locator('#resultats li').first()).toContainText('Xel-Há'); await c.fill('zzzqqq'); await expect(page.locator('#resultats')).toContainText('Aucun lieu');
-  await c.fill('Où manger des tacos à moins de 15 minutes ?'); await page.locator('.question.forte').click(); await expect(page.locator('.bulle.guide').last()).toContainText(/tacos/i);
+  await c.fill('Où manger des tacos à moins de 15 minutes ?'); const b = page.locator('.question.forte'); await expect(b).toContainText('tacos'); await b.click(); await expect(page.locator('.bulle.guide').last()).toContainText(/tacos/i);
 });
 test('profil : les prix suivent le groupe et rien ne quitte le téléphone', async ({ page }) => {
   const envois = []; page.on('request', (r) => { if (r.method() !== 'GET') envois.push(r.url()); });
